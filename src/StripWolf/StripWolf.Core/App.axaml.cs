@@ -1,4 +1,4 @@
-// StripWolf - an open source comic book reader
+﻿// StripWolf - an open source comic book reader
 // Copyright (C) 2026 Dapplo - Robin Krom
 //
 // For more information see: https://github.com/dapplo/StripWolf
@@ -328,6 +328,7 @@ public partial class App : Application
         services.AddSingleton<LocalizationService>();
         services.AddSingleton<ComicReaderService>();
         services.AddSingleton<PanelDetectionService>();
+        services.AddSingleton<ComicPanelDataService>();
         services.AddSingleton<KomgaApiServiceFactory>();
         services.AddSingleton<ComicConverterService>();
         services.AddSingleton<IExternalLinkService, ExternalLinkService>();

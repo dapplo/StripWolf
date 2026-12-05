@@ -1,4 +1,4 @@
-// StripWolf - an open source comic book reader
+﻿// StripWolf - an open source comic book reader
 // Copyright (C) 2026 Dapplo - Robin Krom
 //
 // For more information see: https://github.com/dapplo/StripWolf
@@ -40,6 +40,7 @@ public partial class ReaderViewModel : ViewModelBase
     private readonly KomgaSyncService _komgaSyncService;
     private readonly KomgaApiServiceFactory _komgaApiServiceFactory;
     private readonly PanelDetectionService _panelDetectionService;
+    private readonly ComicPanelDataService _comicPanelDataService;
     private readonly SettingsService _settingsService;
     private readonly EpubShadowConversionService _epubShadowConversionService;
     private readonly DispatcherTimer _periodicSyncTimer;
@@ -774,6 +775,7 @@ public partial class ReaderViewModel : ViewModelBase
         KomgaSyncService komgaSyncService,
         KomgaApiServiceFactory komgaApiServiceFactory,
         PanelDetectionService panelDetectionService,
+        ComicPanelDataService comicPanelDataService,
         SettingsService settingsService,
         EpubShadowConversionService epubShadowConversionService,
         TrialService trialService,
@@ -784,6 +786,7 @@ public partial class ReaderViewModel : ViewModelBase
         _komgaSyncService = komgaSyncService;
         _komgaApiServiceFactory = komgaApiServiceFactory;
         _panelDetectionService = panelDetectionService;
+        _comicPanelDataService = comicPanelDataService;
         _settingsService = settingsService;
         _epubShadowConversionService = epubShadowConversionService;
         _trialService = trialService;
@@ -2043,11 +2046,7 @@ public partial class ReaderViewModel : ViewModelBase
         try
         {
             var isManga = IsMangaReadingDirection();
-            var result = await _panelDetectionService.DetectPanelsAsync(
-                GetActiveReadPath(),
-                pageIndex,
-                pageData,
-                isManga);
+            var result = await GetPagePanelsAsync(GetActiveReadPath(), pageIndex, pageData);
 
             // Only apply if the page hasn't changed since we started detection
             if (pageIndex == CurrentPage)
@@ -2079,7 +2078,11 @@ public partial class ReaderViewModel : ViewModelBase
                 OnPropertyChanged(nameof(CurrentPanelDisplay));
             }
 
-            _ = CheckGuidedReadingReliabilityAsync(result, pageData, isManga);
+            // Panels from the comic's own panel data (ACBF) aren't guessed, only detected panels are checked
+            if (!result.IsFromComicPanelData)
+            {
+                _ = CheckGuidedReadingReliabilityAsync(result, pageData, isManga);
+            }
         }
         finally
         {
@@ -2089,6 +2092,21 @@ public partial class ReaderViewModel : ViewModelBase
                 IsDetectingPanels = false;
             }
         }
+    }
+
+    /// <summary>
+    /// The panels of a page: from the panel data that comes with the comic (ACBF frames) when it has them for this
+    /// page, otherwise detected.
+    /// </summary>
+    private async Task<PagePanelInfo> GetPagePanelsAsync(string readPath, int pageIndex, byte[] pageData)
+    {
+        var fromComic = await _comicPanelDataService.GetPanelsAsync(readPath, pageIndex, pageData);
+        if (fromComic is not null)
+        {
+            return fromComic;
+        }
+
+        return await _panelDetectionService.DetectPanelsAsync(readPath, pageIndex, pageData, IsMangaReadingDirection());
     }
 
     /// <summary>
@@ -2181,9 +2199,8 @@ public partial class ReaderViewModel : ViewModelBase
 
         try
         {
-            var isManga = IsMangaReadingDirection();
             var nextPageData = await _comicReaderService.GetPageAsync(readPath, nextPageIndex);
-            await _panelDetectionService.DetectPanelsAsync(readPath, nextPageIndex, nextPageData, isManga);
+            await GetPagePanelsAsync(readPath, nextPageIndex, nextPageData);
         }
         catch
         {

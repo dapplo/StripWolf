@@ -537,7 +537,8 @@ public class ComicConverterService
             return false;
         }
 
-        return ComicConstants.IsImageFile(safeEntryName) || ComicConstants.IsComicInfoFile(safeEntryName);
+        // ACBF documents are kept, so a converted archive still has its panel (frame) data for guided reading
+        return ComicConstants.IsImageFile(safeEntryName) || ComicConstants.IsComicInfoFile(safeEntryName) || ComicConstants.IsAcbfFile(safeEntryName);
     }
 
     private static void CopyEntryToZip(Stream entryStream, ZipArchive outputArchive, string safeEntryName)
