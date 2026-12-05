@@ -1155,6 +1155,18 @@
   <data name="FileSize" xml:space="preserve">
     <value>Taille du fichier</value>
   </data>
+  <data name="GuidedReadingHintTitle" xml:space="preserve">
+    <value>Cases mal reconnues</value>
+  </data>
+  <data name="GuidedReadingHintMessage" xml:space="preserve">
+    <value>Le mode guidé reconnaît mal les cases de cette BD, les cases affichées peuvent être fausses. Le mode normal affiche la page entière.</value>
+  </data>
+  <data name="GuidedReadingHintAccept" xml:space="preserve">
+    <value>Passer au mode normal</value>
+  </data>
+  <data name="GuidedReadingHintDecline" xml:space="preserve">
+    <value>Garder le mode guidé</value>
+  </data>
   <data name="KomgaSyncPromptTitle" xml:space="preserve">
     <value>Progression trouvée dans Komga</value>
   </data>

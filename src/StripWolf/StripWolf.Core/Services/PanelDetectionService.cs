@@ -99,6 +99,84 @@ public class PanelDetectionService
         }
     }
 
+    /// <summary>
+    /// Whether the detection of a page is reliable: the page is detected again at 75% and at 50% of its size (as the
+    /// bench's stability check does). A result which changes with the scan size is a guess. Comics where this happens on many
+    /// pages (e.g. panels without visible frames) are read better without guided reading.
+    /// </summary>
+    public Task<bool> IsDetectionStableAsync(PagePanelInfo detected, byte[] pageData, bool isManga) => Task.Run(() =>
+    {
+        try
+        {
+            using var page = Cv2.ImDecode(pageData, ImreadModes.Color);
+            if (page.Empty())
+            {
+                return true;
+            }
+
+            foreach (var scale in new[] { 0.75, 0.5 })
+            {
+                using var scaled = new Mat();
+                Cv2.Resize(page, scaled, new Size(), scale, scale, InterpolationFlags.Area);
+                var variant = DetectPanelsInternal(detected.PageIndex, scaled.ImEncode(".png"), isManga);
+                if (!IsSameResult(detected.Panels, variant.Panels))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning($"PanelDetectionService: the stability check of page {detected.PageIndex} failed: {ex.Message}");
+            return true;
+        }
+    });
+
+    /// <summary>
+    /// The same panels: as many, and every panel has a counterpart which overlaps it almost completely.
+    /// </summary>
+    internal static bool IsSameResult(IReadOnlyList<ComicPanel> first, IReadOnlyList<ComicPanel> second, double minIou = 0.85)
+    {
+        if (first.Count != second.Count)
+        {
+            return false;
+        }
+
+        var unmatched = second.ToList();
+        foreach (var panel in first)
+        {
+            var match = unmatched
+                .Select(other => (Panel: other, Iou: IntersectionOverUnion(panel, other)))
+                .Where(candidate => candidate.Iou >= minIou)
+                .OrderByDescending(candidate => candidate.Iou)
+                .Select(candidate => candidate.Panel)
+                .FirstOrDefault();
+            if (match is null)
+            {
+                return false;
+            }
+
+            unmatched.Remove(match);
+        }
+
+        return true;
+    }
+
+    private static double IntersectionOverUnion(ComicPanel first, ComicPanel second)
+    {
+        double width = Math.Min(first.X + first.Width, second.X + second.Width) - Math.Max(first.X, second.X);
+        double height = Math.Min(first.Y + first.Height, second.Y + second.Height) - Math.Max(first.Y, second.Y);
+        if (width <= 0 || height <= 0)
+        {
+            return 0;
+        }
+
+        double intersection = width * height;
+        return intersection / (first.Width * first.Height + second.Width * second.Height - intersection);
+    }
+
     private static PagePanelInfo DetectPanelsInternal(int pageIndex, byte[] pageData, bool isManga)
     {
         try

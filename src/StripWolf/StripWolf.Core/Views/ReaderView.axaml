@@ -254,6 +254,40 @@
       </Border>
     </Panel>
 
+    <!-- Guided Reading Hint: the panels of this comic aren't recognised well -->
+    <Panel IsVisible="{Binding ShowGuidedReadingHint}" ZIndex="115">
+      <Button Background="#F0000000" Command="{Binding DismissGuidedReadingHintCommand}"
+              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Padding="0" BorderThickness="0"/>
+
+      <Border Background="#E0222222" CornerRadius="8" Padding="24" MaxWidth="520" Margin="24"
+              HorizontalAlignment="Center" VerticalAlignment="Center"
+              BoxShadow="0 4 20 0 #40000000">
+        <StackPanel Spacing="16">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding GuidedReadingHintTitle, Source={x:Static res:Loc.Instance}}" FontSize="24" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+            <Button Grid.Column="1" Command="{Binding DismissGuidedReadingHintCommand}"
+                    Background="Transparent" Foreground="White">
+              <Image Source="{StaticResource Icon.Close}" Width="24" Height="24"/>
+            </Button>
+          </Grid>
+
+          <TextBlock Text="{Binding GuidedReadingHintMessage, Source={x:Static res:Loc.Instance}}" Foreground="White" Opacity="0.9" FontSize="16" TextWrapping="Wrap"/>
+
+          <Button Command="{Binding AcceptGuidedReadingHintCommand}"
+                  Background="{DynamicResource SystemAccentColor}" Foreground="White"
+                  HorizontalAlignment="Stretch" Padding="16,12" HorizontalContentAlignment="Center">
+            <TextBlock Text="{Binding GuidedReadingHintAccept, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold"/>
+          </Button>
+
+          <Button Command="{Binding DismissGuidedReadingHintCommand}"
+                  Background="#444" Foreground="White"
+                  HorizontalAlignment="Stretch" Padding="16,12" HorizontalContentAlignment="Center">
+            <TextBlock Text="{Binding GuidedReadingHintDecline, Source={x:Static res:Loc.Instance}}"/>
+          </Button>
+        </StackPanel>
+      </Border>
+    </Panel>
+
     <!-- Info Panel Overlay -->
     <Panel IsVisible="{Binding IsInfoPanelVisible}" ZIndex="100">
       <!-- Click background to close -->

@@ -1155,6 +1155,18 @@
   <data name="FileSize" xml:space="preserve">
     <value>Tamaño del archivo</value>
   </data>
+  <data name="GuidedReadingHintTitle" xml:space="preserve">
+    <value>Viñetas mal reconocidas</value>
+  </data>
+  <data name="GuidedReadingHintMessage" xml:space="preserve">
+    <value>El modo guiado no reconoce bien las viñetas de este cómic, las viñetas mostradas pueden ser incorrectas. El modo normal muestra la página completa.</value>
+  </data>
+  <data name="GuidedReadingHintAccept" xml:space="preserve">
+    <value>Cambiar al modo normal</value>
+  </data>
+  <data name="GuidedReadingHintDecline" xml:space="preserve">
+    <value>Mantener el modo guiado</value>
+  </data>
   <data name="KomgaSyncPromptTitle" xml:space="preserve">
     <value>Progreso encontrado en Komga</value>
   </data>

@@ -1155,6 +1155,18 @@
   <data name="FileSize" xml:space="preserve">
     <value>Dateigröße</value>
   </data>
+  <data name="GuidedReadingHintTitle" xml:space="preserve">
+    <value>Panels werden schlecht erkannt</value>
+  </data>
+  <data name="GuidedReadingHintMessage" xml:space="preserve">
+    <value>Der geführte Modus erkennt die Panels dieses Comics nicht gut, die gezeigten Panels können falsch sein. Der normale Modus zeigt die ganze Seite.</value>
+  </data>
+  <data name="GuidedReadingHintAccept" xml:space="preserve">
+    <value>Zum normalen Modus wechseln</value>
+  </data>
+  <data name="GuidedReadingHintDecline" xml:space="preserve">
+    <value>Geführten Modus behalten</value>
+  </data>
   <data name="KomgaSyncPromptTitle" xml:space="preserve">
     <value>Fortschritt in Komga gefunden</value>
   </data>

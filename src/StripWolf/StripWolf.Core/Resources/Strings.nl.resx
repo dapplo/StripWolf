@@ -1165,6 +1165,18 @@
   <data name="FileSize" xml:space="preserve">
     <value>Bestandsgrootte</value>
   </data>
+  <data name="GuidedReadingHintTitle" xml:space="preserve">
+    <value>Panelen worden slecht herkend</value>
+  </data>
+  <data name="GuidedReadingHintMessage" xml:space="preserve">
+    <value>De begeleide modus herkent de panelen van deze strip niet goed, de getoonde panelen kunnen verkeerd zijn. De normale modus toont de hele pagina.</value>
+  </data>
+  <data name="GuidedReadingHintAccept" xml:space="preserve">
+    <value>Overschakelen naar de normale modus</value>
+  </data>
+  <data name="GuidedReadingHintDecline" xml:space="preserve">
+    <value>Begeleide modus houden</value>
+  </data>
   <data name="KomgaSyncPromptTitle" xml:space="preserve">
     <value>Voortgang gevonden in Komga</value>
   </data>

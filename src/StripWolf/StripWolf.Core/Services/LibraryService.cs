@@ -357,6 +357,14 @@ public class LibraryService
     }
 
     /// <summary>
+    /// Remembers that the suggestion to read the comic without guided reading was shown
+    /// </summary>
+    public Task SetGuidedReadingHintAnsweredAsync(int comicId)
+    {
+        return _databaseService.SetGuidedReadingHintAnsweredAsync(comicId);
+    }
+
+    /// <summary>
     /// Gets the ComicInfo metadata from a comic file
     /// </summary>
     /// <param name="filePath">Path to the comic file</param>
