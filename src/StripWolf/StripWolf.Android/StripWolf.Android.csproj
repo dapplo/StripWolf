@@ -66,13 +66,29 @@
     <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModel.Android" />
     <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState" />
     <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState.Android" />
-    <PackageReference Include="Sdcb.OpenCvSharp4.mini.runtime.android-arm64" />
-    <PackageReference Include="Sdcb.OpenCvSharp4.mini.runtime.android-x64" />
     <PackageReference Include="GitVersion.MsBuild">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
   </ItemGroup>
+
+  <!-- OpenCV for guided (panel) reading. The Sdcb runtime packages ship the Android library under runtimes/linux-arm64
+       and runtimes/linux-x64. Since the .NET 11 upgrade (CoreCLR) the Android build no longer picks native assets of
+       those RIDs up, so libOpenCvSharpExtern.so was missing from the APK, OpenCV couldn't load and the guided mode button
+       was hidden (v1.0.74 still had it, v1.0.84 not). The packages are only downloaded here and the library is added
+       explicitly for its ABI, which doesn't depend on how the SDK maps NuGet RIDs. -->
+  <ItemGroup>
+    <PackageReference Include="Sdcb.OpenCvSharp4.mini.runtime.android-arm64" GeneratePathProperty="true" IncludeAssets="none" PrivateAssets="all" />
+    <PackageReference Include="Sdcb.OpenCvSharp4.mini.runtime.android-x64" GeneratePathProperty="true" IncludeAssets="none" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <AndroidNativeLibrary Include="$(PkgSdcb_OpenCvSharp4_mini_runtime_android-arm64)/runtimes/linux-arm64/native/libOpenCvSharpExtern.so" Abi="arm64-v8a" />
+    <AndroidNativeLibrary Include="$(PkgSdcb_OpenCvSharp4_mini_runtime_android-x64)/runtimes/linux-x64/native/libOpenCvSharpExtern.so" Abi="x86_64" />
+  </ItemGroup>
+  <Target Name="StripWolfCheckOpenCvNativeLibraries" BeforeTargets="Build">
+    <Error Condition="!Exists('%(AndroidNativeLibrary.Identity)') and '%(AndroidNativeLibrary.Filename)' == 'libOpenCvSharpExtern'"
+           Text="OpenCV native library not found: %(AndroidNativeLibrary.Identity). Guided reading would be unavailable on Android." />
+  </Target>
 
   <ItemGroup>
     <ProjectReference Include="..\StripWolf.Core\StripWolf.Core.csproj" UndefineProperties="RuntimeIdentifier" />
