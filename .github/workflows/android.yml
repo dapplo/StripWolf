@@ -89,6 +89,17 @@ jobs:
             exit 1
           fi
 
+      - name: Check OpenCV is packaged in both flavors
+        # Without libOpenCvSharpExtern.so guided (panel) reading is hidden on Android, this went unnoticed with .NET 11
+        run: |
+          APK=$(find publish/android-arm64 -name "*-Signed.apk" | head -1)
+          AAB=$(find publish/android-aab -name "*-Signed.aab" | head -1)
+          unzip -l "$APK" | tee apk-files.txt | grep "lib/arm64-v8a/libOpenCvSharpExtern.so" || { echo "::error::The APK has no lib/arm64-v8a/libOpenCvSharpExtern.so"; exit 1; }
+          unzip -l "$AAB" > aab-files.txt
+          for ABI in arm64-v8a x86_64; do
+            grep "base/lib/$ABI/libOpenCvSharpExtern.so" aab-files.txt || { echo "::error::The bundle has no base/lib/$ABI/libOpenCvSharpExtern.so"; exit 1; }
+          done
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

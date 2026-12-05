@@ -47,7 +47,8 @@ public class PanelDetectionService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"PanelDetectionService: OpenCV is not available: {ex.Message}");
+            // Logged to the log file (not only the debugger), so a missing native library in a release build can be found
+            Logger.Error("PanelDetectionService: OpenCV can't be loaded, guided reading is not available.", ex);
             return false;
         }
     });
