@@ -56,12 +56,19 @@ public enum PaperMode
 
     /// <summary>
     /// The border colour, and only when that finds no panels on light paper the flattened paper (a yellowed scan, from
-    /// border tone 200) and then the gradual paper (uneven lighting, from border tone 180) are tried as well.
+    /// border tone 200), the gradual paper (uneven lighting, from border tone 180) and then the quantized paper (from
+    /// border tone 160 to 250) are tried as well.
     /// </summary>
     FlattenOnSplash,
 
     /// <summary>The border colour, and paper reached from the border in small steps of tone (uneven lighting).</summary>
-    Gradual
+    Gradual,
+
+    /// <summary>
+    /// The colours of the page reduced by k-means in Lab (no dithering), the colours which cover much of the page border
+    /// are paper, everything else is content.
+    /// </summary>
+    Quantized
 }
 
 public static class GutterPanelDetector
@@ -119,6 +126,13 @@ public static class GutterPanelDetector
     private const int GradualPaperRange = 60;
     private const int GradualPaperStep = 4;
     private const int GradualPaperMin = 180;
+    // The reduced colours: border tones from grey paper to a white scanner bed around aged paper, below are art or black
+    // bars, above a white page which the border tone already handles (a white splash page would be split)
+    private const int QuantizedPaperMin = 160;
+    private const int QuantizedPaperMax = 250;
+    private const int PaperColours = 8;
+    private const int PaperColourScale = 4;
+    private const double PaperColourBorderShare = 0.2;
     private const int LightTone = 128;
     private const byte White = 255;
     private const int IslandMaxCorners = 8;
@@ -139,15 +153,21 @@ public static class GutterPanelDetector
         if (paper == PaperMode.FlattenOnSplash)
         {
             var panels = Detect(pageIndex, pageData, isManga, log, findInsets, findIslands, PaperMode.Border, out byte background);
-            if (panels.Count > 0 || background < GradualPaperMin || background > AgedPaperMax)
+            if (panels.Count > 0)
             {
                 return panels;
             }
 
-            // Yellowed paper first, then paper which gets lighter towards the middle (uneven lighting of the scan)
-            foreach (var (mode, min) in new[] { (PaperMode.Flatten, AgedPaperMin), (PaperMode.Gradual, GradualPaperMin) })
+            // Yellowed paper first, then paper which gets lighter towards the middle (uneven lighting of the scan), then
+            // the paper colour among the reduced colours (a scanner bed or stained edge around the paper, noisy gutters)
+            foreach (var (mode, min, max) in new[]
+                     {
+                         (PaperMode.Flatten, AgedPaperMin, AgedPaperMax),
+                         (PaperMode.Gradual, GradualPaperMin, AgedPaperMax),
+                         (PaperMode.Quantized, QuantizedPaperMin, QuantizedPaperMax)
+                     })
             {
-                if (background < min)
+                if (background < min || background > max)
                 {
                     continue;
                 }
@@ -452,6 +472,18 @@ public static class GutterPanelDetector
         Cv2.Absdiff(blurred, new Scalar(background), differenceMat);
         using var foreground = new Mat();
         Cv2.Threshold(differenceMat, foreground, ForegroundThreshold, 255, ThresholdTypes.Binary);
+        byte[]? quantizedPaper = paper == PaperMode.Quantized && pageColour is null ? QuantizedPaper(pageData, pageWidth, pageHeight, padding) : null;
+        if (quantizedPaper is not null)
+        {
+            var fg = new byte[quantizedPaper.Length];
+            for (int i = 0; i < fg.Length; i++)
+            {
+                fg[i] = quantizedPaper[i] == 0 ? (byte)255 : (byte)0;
+            }
+
+            Marshal.Copy(fg, 0, foreground.Data, fg.Length);
+        }
+
         using var speckKernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(2, 2));
         Cv2.MorphologyEx(foreground, foreground, MorphTypes.Open, speckKernel);
         var barRegions = bars is { } found ? found.Regions.Select(bar => new Region(bar.X0 + padding, bar.Y0 + padding, bar.X1 + padding, bar.Y1 + padding)).ToList() : [];
@@ -505,7 +537,7 @@ public static class GutterPanelDetector
         {
             bool isOuterBackground = foregroundData[i] == 0 && outerLabels.Contains(labelData[i]);
             content[i] = isOuterBackground ? (byte)0 : (byte)1;
-            difference[i] = (byte)Math.Abs(blurredData[i] - background);
+            difference[i] = quantizedPaper is not null && quantizedPaper[i] != 0 ? (byte)0 : (byte)Math.Abs(blurredData[i] - background);
         }
 
         if (reached is not null)
@@ -599,6 +631,91 @@ public static class GutterPanelDetector
         }
 
         return reached;
+    }
+
+    /// <summary>
+    /// The colours of the page reduced by k-means in Lab (no dithering, clustered on a smaller copy, every pixel takes the
+    /// nearest colour): the colours which cover much of the page border are paper. 1 for paper, 0 for content, with the
+    /// padding as paper. Unlike a grey tone, pale coloured art and cream paper of the same brightness differ in colour.
+    /// </summary>
+    private static byte[] QuantizedPaper(byte[] pageData, int pageWidth, int pageHeight, int padding)
+    {
+        const int k = PaperColours;
+
+        using var colour = Cv2.ImDecode(pageData, ImreadModes.Color);
+        using var resized = new Mat();
+        Cv2.Resize(colour, resized, new Size(pageWidth, pageHeight), interpolation: InterpolationFlags.Area);
+        Cv2.GaussianBlur(resized, resized, new Size(3, 3), 0);
+        using var lab = new Mat();
+        Cv2.CvtColor(resized, lab, ColorConversionCodes.BGR2Lab);
+        using var small = new Mat();
+        Cv2.Resize(lab, small, new Size(Math.Max(1, pageWidth / PaperColourScale), Math.Max(1, pageHeight / PaperColourScale)), interpolation: InterpolationFlags.Area);
+        using var samples = small.Reshape(1, small.Rows * small.Cols);
+        using var samplesF = new Mat();
+        samples.ConvertTo(samplesF, MatType.CV_32F);
+        using var bestLabels = new Mat();
+        using var centres = new Mat();
+        Cv2.SetTheRNG(12345);
+        Cv2.Kmeans(samplesF, k, bestLabels, new TermCriteria(CriteriaTypes.Eps | CriteriaTypes.MaxIter, 20, 1.0), 2, KMeansFlags.PpCenters, centres);
+        var centre = new float[k * 3];
+        Marshal.Copy(centres.Data, centre, 0, centre.Length);
+
+        var labData = new byte[pageWidth * pageHeight * 3];
+        Marshal.Copy(lab.Data, labData, 0, labData.Length);
+        var cluster = new byte[pageWidth * pageHeight];
+        for (int i = 0; i < cluster.Length; i++)
+        {
+            float l = labData[3 * i], a = labData[3 * i + 1], b = labData[3 * i + 2];
+            int best = 0;
+            float bestDistance = float.MaxValue;
+            for (int c = 0; c < k; c++)
+            {
+                float dl = l - centre[3 * c], da = a - centre[3 * c + 1], db = b - centre[3 * c + 2];
+                float distance = dl * dl + da * da + db * db;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = c;
+                }
+            }
+
+            cluster[i] = (byte)best;
+        }
+
+        int border = Math.Max(2, Math.Min(pageWidth, pageHeight) / 100);
+        var counts = new int[k];
+        int total = 0;
+        for (int y = 0; y < pageHeight; y++)
+        {
+            for (int x = 0; x < pageWidth; x++)
+            {
+                if (y < border || y >= pageHeight - border || x < border || x >= pageWidth - border)
+                {
+                    counts[cluster[y * pageWidth + x]]++;
+                    total++;
+                }
+            }
+        }
+
+        var isPaper = new bool[k];
+        for (int c = 0; c < k; c++)
+        {
+            isPaper[c] = counts[c] >= PaperColourBorderShare * total;
+        }
+
+        int w = pageWidth + 2 * padding;
+        int h = pageHeight + 2 * padding;
+        var result = new byte[w * h];
+        Array.Fill(result, (byte)1);
+        for (int y = 0; y < pageHeight; y++)
+        {
+            for (int x = 0; x < pageWidth; x++)
+            {
+                result[(y + padding) * w + x + padding] = isPaper[cluster[y * pageWidth + x]] ? (byte)1 : (byte)0;
+            }
+        }
+
+        return result;
     }
 
     /// <summary>The mean tone of the reached paper around each pixel.</summary>
