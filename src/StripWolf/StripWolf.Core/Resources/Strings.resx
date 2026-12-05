@@ -577,6 +577,18 @@
   <data name="EndOfComicQuestion" xml:space="preserve">
     <value>What would you like to do next?</value>
   </data>
+  <data name="GuidedReadingHintTitle" xml:space="preserve">
+    <value>Panels not recognised well</value>
+  </data>
+  <data name="GuidedReadingHintMessage" xml:space="preserve">
+    <value>Guided mode doesn't recognise the panels of this comic well, the panels it shows may be wrong. Normal mode shows the whole page.</value>
+  </data>
+  <data name="GuidedReadingHintAccept" xml:space="preserve">
+    <value>Switch to normal mode</value>
+  </data>
+  <data name="GuidedReadingHintDecline" xml:space="preserve">
+    <value>Keep guided mode</value>
+  </data>
   <data name="KomgaSyncPromptTitle" xml:space="preserve">
     <value>Komga progress found</value>
   </data>

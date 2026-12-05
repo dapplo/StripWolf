@@ -331,6 +331,16 @@ public class DatabaseService : IAsyncDisposable
         }
     }
 
+    public async Task SetGuidedReadingHintAnsweredAsync(int comicId)
+    {
+        var comic = await GetComicAsync(comicId);
+        if (comic is not null && !comic.GuidedReadingHintAnswered)
+        {
+            comic.GuidedReadingHintAnswered = true;
+            await SaveComicAsync(comic);
+        }
+    }
+
     #endregion
 
     #region Komga Read Progress Queue

@@ -276,6 +276,10 @@ public class Loc : INotifyPropertyChanged
     public string FullScreen => GetString();
     public string EndOfComic => GetString();
     public string EndOfComicQuestion => GetString();
+    public string GuidedReadingHintTitle => GetString();
+    public string GuidedReadingHintMessage => GetString();
+    public string GuidedReadingHintAccept => GetString();
+    public string GuidedReadingHintDecline => GetString();
     public string KomgaSyncPromptTitle => GetString();
     public string KomgaSyncPromptMessage => GetString();
     public string KomgaSyncPromptAccept => GetString();
