@@ -37,6 +37,21 @@ A page without panels (a cover, a splash page) is one panel covering the whole p
 - **Stability** (`--stability`, needs no labels): the page is detected again scaled to 75% and 50% and re-compressed
   as JPEG, the result should practically be the same (same number of panels, IoU of at least 0.85).
 
+## DCM772 (public domain test comics)
+
+DCM772 has panel annotations for 772 pages of 27 public domain golden age comics from the
+[Digital Comic Museum](https://digitalcomicmuseum.com) (Nguyen, Rigaud, Burie, "Digital Comics Image Indexing Based on
+Deep Learning", J. Imaging 4(7):89, 2018). The dataset has no images and no stated licence for the annotations, so
+neither is part of this repository:
+
+1. Clone the annotations: `git clone https://gitlab.univ-lr.fr/crigau02/dcm-dataset`.
+2. Download the comics from the Digital Comic Museum (free account) into a folder, keeping the original page names.
+3. Write the label files next to them:
+   `dotnet run -c Release --project src/StripWolf/StripWolf.PanelBench -- "C:\path\to\dcm-comics" --import-dcm "C:\path\to\dcm-dataset\annotations"`
+
+The annotated panels have no reading order, the import puts them in order row by row (left to right), so "in reading
+order" partly measures that rule. Pages annotated without panels (covers, text pages, ads) are not scored.
+
 ## Comparing detectors
 
 `--detector <name>` selects the implementation, see `Detectors.cs`:
