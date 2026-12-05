@@ -183,6 +183,7 @@ string BuildReport()
         builder.AppendLine("|---|---|");
         builder.AppendLine(CultureInfo.InvariantCulture, $"| Pages correct (right number of panels, all found) | {Percent(scores.Count(score => score.IsCorrect), scores.Count)} |");
         builder.AppendLine(CultureInfo.InvariantCulture, $"| Pages correct and in reading order | {Percent(scores.Count(score => score.IsCorrectInOrder), scores.Count)} |");
+        builder.AppendLine(CultureInfo.InvariantCulture, $"| Pages usable (correct, or only neighbouring panels merged) | {Percent(scores.Count(score => score.IsUsable), scores.Count)} |");
         builder.AppendLine(CultureInfo.InvariantCulture, $"| Panel recall (IoU >= {PageScore.MatchIou}) | {Percent(found, expected)} |");
         builder.AppendLine(CultureInfo.InvariantCulture, $"| Panel precision | {Percent(found, detected)} |");
         builder.AppendLine(CultureInfo.InvariantCulture, $"| Mean IoU of found panels | {Average(scores.SelectMany(score => score.Matches).Select(match => match.Iou).ToList()):0.000} |");
@@ -200,6 +201,11 @@ string BuildReport()
                 string problem = score.IsCorrect ? "order" :
                     score.Detected > score.Expected ? "too many" :
                     score.Detected < score.Expected ? "too few" : "wrong boxes";
+                if (score.IsUsable && !score.IsCorrect)
+                {
+                    problem += ", merged neighbours";
+                }
+
                 builder.AppendLine(CultureInfo.InvariantCulture, $"| {score.Comic} | {score.Page} | {score.Expected} | {score.Detected} | {score.Found} | {score.MeanIou:0.00} | {problem} |");
             }
             builder.AppendLine();
