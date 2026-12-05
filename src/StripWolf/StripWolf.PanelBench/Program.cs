@@ -34,6 +34,8 @@ bool runStability = false;
 bool isManga = false;
 bool debug = false;
 int maxPages = int.MaxValue;
+string? importDcm = null;
+bool overwrite = false;
 
 for (int i = 0; i < args.Length; i++)
 {
@@ -45,6 +47,8 @@ for (int i = 0; i < args.Length; i++)
         case "--manga": isManga = true; break;
         case "--debug": debug = true; break;
         case "--max-pages": maxPages = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
+        case "--import-dcm": importDcm = args[++i]; break;
+        case "--overwrite": overwrite = true; break;
         case "-h" or "--help": PrintUsage(); return 0;
         default: folder = args[i]; break;
     }
@@ -56,6 +60,11 @@ if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
     Console.Error.WriteLine($"No test comics folder, pass it as argument or set {TestDataVariable}.");
     PrintUsage();
     return 1;
+}
+
+if (importDcm is not null)
+{
+    return DcmImport.Run(importDcm, folder, overwrite);
 }
 
 outDir ??= Path.Combine(folder, "_panelbench");
@@ -297,5 +306,8 @@ static void PrintUsage()
           --out         Output folder, defaults to "<folder>/_panelbench".
           --stability   Also detect slightly changed pages (scaled, re-compressed) and report how often the result changes.
           --debug       Write the decisions of the detector per page to "debug-<detector>.log" (gutter detector).
+          --import-dcm <annotations>
+                        Instead of measuring: write "<comic>.panels.json" for the DCM772 comics in the folder from the
+                        dataset's annotation folder (see README.md). --overwrite replaces existing label files.
         """);
 }
