@@ -77,7 +77,7 @@ public sealed class GutterPanelDetectorAdapter(bool findInsets = false, bool fin
 
 public static class Detectors
 {
-    public static readonly string[] Names = ["service", "gutter", "gutter-insets", "gutter-islands", "gutter-islands-inner", "gutter-islands-flatten"];
+    public static readonly string[] Names = ["service", "gutter", "gutter-insets", "gutter-islands", "gutter-islands-inner", "gutter-islands-flatten", "gutter-islands-flattenonsplash"];
 
     public static IPanelDetector Create(string name) => name.ToLowerInvariant() switch
     {
@@ -87,6 +87,7 @@ public static class Detectors
         "gutter-islands" => new GutterPanelDetectorAdapter(findInsets: true, findIslands: true),
         "gutter-islands-inner" => new GutterPanelDetectorAdapter(findInsets: true, findIslands: true, PaperMode.Inner),
         "gutter-islands-flatten" => new GutterPanelDetectorAdapter(findInsets: true, findIslands: true, PaperMode.Flatten),
+        "gutter-islands-flattenonsplash" => new GutterPanelDetectorAdapter(findInsets: true, findIslands: true, PaperMode.FlattenOnSplash),
         _ => throw new ArgumentException($"Unknown detector '{name}', available: {string.Join(", ", Names)}")
     };
 }

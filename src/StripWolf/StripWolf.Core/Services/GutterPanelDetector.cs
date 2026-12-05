@@ -52,7 +52,13 @@ public enum PaperMode
     Inner,
 
     /// <summary>The paper tone is evened out first (divided by an estimate without the ink), the paper becomes white.</summary>
-    Flatten
+    Flatten,
+
+    /// <summary>
+    /// The border colour, and only when that finds no panels on light but not white paper (a yellowed scan) the
+    /// flattened paper is tried as well.
+    /// </summary>
+    FlattenOnSplash
 }
 
 public static class GutterPanelDetector
@@ -102,6 +108,9 @@ public static class GutterPanelDetector
     private const int IslandSeparation = 2;
     private const double IslandNestedRatio = 0.5;
     private const int WhiteGutterDistance = 40;
+    // Border tones of yellowed or grey paper: light, but not white; darker borders are art or black bars
+    private const int AgedPaperMin = 150;
+    private const int AgedPaperMax = 245;
     private const int PaperInkKernel = 41;
     private const int LightTone = 128;
     private const byte White = 255;
@@ -120,6 +129,25 @@ public static class GutterPanelDetector
     public static List<ComicPanel> Detect(int pageIndex, byte[] pageData, bool isManga, Action<string>? log = null, bool findInsets = false, bool findIslands = false,
         PaperMode paper = PaperMode.Border)
     {
+        if (paper == PaperMode.FlattenOnSplash)
+        {
+            var panels = Detect(pageIndex, pageData, isManga, log, findInsets, findIslands, PaperMode.Border, out byte background);
+            if (panels.Count > 0 || background < AgedPaperMin || background > AgedPaperMax)
+            {
+                return panels;
+            }
+
+            log?.Invoke($"splash on paper {background}, trying flattened paper");
+            return Detect(pageIndex, pageData, isManga, log, findInsets, findIslands, PaperMode.Flatten, out _);
+        }
+
+        return Detect(pageIndex, pageData, isManga, log, findInsets, findIslands, paper, out _);
+    }
+
+    private static List<ComicPanel> Detect(int pageIndex, byte[] pageData, bool isManga, Action<string>? log, bool findInsets, bool findIslands,
+        PaperMode paper, out byte background)
+    {
+        background = White;
         var mask = CreateContentMask(pageData, findInsets, paper: paper);
         if (mask is null)
         {
@@ -127,6 +155,7 @@ public static class GutterPanelDetector
         }
 
         mask.Log = log;
+        background = mask.Background;
         // The inset search clears parts of the content, the islands need the original
         var content = findIslands ? mask.Snapshot() : null;
         var page = new Region(0, 0, mask.Width, mask.Height);
