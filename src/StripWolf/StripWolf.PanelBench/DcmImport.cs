@@ -39,10 +39,10 @@ public static class DcmImport
     /// <param name="overwrite">Replace existing label files</param>
     public static int Run(string annotationsFolder, string comicsFolder, bool overwrite)
     {
-        // Page name (without extension) to annotation file, per comic folder of the dataset
+        // Page name (normalized, see Key) to annotation file, per comic folder of the dataset
         var albums = Directory.EnumerateDirectories(annotationsFolder, "*", SearchOption.AllDirectories)
             .Select(folder => (Folder: folder, Pages: Directory.EnumerateFiles(folder, "*.txt")
-                .ToDictionary(file => Path.GetFileNameWithoutExtension(file), StringComparer.OrdinalIgnoreCase)))
+                .ToDictionary(file => Key(file), StringComparer.OrdinalIgnoreCase)))
             .Where(album => album.Pages.Count > 0)
             .ToList();
         Console.WriteLine($"{albums.Count} annotated comics in {annotationsFolder}");
@@ -61,9 +61,16 @@ public static class DcmImport
             }
 
             var pages = ComicArchive.ReadPages(comicPath);
-            var pageNames = pages.Select(page => Path.GetFileNameWithoutExtension(page.Name)).ToList();
-            // Page names like "scan01" are used by several comics: take the dataset comic with the most matching pages
-            var album = albums.MaxBy(candidate => pageNames.Count(candidate.Pages.ContainsKey));
+            var pageNames = pages.Select(page => Key(page.Name)).ToList();
+            // Page names like "scan01" are used by several comics: the dataset folder named like the comic, else the one
+            // with the most matching pages
+            var comicKey = Key(comicPath);
+            var album = albums.FirstOrDefault(candidate => string.Equals(Key(candidate.Folder), comicKey, StringComparison.OrdinalIgnoreCase));
+            if (album.Pages is null || pageNames.Count(album.Pages.ContainsKey) == 0)
+            {
+                album = albums.MaxBy(candidate => pageNames.Count(candidate.Pages.ContainsKey));
+            }
+
             if (album.Pages is null || pageNames.Count(album.Pages.ContainsKey) == 0)
             {
                 Console.WriteLine($"- {Path.GetFileName(comicPath)}: no annotated pages found");
@@ -76,7 +83,7 @@ public static class DcmImport
             foreach (var page in pages)
             {
                 var label = new PageLabel { Name = page.Name };
-                if (album.Pages.TryGetValue(Path.GetFileNameWithoutExtension(page.Name), out var annotation))
+                if (album.Pages.TryGetValue(Key(page.Name), out var annotation))
                 {
                     var panels = ReadPanels(annotation, page.Data);
                     // Covers, text pages and ads have no panel annotations, they aren't splash pages: not scored
@@ -101,6 +108,21 @@ public static class DcmImport
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// The file or folder name without extension, letters and digits only: the downloaded pages are sometimes named a
+    /// little differently than the annotations (e.g. "no.5" and "no5").
+    /// </summary>
+    private static string Key(string path)
+    {
+        var name = Path.GetFileName(path.TrimEnd('/', '\\'));
+        if (Path.HasExtension(name) && !Directory.Exists(path))
+        {
+            name = Path.GetFileNameWithoutExtension(name);
+        }
+
+        return new string(name.Where(char.IsLetterOrDigit).ToArray());
     }
 
     private static List<Box> ReadPanels(string annotationFile, byte[] imageData)
