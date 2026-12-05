@@ -55,10 +55,13 @@ public enum PaperMode
     Flatten,
 
     /// <summary>
-    /// The border colour, and only when that finds no panels on light but not white paper (a yellowed scan) the
-    /// flattened paper is tried as well.
+    /// The border colour, and only when that finds no panels on light paper the flattened paper (a yellowed scan, from
+    /// border tone 200) and then the gradual paper (uneven lighting, from border tone 180) are tried as well.
     /// </summary>
-    FlattenOnSplash
+    FlattenOnSplash,
+
+    /// <summary>The border colour, and paper reached from the border in small steps of tone (uneven lighting).</summary>
+    Gradual
 }
 
 public static class GutterPanelDetector
@@ -112,6 +115,10 @@ public static class GutterPanelDetector
     private const int AgedPaperMin = 200;
     private const int AgedPaperMax = 245;
     private const int PaperInkKernel = 41;
+    // The paper may get this much lighter than the border tone, in steps of at most GradualPaperStep between neighbours
+    private const int GradualPaperRange = 60;
+    private const int GradualPaperStep = 4;
+    private const int GradualPaperMin = 180;
     private const int LightTone = 128;
     private const byte White = 255;
     private const int IslandMaxCorners = 8;
@@ -132,13 +139,28 @@ public static class GutterPanelDetector
         if (paper == PaperMode.FlattenOnSplash)
         {
             var panels = Detect(pageIndex, pageData, isManga, log, findInsets, findIslands, PaperMode.Border, out byte background);
-            if (panels.Count > 0 || background < AgedPaperMin || background > AgedPaperMax)
+            if (panels.Count > 0 || background < GradualPaperMin || background > AgedPaperMax)
             {
                 return panels;
             }
 
-            log?.Invoke($"splash on paper {background}, trying flattened paper");
-            return Detect(pageIndex, pageData, isManga, log, findInsets, findIslands, PaperMode.Flatten, out _);
+            // Yellowed paper first, then paper which gets lighter towards the middle (uneven lighting of the scan)
+            foreach (var (mode, min) in new[] { (PaperMode.Flatten, AgedPaperMin), (PaperMode.Gradual, GradualPaperMin) })
+            {
+                if (background < min)
+                {
+                    continue;
+                }
+
+                log?.Invoke($"splash on paper {background}, trying {mode.ToString().ToLowerInvariant()} paper");
+                panels = Detect(pageIndex, pageData, isManga, log, findInsets, findIslands, mode, out _);
+                if (panels.Count > 0)
+                {
+                    return panels;
+                }
+            }
+
+            return panels;
         }
 
         return Detect(pageIndex, pageData, isManga, log, findInsets, findIslands, paper, out _);
@@ -438,6 +460,23 @@ public static class GutterPanelDetector
             Cv2.Rectangle(foreground, new Rect(bar.X0, bar.Y0, bar.Width, bar.Height), Scalar.All(0), -1);
         }
 
+        // Paper which gets lighter towards the middle of the page (uneven lighting of the scan): the paper reached from
+        // the border in small steps is background too
+        bool[]? reached = paper == PaperMode.Gradual ? ReachPaper(blurred, blurredData, ToArray(foreground), background) : null;
+        if (reached is not null)
+        {
+            var fg = ToArray(foreground);
+            for (int i = 0; i < fg.Length; i++)
+            {
+                if (reached[i])
+                {
+                    fg[i] = 0;
+                }
+            }
+
+            Marshal.Copy(fg, 0, foreground.Data, fg.Length);
+        }
+
         // Background connected to the page border: the margins and gutters
         using var backgroundMask = new Mat();
         Cv2.BitwiseNot(foreground, backgroundMask);
@@ -469,6 +508,19 @@ public static class GutterPanelDetector
             difference[i] = (byte)Math.Abs(blurredData[i] - background);
         }
 
+        if (reached is not null)
+        {
+            // The reached paper is compared with the paper around it, not with the tone of the border
+            var localPaper = LocalPaperTone(blurredData, reached, w, h);
+            for (int i = 0; i < difference.Length; i++)
+            {
+                if (reached[i])
+                {
+                    difference[i] = (byte)Math.Abs(blurredData[i] - localPaper[i]);
+                }
+            }
+        }
+
         foreach (var bar in barRegions)
         {
             for (int y = bar.Y0; y < bar.Y1; y++)
@@ -489,6 +541,96 @@ public static class GutterPanelDetector
                 outerLabels.Add(labelData[index]);
             }
         }
+    }
+
+    /// <summary>
+    /// The paper reached from the page border in small steps of tone (a flood fill with a floating range), only through
+    /// tones from just below the border tone to somewhat lighter: ink and frames stop it, a lighting gradient doesn't.
+    /// </summary>
+    private static bool[] ReachPaper(Mat blurred, byte[] gray, byte[] foreground, byte background)
+    {
+        int w = blurred.Cols;
+        int h = blurred.Rows;
+        int maskWidth = w + 2;
+        var barrier = new byte[maskWidth * (h + 2)];
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                int value = gray[y * w + x];
+                if (value < background - ForegroundThreshold || value > background + GradualPaperRange)
+                {
+                    barrier[(y + 1) * maskWidth + x + 1] = 1;
+                }
+            }
+        }
+
+        using var floodMask = new Mat(h + 2, maskWidth, MatType.CV_8UC1);
+        Marshal.Copy(barrier, 0, floodMask.Data, barrier.Length);
+        var flags = FloodFillFlags.Link4 | FloodFillFlags.MaskOnly | (FloodFillFlags)(255 << 8);
+        var step = Scalar.All(GradualPaperStep);
+        void Seed(int x, int y)
+        {
+            if (foreground[y * w + x] == 0 && floodMask.At<byte>(y + 1, x + 1) == 0)
+            {
+                Cv2.FloodFill(blurred, floodMask, new Point(x, y), Scalar.All(0), out _, step, step, flags);
+            }
+        }
+
+        for (int x = 0; x < w; x++)
+        {
+            Seed(x, 0);
+            Seed(x, h - 1);
+        }
+        for (int y = 0; y < h; y++)
+        {
+            Seed(0, y);
+            Seed(w - 1, y);
+        }
+
+        Marshal.Copy(floodMask.Data, barrier, 0, barrier.Length);
+        var reached = new bool[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                reached[y * w + x] = barrier[(y + 1) * maskWidth + x + 1] == 255;
+            }
+        }
+
+        return reached;
+    }
+
+    /// <summary>The mean tone of the reached paper around each pixel.</summary>
+    private static byte[] LocalPaperTone(byte[] gray, bool[] reached, int w, int h)
+    {
+        using var sum = new Mat(h, w, MatType.CV_32FC1);
+        using var weight = new Mat(h, w, MatType.CV_32FC1);
+        var sumData = new float[w * h];
+        var weightData = new float[w * h];
+        for (int i = 0; i < sumData.Length; i++)
+        {
+            if (reached[i])
+            {
+                sumData[i] = gray[i];
+                weightData[i] = 1;
+            }
+        }
+
+        Marshal.Copy(sumData, 0, sum.Data, sumData.Length);
+        Marshal.Copy(weightData, 0, weight.Data, weightData.Length);
+        var kernel = new Size(PaperInkKernel, PaperInkKernel);
+        Cv2.Blur(sum, sum, kernel);
+        Cv2.Blur(weight, weight, kernel);
+        Marshal.Copy(sum.Data, sumData, 0, sumData.Length);
+        Marshal.Copy(weight.Data, weightData, 0, weightData.Length);
+        var tone = new byte[w * h];
+        for (int i = 0; i < tone.Length; i++)
+        {
+            tone[i] = weightData[i] > 0 ? (byte)Math.Clamp(Math.Round(sumData[i] / weightData[i]), 0, 255) : gray[i];
+        }
+
+        return tone;
     }
 
     /// <summary>
