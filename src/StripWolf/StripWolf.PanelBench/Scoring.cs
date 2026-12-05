@@ -40,6 +40,12 @@ public sealed record PageScore(string Comic, string Page, int Expected, int Dete
     /// </summary>
     public bool IsCorrect => Expected == Detected && Found == Expected;
 
+    /// <summary>
+    /// Usable for reading: every expected panel found, either alone or together with neighbouring panels in one
+    /// detected box (the union of the neighbours matches it), and nothing extra. Correct pages are usable too.
+    /// </summary>
+    public bool IsUsable { get; init; }
+
     /// <summary>Correct and also in the expected reading order.</summary>
     public bool IsCorrectInOrder => IsCorrect &&
         Matches.OrderBy(match => match.DetectedIndex).Select(match => match.ExpectedIndex).SequenceEqual(Enumerable.Range(0, Expected));
@@ -83,8 +89,62 @@ public static class Scoring
         return matches;
     }
 
-    public static PageScore ScorePage(string comic, string page, IReadOnlyList<Box> expected, IReadOnlyList<Box> detected) =>
-        new(comic, page, expected.Count, detected.Count, MatchPanels(expected, detected, PageScore.MatchIou));
+    public static PageScore ScorePage(string comic, string page, IReadOnlyList<Box> expected, IReadOnlyList<Box> detected)
+    {
+        var score = new PageScore(comic, page, expected.Count, detected.Count, MatchPanels(expected, detected, PageScore.MatchIou));
+        return score with { IsUsable = score.IsCorrect || IsMergedNeighbours(expected, detected) };
+    }
+
+    /// <summary>
+    /// Every expected panel lies mostly inside one detected box, the panels of each detected box together match it
+    /// (IoU of their union box at least <see cref="PageScore.MatchIou"/>) and no other panel lies inside that union: the
+    /// only errors are neighbouring panels detected as one. A single box for a page of several panels doesn't count.
+    /// </summary>
+    public static bool IsMergedNeighbours(IReadOnlyList<Box> expected, IReadOnlyList<Box> detected)
+    {
+        if (expected.Count < 2 || detected.Count < 2)
+        {
+            return false;
+        }
+
+        var groups = detected.Select(_ => new List<int>()).ToList();
+        for (int e = 0; e < expected.Count; e++)
+        {
+            int best = Enumerable.Range(0, detected.Count).MaxBy(d => Intersection(expected[e], detected[d]));
+            if (Intersection(expected[e], detected[best]) < 0.5 * expected[e].Area)
+            {
+                return false;
+            }
+
+            groups[best].Add(e);
+        }
+
+        for (int d = 0; d < detected.Count; d++)
+        {
+            if (groups[d].Count == 0)
+            {
+                return false;
+            }
+
+            var members = groups[d].Select(e => expected[e]).ToList();
+            double x0 = members.Min(box => box.X), y0 = members.Min(box => box.Y);
+            var union = new Box(x0, y0, members.Max(box => box.X + box.W) - x0, members.Max(box => box.Y + box.H) - y0);
+            if (union.IntersectionOverUnion(detected[d]) < PageScore.MatchIou)
+            {
+                return false;
+            }
+
+            if (Enumerable.Range(0, expected.Count).Any(e => !groups[d].Contains(e) && Intersection(expected[e], union) > 0.5 * expected[e].Area))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static double Intersection(Box a, Box b) =>
+        Math.Max(0, Math.Min(a.X + a.W, b.X + b.W) - Math.Max(a.X, b.X)) * Math.Max(0, Math.Min(a.Y + a.H, b.Y + b.H) - Math.Max(a.Y, b.Y));
 
     /// <summary>
     /// Whether two detection results of (variants of) the same page are practically the same.
