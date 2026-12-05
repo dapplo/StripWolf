@@ -103,7 +103,7 @@ public class PanelDetectionService
     {
         try
         {
-            var panels = GutterPanelDetector.Detect(pageIndex, pageData, isManga, findInsets: true);
+            var panels = GutterPanelDetector.Detect(pageIndex, pageData, isManga, findInsets: true, findIslands: true);
             if (panels.Count == 0)
             {
                 return CreateSplashPageResult(pageIndex);

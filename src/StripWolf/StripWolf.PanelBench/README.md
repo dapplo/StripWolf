@@ -44,7 +44,9 @@ A page without panels (a cover, a splash page) is one panel covering the whole p
 - `service` (default): `PanelDetectionService` as used by the app, with its caching.
 - `gutter`: `GutterPanelDetector` directly, the gutter split only.
 - `gutter-insets`: `GutterPanelDetector` with the search for panels drawn over a background panel (framed insets),
-  the detection the service uses.
+  the gutter split with insets only.
+- `gutter-islands`: `gutter-insets` plus islands: a region holding several solid islands of content (framed panels,
+  also with slanted gutters) is replaced by them. The detection the service uses.
 
 A new implementation is added next to these, so it can be compared before the service switches to it.
 

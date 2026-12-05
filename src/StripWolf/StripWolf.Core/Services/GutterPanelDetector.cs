@@ -35,6 +35,9 @@ namespace StripWolf.Core.Services;
 /// 8. Optional: in a big region on the page edge which can't be cut, closed panel frames are
 ///    searched, panels drawn over a background panel. The page gets a margin in the page colour first, so art
 ///    bleeding off the page has an edge too.
+/// 9. Optional: islands. Every separate piece of content (everything the gutters don't reach) which is a solid,
+///    convex shape is a framed panel, also when its gutters are slanted and no straight cut exists. A region of the
+///    gutter split which holds several such islands, and nothing else, is replaced by them.
 /// </summary>
 public static class GutterPanelDetector
 {
@@ -79,6 +82,10 @@ public static class GutterPanelDetector
     private static readonly bool DiagnoseFrames = true;
     private const double ClearFrameMargin = 0.02;
     private const double AmbiguousFrameRange = 0.05;
+    private const double IslandSolidity = 0.9;
+    private const int IslandMaxCorners = 8;
+    private const double IslandInsideRatio = 0.9;
+    private const double IslandCoverage = 0.95;
 
     /// <summary>
     /// Detects the panels in reading order, normalized to 0-1. Returns an empty list when the page has no panel
@@ -86,7 +93,8 @@ public static class GutterPanelDetector
     /// </summary>
     /// <param name="log">Optional, receives the decisions for tuning the detection</param>
     /// <param name="findInsets">Also search panels drawn over a background panel</param>
-    public static List<ComicPanel> Detect(int pageIndex, byte[] pageData, bool isManga, Action<string>? log = null, bool findInsets = false)
+    /// <param name="findIslands">Also take the islands of content as panels, see step 9</param>
+    public static List<ComicPanel> Detect(int pageIndex, byte[] pageData, bool isManga, Action<string>? log = null, bool findInsets = false, bool findIslands = false)
     {
         var mask = CreateContentMask(pageData, findInsets);
         if (mask is null)
@@ -95,6 +103,8 @@ public static class GutterPanelDetector
         }
 
         mask.Log = log;
+        // The inset search clears parts of the content, the islands need the original
+        var content = findIslands ? mask.Snapshot() : null;
         var page = new Region(0, 0, mask.Width, mask.Height);
         var leaves = new List<Region>();
         Split(mask, page, 0, isManga, false, leaves);
@@ -104,11 +114,32 @@ public static class GutterPanelDetector
         }
 
         double pageArea = (double)mask.PageWidth * mask.PageHeight;
-        var panels = leaves
+        var regions = leaves.Where(region => IsPanelSize(mask, region)).ToList();
+
+        // Bands from edge to edge without any frame along the gutters are text or a cover, not panels
+        int bands = regions.Select(mask.ToPage).Count(region => region.X0 <= mask.PageWidth * PageEdgeRatio && region.X1 >= mask.PageWidth * (1 - PageEdgeRatio));
+        bool hasFrames = mask.FrameEvidence.Any(evidence => evidence >= NoFrameEvidence);
+        bool isBandPage = (bands == regions.Count || (bands >= 2 && bands >= regions.Count - 1)) && !hasFrames;
+        // Cuts without a frame along any of them on a page without insets: light areas of one full-bleed panel
+        bool isFramelessPage = !hasFrames && mask.FrameEvidence.Count > 0 && !mask.HasInsets;
+        log?.Invoke($"{regions.Count} panels, {bands} edge to edge bands{(isBandPage ? ", band page: splash" : string.Empty)}{(isFramelessPage ? ", no frames: splash" : string.Empty)}");
+        if (regions.Count <= 1 || isBandPage || isFramelessPage)
+        {
+            regions = [page];
+        }
+
+        if (content is not null)
+        {
+            regions = ReplaceByIslands(mask, content, regions, isManga);
+        }
+
+        if (regions.Count <= 1)
+        {
+            return [];
+        }
+
+        return regions
             .Select(mask.ToPage)
-            .Where(region => region.Area >= pageArea * MinPanelAreaRatio &&
-                             region.Width >= mask.PageWidth * MinPanelWidthRatio &&
-                             region.Height >= mask.PageHeight * MinPanelHeightRatio)
             .Select((region, index) => new ComicPanel
             {
                 PageIndex = pageIndex,
@@ -120,15 +151,133 @@ public static class GutterPanelDetector
                 Confidence = 1.0
             })
             .ToList();
+    }
 
-        // Bands from edge to edge without any frame along the gutters are text or a cover, not panels
-        int bands = panels.Count(panel => panel.X <= PageEdgeRatio && panel.X + panel.Width >= 1 - PageEdgeRatio);
-        bool hasFrames = mask.FrameEvidence.Any(evidence => evidence >= NoFrameEvidence);
-        bool isBandPage = (bands == panels.Count || (bands >= 2 && bands >= panels.Count - 1)) && !hasFrames;
-        // Cuts without a frame along any of them on a page without insets: light areas of one full-bleed panel
-        bool isFramelessPage = !hasFrames && mask.FrameEvidence.Count > 0 && !mask.HasInsets;
-        log?.Invoke($"{panels.Count} panels, {bands} edge to edge bands{(isBandPage ? ", band page: splash" : string.Empty)}{(isFramelessPage ? ", no frames: splash" : string.Empty)}");
-        return panels.Count > 1 && !isBandPage && !isFramelessPage ? panels : [];
+    private static bool IsPanelSize(ContentMask mask, Region region)
+    {
+        var page = mask.ToPage(region);
+        return page.Area >= (double)mask.PageWidth * mask.PageHeight * MinPanelAreaRatio &&
+               page.Width >= mask.PageWidth * MinPanelWidthRatio &&
+               page.Height >= mask.PageHeight * MinPanelHeightRatio;
+    }
+
+    /// <summary>
+    /// Step 9: the content falls apart into islands where the gutters (the background connected to the page border)
+    /// separate it. A framed panel is one solid island, whatever the angle of its gutters. A region of the gutter
+    /// split which holds two or more of those islands, and no other content, is replaced by them. A region which cuts
+    /// through an island stays: the gutter split found more there (panels sharing a frame line, insets).
+    /// </summary>
+    private static List<Region> ReplaceByIslands(ContentMask mask, byte[] content, List<Region> regions, bool isManga)
+    {
+        using var contentMat = new Mat(mask.Height, mask.Width, MatType.CV_8UC1);
+        Marshal.Copy(content, 0, contentMat.Data, content.Length);
+        using var labels = new Mat();
+        using var stats = new Mat();
+        using var centroids = new Mat();
+        // 8-connected content is the counterpart of the 4-connected background of the content mask
+        int count = Cv2.ConnectedComponentsWithStats(contentMat, labels, stats, centroids, PixelConnectivity.Connectivity8, MatType.CV_32S);
+        if (count <= 2)
+        {
+            return regions;
+        }
+
+        var labelData = new int[mask.Width * mask.Height];
+        Marshal.Copy(labels.Data, labelData, 0, labelData.Length);
+
+        var islands = new List<(Region Bounds, int Area, bool Solid)>();
+        var islandOf = new int[count];
+        Array.Fill(islandOf, -1);
+        for (int label = 1; label < count; label++)
+        {
+            var bounds = new Region(stats.At<int>(label, (int)ConnectedComponentsTypes.Left), stats.At<int>(label, (int)ConnectedComponentsTypes.Top),
+                stats.At<int>(label, (int)ConnectedComponentsTypes.Left) + stats.At<int>(label, (int)ConnectedComponentsTypes.Width),
+                stats.At<int>(label, (int)ConnectedComponentsTypes.Top) + stats.At<int>(label, (int)ConnectedComponentsTypes.Height));
+            int area = stats.At<int>(label, (int)ConnectedComponentsTypes.Area);
+            if (!IsPanelSize(mask, bounds))
+            {
+                continue;
+            }
+
+            islandOf[label] = islands.Count;
+            islands.Add((bounds, area, IsSolidIsland(labels, label, bounds, area)));
+        }
+
+        // The content of the island, and all content, inside each region
+        var islandAreaInRegion = new int[regions.Count, islands.Count];
+        var contentInRegion = new int[regions.Count];
+        for (int r = 0; r < regions.Count; r++)
+        {
+            var region = regions[r];
+            for (int y = Math.Max(0, region.Y0); y < Math.Min(mask.Height, region.Y1); y++)
+            {
+                int row = y * mask.Width;
+                for (int x = Math.Max(0, region.X0); x < Math.Min(mask.Width, region.X1); x++)
+                {
+                    int label = labelData[row + x];
+                    if (label == 0)
+                    {
+                        continue;
+                    }
+
+                    contentInRegion[r]++;
+                    if (islandOf[label] >= 0)
+                    {
+                        islandAreaInRegion[r, islandOf[label]]++;
+                    }
+                }
+            }
+        }
+
+        var result = new List<Region>();
+        for (int r = 0; r < regions.Count; r++)
+        {
+            var inside = Enumerable.Range(0, islands.Count)
+                .Where(i => islandAreaInRegion[r, i] >= IslandInsideRatio * islands[i].Area)
+                .ToList();
+            int covered = inside.Sum(i => islandAreaInRegion[r, i]);
+            bool replace = inside.Count >= 2 &&
+                           inside.All(i => islands[i].Solid) &&
+                           covered >= IslandCoverage * contentInRegion[r];
+            mask.Log?.Invoke($"islands in {mask.Describe(regions[r])}: {inside.Count} ({inside.Count(i => islands[i].Solid)} solid), " +
+                             $"{(contentInRegion[r] == 0 ? 0 : (double)covered / contentInRegion[r]):0.00} of the content{(replace ? ", replaced by the islands" : string.Empty)}");
+            if (replace)
+            {
+                result.AddRange(ReadingOrder(inside.Select(i => islands[i].Bounds).ToList(), isManga));
+            }
+            else
+            {
+                result.Add(regions[r]);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// A framed panel is filled (its inside is content, the gutters don't reach it) and convex, with a few corners.
+    /// Unframed art is ragged, two panels joined by a balloon over the gutter have a notch.
+    /// </summary>
+    private static bool IsSolidIsland(Mat labels, int label, Region bounds, int area)
+    {
+        using var roi = new Mat(labels, new Rect(bounds.X0, bounds.Y0, bounds.Width, bounds.Height));
+        using var island = new Mat();
+        Cv2.InRange(roi, new Scalar(label), new Scalar(label), island);
+        Cv2.FindContours(island, out var contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
+        if (contours.Length == 0)
+        {
+            return false;
+        }
+
+        var outline = contours.MaxBy(contour => Cv2.ContourArea(contour))!;
+        var hull = Cv2.ConvexHull(outline);
+        double hullArea = Cv2.ContourArea(hull);
+        if (hullArea <= 0 || area < IslandSolidity * hullArea)
+        {
+            return false;
+        }
+
+        var corners = Cv2.ApproxPolyDP(outline, 0.01 * Cv2.ArcLength(outline, true), true);
+        return corners.Length <= IslandMaxCorners;
     }
 
     private static ContentMask? CreateContentMask(byte[] pageData, bool findInsets)
