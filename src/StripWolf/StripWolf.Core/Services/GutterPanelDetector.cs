@@ -82,7 +82,8 @@ public static class GutterPanelDetector
     private static readonly bool DiagnoseFrames = true;
     private const double ClearFrameMargin = 0.02;
     private const double AmbiguousFrameRange = 0.05;
-    private const double IslandSolidity = 0.95;
+    private const double IslandSolidity = 0.9;
+    private const int IslandSeparation = 2;
     private const int IslandMaxCorners = 8;
     private const double IslandInsideRatio = 0.9;
     private const double IslandCoverage = 0.95;
@@ -170,6 +171,9 @@ public static class GutterPanelDetector
     {
         using var contentMat = new Mat(mask.Height, mask.Width, MatType.CV_8UC1);
         Marshal.Copy(content, 0, contentMat.Data, content.Length);
+        // A thin gutter closes up when a page is scanned smaller, the islands would merge: shrink them a little first
+        using var separationKernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(2 * IslandSeparation + 1, 2 * IslandSeparation + 1));
+        Cv2.Erode(contentMat, contentMat, separationKernel);
         using var labels = new Mat();
         using var stats = new Mat();
         using var centroids = new Mat();
@@ -201,7 +205,10 @@ public static class GutterPanelDetector
 
             var (solid, hull) = MeasureIsland(labels, label, bounds, area);
             islandOf[label] = islands.Count;
-            islands.Add((bounds, area, solid, hull));
+            // The panel as it was before shrinking
+            var panel = new Region(Math.Max(0, bounds.X0 - IslandSeparation), Math.Max(0, bounds.Y0 - IslandSeparation),
+                Math.Min(mask.Width, bounds.X1 + IslandSeparation), Math.Min(mask.Height, bounds.Y1 + IslandSeparation));
+            islands.Add((panel, area, solid, hull));
         }
 
         // The content of the island, and all content, inside each region
