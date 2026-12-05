@@ -47,7 +47,7 @@ neither is part of this repository:
 1. Clone the annotations: `git clone https://gitlab.univ-lr.fr/crigau02/dcm-dataset`.
 2. Download the comics from the Digital Comic Museum (free account) into a folder, keeping the original page names.
 3. Write the label files next to them:
-   `dotnet run -c Release --project src/StripWolf/StripWolf.PanelBench -- "C:\path\to\dcm-comics" --import-dcm "C:\path\to\dcm-dataset\annotations"`
+   `dotnet run -c Release --project src/StripWolf/StripWolf.PanelBench -- "C:\path\to\dcm-comics" --import-dcm "C:\path\to\dcm-dataset\groundtruth"`
 
 The annotated panels have no reading order, the import puts them in order row by row (left to right), so "in reading
 order" partly measures that rule. Pages annotated without panels (covers, text pages, ads) are not scored.

@@ -64,8 +64,7 @@ public static class DcmImport
             var pageNames = pages.Select(page => Path.GetFileNameWithoutExtension(page.Name)).ToList();
             // Page names like "scan01" are used by several comics: take the dataset comic with the most matching pages
             var album = albums.MaxBy(candidate => pageNames.Count(candidate.Pages.ContainsKey));
-            int matching = album.Pages is null ? 0 : pageNames.Count(album.Pages.ContainsKey);
-            if (matching == 0)
+            if (album.Pages is null || pageNames.Count(album.Pages.ContainsKey) == 0)
             {
                 Console.WriteLine($"- {Path.GetFileName(comicPath)}: no annotated pages found");
                 continue;
