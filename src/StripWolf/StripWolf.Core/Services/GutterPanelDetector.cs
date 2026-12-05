@@ -109,7 +109,7 @@ public static class GutterPanelDetector
     private const double IslandNestedRatio = 0.5;
     private const int WhiteGutterDistance = 40;
     // Border tones of yellowed or grey paper: light, but not white; darker borders are art or black bars
-    private const int AgedPaperMin = 150;
+    private const int AgedPaperMin = 200;
     private const int AgedPaperMax = 245;
     private const int PaperInkKernel = 41;
     private const int LightTone = 128;
