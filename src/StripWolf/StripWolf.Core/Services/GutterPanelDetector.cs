@@ -84,6 +84,7 @@ public static class GutterPanelDetector
     private const double AmbiguousFrameRange = 0.05;
     private const double IslandSolidity = 0.9;
     private const int IslandSeparation = 2;
+    private const double IslandNestedRatio = 0.5;
     private const int IslandMaxCorners = 8;
     private const double IslandInsideRatio = 0.9;
     private const double IslandCoverage = 0.95;
@@ -188,7 +189,7 @@ public static class GutterPanelDetector
         Marshal.Copy(labels.Data, labelData, 0, labelData.Length);
 
         double pageArea = (double)mask.PageWidth * mask.PageHeight;
-        var islands = new List<(Region Bounds, int Area, bool Solid, Point[] Hull)>();
+        var islands = new List<(Region Bounds, int Area, bool Solid)>();
         var islandOf = new int[count];
         Array.Fill(islandOf, -1);
         for (int label = 1; label < count; label++)
@@ -203,12 +204,12 @@ public static class GutterPanelDetector
                 continue;
             }
 
-            var (solid, hull) = MeasureIsland(labels, label, bounds, area);
+            bool solid = IsSolidIsland(labels, label, bounds, area);
             islandOf[label] = islands.Count;
             // The panel as it was before shrinking
             var panel = new Region(Math.Max(0, bounds.X0 - IslandSeparation), Math.Max(0, bounds.Y0 - IslandSeparation),
                 Math.Min(mask.Width, bounds.X1 + IslandSeparation), Math.Min(mask.Height, bounds.Y1 + IslandSeparation));
-            islands.Add((panel, area, solid, hull));
+            islands.Add((panel, area, solid));
         }
 
         // The content of the island, and all content, inside each region
@@ -244,9 +245,10 @@ public static class GutterPanelDetector
                 .Where(i => islandAreaInRegion[r, i] >= IslandInsideRatio * islands[i].Area)
                 .ToList();
             int covered = inside.Sum(i => islandAreaInRegion[r, i]);
-            // An island around the middle of another is a panel drawn over a background panel, that is for the inset search
-            bool nested = inside.Any(i => inside.Any(j => i != j && Cv2.PointPolygonTest(islands[i].Hull,
-                new Point2f((islands[j].Bounds.X0 + islands[j].Bounds.X1) / 2f, (islands[j].Bounds.Y0 + islands[j].Bounds.Y1) / 2f), false) >= 0));
+            // An island mostly within the box of another is a panel drawn over a background panel, that is for the inset
+            // search. Slanted neighbours only overlap a little.
+            bool nested = inside.Any(i => inside.Any(j => i != j &&
+                islands[i].Bounds.Intersection(islands[j].Bounds) >= IslandNestedRatio * islands[j].Bounds.Area));
             bool replace = inside.Count >= 2 &&
                            inside.All(i => islands[i].Solid) &&
                            !nested &&
@@ -270,8 +272,7 @@ public static class GutterPanelDetector
     /// A framed panel is filled (its inside is content, the gutters don't reach it) and convex, with a few corners.
     /// Unframed art is ragged, two panels joined by a balloon over the gutter have a notch.
     /// </summary>
-    /// <returns>Whether the island is solid, and its convex hull on the mask</returns>
-    private static (bool Solid, Point[] Hull) MeasureIsland(Mat labels, int label, Region bounds, int area)
+    private static bool IsSolidIsland(Mat labels, int label, Region bounds, int area)
     {
         using var roi = new Mat(labels, new Rect(bounds.X0, bounds.Y0, bounds.Width, bounds.Height));
         using var island = new Mat();
@@ -279,20 +280,19 @@ public static class GutterPanelDetector
         Cv2.FindContours(island, out var contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
         if (contours.Length == 0)
         {
-            return (false, []);
+            return false;
         }
 
         var outline = contours.MaxBy(contour => Cv2.ContourArea(contour))!;
         var hull = Cv2.ConvexHull(outline);
-        var pageHull = hull.Select(point => new Point(point.X + bounds.X0, point.Y + bounds.Y0)).ToArray();
         double hullArea = Cv2.ContourArea(hull);
         if (hullArea <= 0 || area < IslandSolidity * hullArea)
         {
-            return (false, pageHull);
+            return false;
         }
 
         var corners = Cv2.ApproxPolyDP(outline, 0.01 * Cv2.ArcLength(outline, true), true);
-        return (corners.Length <= IslandMaxCorners, pageHull);
+        return corners.Length <= IslandMaxCorners;
     }
 
     private static ContentMask? CreateContentMask(byte[] pageData, bool findInsets)
