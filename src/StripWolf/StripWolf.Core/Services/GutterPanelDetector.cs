@@ -37,7 +37,8 @@ namespace StripWolf.Core.Services;
 ///    bleeding off the page has an edge too.
 /// 9. Optional: islands. Every separate piece of content (everything the gutters don't reach) which is a solid,
 ///    convex shape is a framed panel, also when its gutters are slanted and no straight cut exists. A region of the
-///    gutter split which holds several such islands, and nothing else, is replaced by them.
+///    gutter split which holds several such islands, and nothing else, is replaced by them. When art runs off every
+///    page edge, the page colour taken from the border is no gutter colour: then white gutters are tried as well.
 /// </summary>
 public static class GutterPanelDetector
 {
@@ -85,6 +86,8 @@ public static class GutterPanelDetector
     private const double IslandSolidity = 0.9;
     private const int IslandSeparation = 2;
     private const double IslandNestedRatio = 0.5;
+    private const int WhiteGutterDistance = 40;
+    private const byte White = 255;
     private const int IslandMaxCorners = 8;
     private const double IslandInsideRatio = 0.9;
     private const double IslandCoverage = 0.95;
@@ -132,6 +135,20 @@ public static class GutterPanelDetector
         if (content is not null)
         {
             regions = ReplaceByIslands(mask, content, regions, isManga);
+
+            // Art running off every page edge gives a page colour which isn't the colour of the gutters: try white
+            // gutters, the islands have to be convincing (all solid, all content) to win
+            if (White - mask.Background > WhiteGutterDistance && CreateContentMask(pageData, findInsets, White) is { } whiteMask)
+            {
+                whiteMask.Log = log;
+                log?.Invoke($"page colour {mask.Background}, trying white gutters");
+                var whiteRegions = ReplaceByIslands(whiteMask, whiteMask.Snapshot(), [new Region(0, 0, whiteMask.Width, whiteMask.Height)], isManga);
+                if (whiteRegions.Count > Math.Max(1, regions.Count))
+                {
+                    mask = whiteMask;
+                    regions = whiteRegions;
+                }
+            }
         }
 
         if (regions.Count <= 1)
@@ -295,7 +312,8 @@ public static class GutterPanelDetector
         return corners.Length <= IslandMaxCorners;
     }
 
-    private static ContentMask? CreateContentMask(byte[] pageData, bool findInsets)
+    /// <param name="pageColour">The page (gutter) colour to use instead of the one measured on the border</param>
+    private static ContentMask? CreateContentMask(byte[] pageData, bool findInsets, byte? pageColour = null)
     {
         using var decoded = Cv2.ImDecode(pageData, ImreadModes.Grayscale);
         if (decoded.Empty())
@@ -325,8 +343,12 @@ public static class GutterPanelDetector
 
         // Bars along the page edges (e.g. black bars left and right of a white page) are no part of the page: the
         // page colour is the one just inside them, the bars count as background
-        var bars = FindEdgeBars(unpaddedData, pageWidth, pageHeight);
-        if (bars is { } edges)
+        var bars = pageColour is null ? FindEdgeBars(unpaddedData, pageWidth, pageHeight) : null;
+        if (pageColour is { } colour)
+        {
+            background = colour;
+        }
+        else if (bars is { } edges)
         {
             background = edges.PageColour;
             deviation = edges.Deviation;
@@ -1294,6 +1316,9 @@ public static class GutterPanelDetector
         /// <summary>The size of the page without the margin.</summary>
         public int PageWidth { get; } = pageWidth;
         public int PageHeight { get; } = pageHeight;
+
+        /// <summary>The page (gutter) colour.</summary>
+        public byte Background { get; } = background;
 
         /// <summary>The frame lines of the page, only searched for when needed.</summary>
         public FrameLines FrameLines => _frameLines ??= new FrameLines(gray, Width, Height, PageWidth, PageHeight);
