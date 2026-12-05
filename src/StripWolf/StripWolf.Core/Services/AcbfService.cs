@@ -233,7 +233,8 @@ public static class AcbfService
             PageIndex = pageIndex,
             Panels = panels,
             DetectionSuccessful = true,
-            IsSplashPage = isSplashPage
+            IsSplashPage = isSplashPage,
+            IsFromComicPanelData = true
         };
     }
 

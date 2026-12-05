@@ -183,6 +183,13 @@ public partial class Comic : ObservableObject
     private bool _isFavorite;
 
     /// <summary>
+    /// Whether the reader already suggested normal reading because guided reading doesn't recognise the panels of this
+    /// comic well, the suggestion is shown only once per comic
+    /// </summary>
+    [ObservableProperty]
+    private bool _guidedReadingHintAnswered;
+
+    /// <summary>
     /// Reading progress as a value between 0 and 1
     /// </summary>
     [SQLite.Ignore]

@@ -219,6 +219,19 @@ public partial class ReaderViewModel : ViewModelBase
     [ObservableProperty]
     private bool _showKomgaSyncLocationPrompt;
 
+    /// <summary>
+    /// Suggests normal reading, guided reading doesn't recognise the panels of this comic well
+    /// </summary>
+    [ObservableProperty]
+    private bool _showGuidedReadingHint;
+
+    // The stability checks of the first pages read in guided mode, see CheckGuidedReadingReliabilityAsync
+    private const int GuidedReliabilityMinPages = 10;
+    private const int GuidedReliabilityMaxPages = 20;
+    private const double GuidedReliabilityMinStableShare = 0.8;
+    private readonly HashSet<int> _guidedReliabilityPages = [];
+    private int _guidedReliabilityStablePages;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(KomgaSyncPromptMessage))]
     private int _pendingKomgaSyncPage = -1;
@@ -293,6 +306,7 @@ public partial class ReaderViewModel : ViewModelBase
         // Clear panel info when leaving guided mode
         if (value != ReadingMode.Guided)
         {
+            ShowGuidedReadingHint = false;
             CurrentPagePanels = null;
             CurrentPanel = null;
             CurrentPanelIndex = 0;
@@ -1034,6 +1048,7 @@ public partial class ReaderViewModel : ViewModelBase
             Title = "Reader";
             ReaderStatusMessage = null;
             ClearKomgaSyncPrompt();
+            ResetGuidedReadingReliability();
 
             // Clear previous comic data
             ReleaseReaderResources();
@@ -2030,6 +2045,7 @@ public partial class ReaderViewModel : ViewModelBase
         IsDetectingPanels = true;
         try
         {
+            var isManga = IsMangaReadingDirection();
             var result = await GetPagePanelsAsync(GetActiveReadPath(), pageIndex, pageData);
 
             // Only apply if the page hasn't changed since we started detection
@@ -2061,6 +2077,12 @@ public partial class ReaderViewModel : ViewModelBase
                 OnPropertyChanged(nameof(HasNextPanel));
                 OnPropertyChanged(nameof(CurrentPanelDisplay));
             }
+
+            // Panels from the comic's own panel data (ACBF) aren't guessed, only detected panels are checked
+            if (!result.IsFromComicPanelData)
+            {
+                _ = CheckGuidedReadingReliabilityAsync(result, pageData, isManga);
+            }
         }
         finally
         {
@@ -2085,6 +2107,77 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         return await _panelDetectionService.DetectPanelsAsync(readPath, pageIndex, pageData, IsMangaReadingDirection());
+    }
+
+    /// <summary>
+    /// The first pages read in guided mode are also detected at 75% and 50% of their size. When the panels change on too
+    /// many of them, the detection is guessing (e.g. panels without visible frames): suggest normal reading, once per
+    /// comic. Simulated on the test albums from 4 start points: the album with mostly hidden frames (57% stable) gets
+    /// the hint after 10-11 pages from every start, the others (93-100% stable) never.
+    /// </summary>
+    private async Task CheckGuidedReadingReliabilityAsync(PagePanelInfo detected, byte[] pageData, bool isManga)
+    {
+        var comic = Comic;
+        if (comic is null || comic.GuidedReadingHintAnswered || ShowGuidedReadingHint ||
+            _guidedReliabilityPages.Count >= GuidedReliabilityMaxPages || !_guidedReliabilityPages.Add(detected.PageIndex))
+        {
+            return;
+        }
+
+        try
+        {
+            bool stable = await _panelDetectionService.IsDetectionStableAsync(detected, pageData, isManga);
+            // The comic may have been closed or changed meanwhile
+            if (!ReferenceEquals(comic, Comic) || ReadingMode != ReadingMode.Guided)
+            {
+                return;
+            }
+
+            if (stable)
+            {
+                _guidedReliabilityStablePages++;
+            }
+
+            int checkedPages = _guidedReliabilityPages.Count;
+            if (checkedPages >= GuidedReliabilityMinPages &&
+                _guidedReliabilityStablePages < GuidedReliabilityMinStableShare * checkedPages &&
+                !comic.GuidedReadingHintAnswered)
+            {
+                Logger.Info($"Guided reading: {_guidedReliabilityStablePages} of {checkedPages} pages stable, suggesting normal reading");
+                ShowGuidedReadingHint = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning($"Guided reading: the reliability check failed: {ex.Message}");
+        }
+    }
+
+    private void ResetGuidedReadingReliability()
+    {
+        ShowGuidedReadingHint = false;
+        _guidedReliabilityPages.Clear();
+        _guidedReliabilityStablePages = 0;
+    }
+
+    [RelayCommand]
+    private async Task AcceptGuidedReadingHintAsync()
+    {
+        await AnswerGuidedReadingHintAsync();
+        SetNormalMode();
+    }
+
+    [RelayCommand]
+    private Task DismissGuidedReadingHintAsync() => AnswerGuidedReadingHintAsync();
+
+    private async Task AnswerGuidedReadingHintAsync()
+    {
+        ShowGuidedReadingHint = false;
+        if (Comic is { } comic)
+        {
+            comic.GuidedReadingHintAnswered = true;
+            await _libraryService.SetGuidedReadingHintAnsweredAsync(comic.Id);
+        }
     }
 
     /// <summary>

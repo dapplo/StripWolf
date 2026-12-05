@@ -32,6 +32,9 @@ public class PanelDetectionService
 
     public bool IsAvailable => false;
 
+    /// <summary>Every page is one splash panel, that never changes.</summary>
+    public Task<bool> IsDetectionStableAsync(PagePanelInfo detected, byte[] pageData, bool isManga) => Task.FromResult(true);
+
     public Task<PagePanelInfo> DetectPanelsAsync(string comicFilePath, int pageIndex, byte[] pageData, bool isManga = false)
     {
         lock (_cacheLock)

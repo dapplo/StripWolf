@@ -132,6 +132,7 @@ public sealed class AcbfServiceTests
         var info = AcbfService.ToPagePanelInfo(1, document.Pages[1].Frames, 300, 450);
 
         Assert.False(info.IsSplashPage);
+        Assert.True(info.IsFromComicPanelData);
         Assert.Equal(2, info.Panels.Count);
         Assert.All(info.Panels, panel => Assert.Equal(1, panel.PageIndex));
         Assert.Equal([0, 1], info.Panels.Select(p => p.PanelIndex));

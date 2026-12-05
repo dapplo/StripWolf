@@ -45,6 +45,11 @@ public class PagePanelInfo
     public bool IsSplashPage { get; set; }
 
     /// <summary>
+    /// True when the panels come from panel data in the comic (ACBF frames) instead of the detection
+    /// </summary>
+    public bool IsFromComicPanelData { get; set; }
+
+    /// <summary>
     /// Time when this was detected (for cache management)
     /// </summary>
     public DateTime DetectedAt { get; set; } = DateTime.UtcNow;
