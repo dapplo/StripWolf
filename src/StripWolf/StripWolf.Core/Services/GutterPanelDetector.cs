@@ -888,10 +888,62 @@ public static class GutterPanelDetector
         }
 
         var unframed = UnframedBesideFramed(mask, parts);
+        int start = leaves.Count;
+        var panelsPerPart = new List<List<Region>>();
         for (int i = 0; i < parts.Count; i++)
         {
+            int first = leaves.Count;
             Split(mask, parts[i], depth + 1, isManga, strictOnly, leaves, unframed[i]);
+            panelsPerPart.Add(leaves.Skip(first).Where(leaf => IsPanelSize(mask, leaf)).ToList());
         }
+
+        // Columns which turned out to hold the same rows (e.g. a sliver along the page edge made one column cut
+        // differently) are read row by row as well
+        if (!chosen.Horizontal && IsGrid(panelsPerPart))
+        {
+            mask.Log?.Invoke($"columns in {mask.Describe(chosen.Region)} hold the same rows, read row by row");
+            // Leaves too small to be panels are dropped later, their place doesn't matter
+            var small = leaves.Skip(start).Where(leaf => !IsPanelSize(mask, leaf)).ToList();
+            leaves.RemoveRange(start, leaves.Count - start);
+            for (int row = 0; row < panelsPerPart[0].Count; row++)
+            {
+                leaves.AddRange(panelsPerPart.Select(part => part[row]));
+            }
+
+            leaves.AddRange(small);
+        }
+    }
+
+    /// <summary>
+    /// Whether the panels of the columns (two or more each, the same number) line up in rows: the panels of a column
+    /// are stacked, and each overlaps the one of the same row in the next column for more than half of the smaller height.
+    /// </summary>
+    private static bool IsGrid(List<List<Region>> columns)
+    {
+        if (columns.Count < 2 || columns[0].Count < 2 || columns.Any(column => column.Count != columns[0].Count))
+        {
+            return false;
+        }
+
+        for (int c = 0; c < columns.Count; c++)
+        {
+            for (int row = 0; row < columns[c].Count; row++)
+            {
+                if (row + 1 < columns[c].Count && SameRow(columns[c][row], columns[c][row + 1]))
+                {
+                    return false;
+                }
+
+                if (c + 1 < columns.Count && !SameRow(columns[c][row], columns[c + 1][row]))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+
+        static bool SameRow(Region a, Region b) => Math.Min(a.Y1, b.Y1) - Math.Max(a.Y0, b.Y0) > 0.5 * Math.Min(a.Height, b.Height);
     }
 
     /// <summary>
