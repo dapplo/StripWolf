@@ -75,6 +75,14 @@ public static class ComicConstants
     }
 
     /// <summary>
+    /// Checks if a filename is an ACBF (Advanced Comic Book Format) document, which can carry the panels (frames) of every page
+    /// </summary>
+    public static bool IsAcbfFile(string fileName)
+    {
+        return Path.GetExtension(fileName).Equals(".acbf", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Checks if a path points to content inside an ignored import directory.
     /// </summary>
     public static bool IsIgnoredImportPath(string path)
