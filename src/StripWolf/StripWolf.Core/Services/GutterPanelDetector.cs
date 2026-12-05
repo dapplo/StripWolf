@@ -68,7 +68,14 @@ public enum PaperMode
     /// The colours of the page reduced by k-means in Lab (no dithering), the colours which cover much of the page border
     /// are paper, everything else is content.
     /// </summary>
-    Quantized
+    Quantized,
+
+    /// <summary>
+    /// A sheet of paper on a scanner bed or with a stained edge: the paper colour from inside the page (the light tone of
+    /// pieces of rows and columns in one tone, the gutters), the border tone stays background too, and the thin edge of
+    /// the sheet which closes the gutters off from the page border is dropped.
+    /// </summary>
+    Sheet
 }
 
 public static class GutterPanelDetector
@@ -133,6 +140,15 @@ public static class GutterPanelDetector
     private const int PaperColours = 8;
     private const int PaperColourScale = 4;
     private const double PaperColourBorderShare = 0.2;
+    // Gutter lines inside the page: away from the page edges, measured over their middle, nearly all one light tone
+    private const double InteriorPageMargin = 0.15;
+    private const double InteriorSegment = 0.25;
+    private const double InteriorLineFlatness = 0.95;
+    private const int InteriorMinLines = 6;
+    private const int SheetEdgeWidth = 9;
+    private const int SheetMinToneDifference = 5;
+    private const int SheetBorderMin = 170;
+    private const double SheetFrameEvidence = 0.5;
     private const int LightTone = 128;
     private const byte White = 255;
     private const int IslandMaxCorners = 8;
@@ -159,12 +175,14 @@ public static class GutterPanelDetector
             }
 
             // Yellowed paper first, then paper which gets lighter towards the middle (uneven lighting of the scan), then
-            // the paper colour among the reduced colours (a scanner bed or stained edge around the paper, noisy gutters)
+            // the paper colour among the reduced colours (a scanner bed or stained edge around the paper, noisy gutters), last
+            // the paper colour from inside the page (a sheet whose edge closes the gutters off from the border)
             foreach (var (mode, min, max) in new[]
                      {
                          (PaperMode.Flatten, AgedPaperMin, AgedPaperMax),
                          (PaperMode.Gradual, GradualPaperMin, AgedPaperMax),
-                         (PaperMode.Quantized, QuantizedPaperMin, QuantizedPaperMax)
+                         (PaperMode.Quantized, QuantizedPaperMin, QuantizedPaperMax),
+                         (PaperMode.Sheet, SheetBorderMin, White)
                      })
             {
                 if (background < min || background > max)
@@ -216,6 +234,12 @@ public static class GutterPanelDetector
         bool isBandPage = (bands == regions.Count || (bands >= 2 && bands >= regions.Count - 1)) && !hasFrames;
         // Cuts without a frame along any of them on a page without insets: light areas of one full-bleed panel
         bool isFramelessPage = !hasFrames && mask.FrameEvidence.Count > 0 && !mask.HasInsets;
+        // A sheet on a scanner bed is a page of framed panels: without a clear frame along a gutter it is art
+        if (paper == PaperMode.Sheet && !mask.FrameEvidence.Any(evidence => evidence >= SheetFrameEvidence))
+        {
+            isFramelessPage = true;
+        }
+
         log?.Invoke($"{regions.Count} panels, {bands} edge to edge bands{(isBandPage ? ", band page: splash" : string.Empty)}{(isFramelessPage ? ", no frames: splash" : string.Empty)}");
         if (regions.Count <= 1 || isBandPage || isFramelessPage)
         {
@@ -446,6 +470,18 @@ public static class GutterPanelDetector
             background = MostCommonLightTone(unpaddedData);
         }
 
+        byte borderTone = background;
+        if (paper == PaperMode.Sheet && pageColour is null)
+        {
+            // Only when the paper inside has another tone than the border: else there is no sheet on a scanner bed
+            if (InteriorPaperTone(unpaddedData, pageWidth, pageHeight) is not { } sheetTone || Math.Abs(sheetTone - background) < SheetMinToneDifference)
+            {
+                return null;
+            }
+
+            background = sheetTone;
+        }
+
         // Bars along the page edges (e.g. black bars left and right of a white page) are no part of the page: the
         // page colour is the one just inside them, the bars count as background
         var bars = pageColour is null ? FindEdgeBars(unpaddedData, pageWidth, pageHeight) : null;
@@ -472,6 +508,15 @@ public static class GutterPanelDetector
         Cv2.Absdiff(blurred, new Scalar(background), differenceMat);
         using var foreground = new Mat();
         Cv2.Threshold(differenceMat, foreground, ForegroundThreshold, 255, ThresholdTypes.Binary);
+        if (paper == PaperMode.Sheet && pageColour is null && background != borderTone)
+        {
+            // The scanner bed or the stained edge around the paper is background as well
+            using var borderDifference = new Mat();
+            Cv2.Absdiff(blurred, new Scalar(borderTone), borderDifference);
+            Cv2.Threshold(borderDifference, borderDifference, ForegroundThreshold, 255, ThresholdTypes.Binary);
+            Cv2.BitwiseAnd(foreground, borderDifference, foreground);
+        }
+
         byte[]? quantizedPaper = paper == PaperMode.Quantized && pageColour is null ? QuantizedPaper(pageData, pageWidth, pageHeight, padding) : null;
         if (quantizedPaper is not null)
         {
@@ -538,6 +583,16 @@ public static class GutterPanelDetector
             bool isOuterBackground = foregroundData[i] == 0 && outerLabels.Contains(labelData[i]);
             content[i] = isOuterBackground ? (byte)0 : (byte)1;
             difference[i] = quantizedPaper is not null && quantizedPaper[i] != 0 ? (byte)0 : (byte)Math.Abs(blurredData[i] - background);
+        }
+
+        if (paper == PaperMode.Sheet && pageColour is null)
+        {
+            // The edge of the sheet is a thin line along the page which would close every gutter: thin content goes
+            using var contentMat = new Mat(h, w, MatType.CV_8UC1);
+            Marshal.Copy(content, 0, contentMat.Data, content.Length);
+            using var sheetKernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(SheetEdgeWidth, SheetEdgeWidth));
+            Cv2.MorphologyEx(contentMat, contentMat, MorphTypes.Open, sheetKernel);
+            Marshal.Copy(contentMat.Data, content, 0, content.Length);
         }
 
         if (reached is not null)
@@ -716,6 +771,78 @@ public static class GutterPanelDetector
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// The paper tone of the gutters: the most common tone of the pieces of rows and columns (a quarter of the page long)
+    /// inside the middle 70% of the page which are light and nearly all one tone. Null without enough of them.
+    /// </summary>
+    private static byte? InteriorPaperTone(byte[] gray, int w, int h)
+    {
+        var votes = new int[256];
+        int lines = 0;
+        // Pieces of lines, a slightly rotated scan has no straight gutter across the whole page
+        void Vote(bool horizontal, int line, int start, int end)
+        {
+            var histogram = new int[256];
+            for (int i = start; i < end; i++)
+            {
+                histogram[horizontal ? gray[line * w + i] : gray[i * w + line]]++;
+            }
+
+            int median = Median(histogram);
+            int near = 0;
+            for (int value = Math.Max(0, median - ForegroundThreshold); value <= Math.Min(255, median + ForegroundThreshold); value++)
+            {
+                near += histogram[value];
+            }
+
+            if (median >= LightTone && near >= InteriorLineFlatness * (end - start))
+            {
+                votes[median]++;
+                lines++;
+            }
+        }
+
+        int segmentX = Math.Max(1, (int)(w * InteriorSegment));
+        int segmentY = Math.Max(1, (int)(h * InteriorSegment));
+        for (int y = (int)(h * InteriorPageMargin); y < h - (int)(h * InteriorPageMargin); y++)
+        {
+            for (int x = (int)(w * InteriorPageMargin); x + segmentX <= w - (int)(w * InteriorPageMargin); x += Math.Max(1, segmentX / 2))
+            {
+                Vote(true, y, x, x + segmentX);
+            }
+        }
+        for (int x = (int)(w * InteriorPageMargin); x < w - (int)(w * InteriorPageMargin); x++)
+        {
+            for (int y = (int)(h * InteriorPageMargin); y + segmentY <= h - (int)(h * InteriorPageMargin); y += Math.Max(1, segmentY / 2))
+            {
+                Vote(false, x, y, y + segmentY);
+            }
+        }
+
+        if (lines < InteriorMinLines)
+        {
+            return null;
+        }
+
+        int best = -1, bestCount = 0;
+        for (int value = LightTone; value < 256; value++)
+        {
+            int count = 0;
+            for (int near = Math.Max(0, value - 5); near <= Math.Min(255, value + 5); near++)
+            {
+                count += votes[near];
+            }
+
+            if (count > bestCount)
+            {
+                best = value;
+                bestCount = count;
+            }
+        }
+
+        return best < 0 ? null : (byte)best;
     }
 
     /// <summary>The mean tone of the reached paper around each pixel.</summary>
