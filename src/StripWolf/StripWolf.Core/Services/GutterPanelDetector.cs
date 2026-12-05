@@ -75,7 +75,13 @@ public enum PaperMode
     /// pieces of rows and columns in one tone, the gutters), the border tone stays background too, and the thin edge of
     /// the sheet which closes the gutters off from the page border is dropped.
     /// </summary>
-    Sheet
+    Sheet,
+
+    /// <summary>
+    /// The border colour, and gutters which art or a balloon crosses for a larger part of their length still cut the
+    /// page, when a frame runs along one of them.
+    /// </summary>
+    Gap
 }
 
 public static class GutterPanelDetector
@@ -86,6 +92,7 @@ public static class GutterPanelDetector
     private const int MaxDepth = 12;
     private const double StrictGutterTolerance = 0.002;
     private const double SoftGutterTolerance = 0.3;
+    private const double GapGutterTolerance = 0.6;
     private const double SoftCutMinPartRatio = 0.06;
     private const double MinPanelAreaRatio = 0.015;
     private const double MinPanelWidthRatio = 0.06;
@@ -176,13 +183,15 @@ public static class GutterPanelDetector
 
             // Yellowed paper first, then paper which gets lighter towards the middle (uneven lighting of the scan), then
             // the paper colour among the reduced colours (a scanner bed or stained edge around the paper, noisy gutters), last
-            // the paper colour from inside the page (a sheet whose edge closes the gutters off from the border)
+            // the paper colour from inside the page (a sheet whose edge closes the gutters off from the border), then gutters
+            // which art crosses
             foreach (var (mode, min, max) in new[]
                      {
                          (PaperMode.Flatten, AgedPaperMin, AgedPaperMax),
                          (PaperMode.Gradual, GradualPaperMin, AgedPaperMax),
                          (PaperMode.Quantized, QuantizedPaperMin, QuantizedPaperMax),
-                         (PaperMode.Sheet, SheetBorderMin, White)
+                         (PaperMode.Sheet, SheetBorderMin, White),
+                         (PaperMode.Gap, 0, White)
                      })
             {
                 if (background < min || background > max)
@@ -216,6 +225,11 @@ public static class GutterPanelDetector
 
         mask.Log = log;
         background = mask.Background;
+        if (paper == PaperMode.Gap)
+        {
+            mask.SoftTolerance = GapGutterTolerance;
+        }
+
         // The inset search clears parts of the content, the islands need the original
         var content = findIslands ? mask.Snapshot() : null;
         var page = new Region(0, 0, mask.Width, mask.Height);
@@ -235,7 +249,7 @@ public static class GutterPanelDetector
         // Cuts without a frame along any of them on a page without insets: light areas of one full-bleed panel
         bool isFramelessPage = !hasFrames && mask.FrameEvidence.Count > 0 && !mask.HasInsets;
         // A sheet on a scanner bed is a page of framed panels: without a clear frame along a gutter it is art
-        if (paper == PaperMode.Sheet && !mask.FrameEvidence.Any(evidence => evidence >= SheetFrameEvidence))
+        if (paper is PaperMode.Sheet or PaperMode.Gap && !mask.FrameEvidence.Any(evidence => evidence >= SheetFrameEvidence))
         {
             isFramelessPage = true;
         }
@@ -1345,7 +1359,7 @@ public static class GutterPanelDetector
     {
         var profile = mask.Profile(region, horizontal);
         int lineLength = horizontal ? region.Width : region.Height;
-        double tolerance = lineLength * (soft ? SoftGutterTolerance : StrictGutterTolerance);
+        double tolerance = lineLength * (soft ? mask.SoftTolerance : StrictGutterTolerance);
 
         var parts = new List<(int Start, int End)>();
         var gutters = new List<(int Start, int End)>();
@@ -1901,6 +1915,9 @@ public static class GutterPanelDetector
         public List<double> FrameEvidence { get; } = [];
 
         public Action<string>? Log { get; set; }
+
+        /// <summary>The share of a gutter line which content may cover in a soft cut.</summary>
+        public double SoftTolerance { get; set; } = SoftGutterTolerance;
 
         public bool IsCleanGutter(Region region, bool horizontal, int start, int end) => IsFlat(region, horizontal, start, end);
 
