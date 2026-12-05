@@ -60,13 +60,15 @@ public sealed class ServicePanelDetector : IPanelDetector
 /// </summary>
 /// <param name="findInsets">Also search panels drawn over a background panel, as the app does</param>
 /// <param name="findIslands">Also take solid islands of content as panels (slanted gutters), as the app does</param>
-public sealed class GutterPanelDetectorAdapter(bool findInsets = false, bool findIslands = false) : IPanelDetector
+/// <param name="paper">Where the paper colour comes from</param>
+public sealed class GutterPanelDetectorAdapter(bool findInsets = false, bool findIslands = false, PaperMode paper = PaperMode.Border) : IPanelDetector
 {
-    public string Name => findIslands ? "gutter-islands" : findInsets ? "gutter-insets" : "gutter";
+    public string Name => (findIslands ? "gutter-islands" : findInsets ? "gutter-insets" : "gutter") +
+                          (paper == PaperMode.Border ? string.Empty : "-" + paper.ToString().ToLowerInvariant());
 
     public Task<List<Box>> DetectAsync(byte[] pageData, bool isManga, Action<string>? log = null) => Task.Run(() =>
     {
-        var panels = GutterPanelDetector.Detect(0, pageData, isManga, log, findInsets, findIslands);
+        var panels = GutterPanelDetector.Detect(0, pageData, isManga, log, findInsets, findIslands, paper);
         return panels.Count == 0
             ? [new Box(0, 0, 1, 1)]
             : panels.Select(panel => new Box(panel.X, panel.Y, panel.Width, panel.Height)).ToList();
@@ -75,7 +77,7 @@ public sealed class GutterPanelDetectorAdapter(bool findInsets = false, bool fin
 
 public static class Detectors
 {
-    public static readonly string[] Names = ["service", "gutter", "gutter-insets", "gutter-islands"];
+    public static readonly string[] Names = ["service", "gutter", "gutter-insets", "gutter-islands", "gutter-islands-inner", "gutter-islands-flatten"];
 
     public static IPanelDetector Create(string name) => name.ToLowerInvariant() switch
     {
@@ -83,6 +85,8 @@ public static class Detectors
         "gutter" => new GutterPanelDetectorAdapter(),
         "gutter-insets" => new GutterPanelDetectorAdapter(findInsets: true),
         "gutter-islands" => new GutterPanelDetectorAdapter(findInsets: true, findIslands: true),
+        "gutter-islands-inner" => new GutterPanelDetectorAdapter(findInsets: true, findIslands: true, PaperMode.Inner),
+        "gutter-islands-flatten" => new GutterPanelDetectorAdapter(findInsets: true, findIslands: true, PaperMode.Flatten),
         _ => throw new ArgumentException($"Unknown detector '{name}', available: {string.Join(", ", Names)}")
     };
 }

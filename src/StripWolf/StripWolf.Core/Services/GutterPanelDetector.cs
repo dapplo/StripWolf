@@ -40,6 +40,21 @@ namespace StripWolf.Core.Services;
 ///    gutter split which holds several such islands, and nothing else, is replaced by them. When art runs off every
 ///    page edge, the page colour taken from the border is no gutter colour: then white gutters are tried as well.
 /// </summary>
+/// <summary>
+/// Where the paper (gutter) colour comes from, for yellowed and stained scans where the scan edge isn't the paper.
+/// </summary>
+public enum PaperMode
+{
+    /// <summary>The colour of the page border.</summary>
+    Border,
+
+    /// <summary>The most common light tone of the whole page.</summary>
+    Inner,
+
+    /// <summary>The paper tone is evened out first (divided by an estimate without the ink), the paper becomes white.</summary>
+    Flatten
+}
+
 public static class GutterPanelDetector
 {
     private const int WorkHeight = 1600;
@@ -87,6 +102,8 @@ public static class GutterPanelDetector
     private const int IslandSeparation = 2;
     private const double IslandNestedRatio = 0.5;
     private const int WhiteGutterDistance = 40;
+    private const int PaperInkKernel = 41;
+    private const int LightTone = 128;
     private const byte White = 255;
     private const int IslandMaxCorners = 8;
     private const double IslandInsideRatio = 0.9;
@@ -99,9 +116,11 @@ public static class GutterPanelDetector
     /// <param name="log">Optional, receives the decisions for tuning the detection</param>
     /// <param name="findInsets">Also search panels drawn over a background panel</param>
     /// <param name="findIslands">Also take the islands of content as panels, see step 9</param>
-    public static List<ComicPanel> Detect(int pageIndex, byte[] pageData, bool isManga, Action<string>? log = null, bool findInsets = false, bool findIslands = false)
+    /// <param name="paper">Where the paper colour comes from</param>
+    public static List<ComicPanel> Detect(int pageIndex, byte[] pageData, bool isManga, Action<string>? log = null, bool findInsets = false, bool findIslands = false,
+        PaperMode paper = PaperMode.Border)
     {
-        var mask = CreateContentMask(pageData, findInsets);
+        var mask = CreateContentMask(pageData, findInsets, paper: paper);
         if (mask is null)
         {
             return [];
@@ -138,7 +157,7 @@ public static class GutterPanelDetector
 
             // Art running off every page edge gives a page colour which isn't the colour of the gutters: try white
             // gutters, the islands have to be convincing (all solid, all content) to win
-            if (White - mask.Background > WhiteGutterDistance && CreateContentMask(pageData, findInsets, White) is { } whiteMask)
+            if (White - mask.Background > WhiteGutterDistance && CreateContentMask(pageData, findInsets, White, paper) is { } whiteMask)
             {
                 whiteMask.Log = log;
                 log?.Invoke($"page colour {mask.Background}, trying white gutters");
@@ -313,7 +332,7 @@ public static class GutterPanelDetector
     }
 
     /// <param name="pageColour">The page (gutter) colour to use instead of the one measured on the border</param>
-    private static ContentMask? CreateContentMask(byte[] pageData, bool findInsets, byte? pageColour = null)
+    private static ContentMask? CreateContentMask(byte[] pageData, bool findInsets, byte? pageColour = null, PaperMode paper = PaperMode.Border)
     {
         using var decoded = Cv2.ImDecode(pageData, ImreadModes.Grayscale);
         if (decoded.Empty())
@@ -334,12 +353,27 @@ public static class GutterPanelDetector
             decoded.CopyTo(gray);
         }
 
+        if (paper == PaperMode.Flatten)
+        {
+            // The paper without the ink: thin dark lines, text and frames are filled with the paper around them, then
+            // smoothed. Dividing by it makes yellowed paper, stains and a darker scan edge white, the ink stays dark.
+            using var paperTone = new Mat();
+            using var inkKernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(PaperInkKernel, PaperInkKernel));
+            Cv2.Dilate(gray, paperTone, inkKernel);
+            Cv2.Blur(paperTone, paperTone, new Size(PaperInkKernel, PaperInkKernel));
+            Cv2.Divide(gray, paperTone, gray, 255);
+        }
+
         using var unpadded = new Mat();
         Cv2.GaussianBlur(gray, unpadded, new Size(3, 3), 0);
         int pageWidth = unpadded.Cols;
         int pageHeight = unpadded.Rows;
         var unpaddedData = ToArray(unpadded);
         var (background, deviation) = MeasureBorder(unpaddedData, pageWidth, pageHeight, findInsets);
+        if (paper == PaperMode.Inner && pageColour is null)
+        {
+            background = MostCommonLightTone(unpaddedData);
+        }
 
         // Bars along the page edges (e.g. black bars left and right of a white page) are no part of the page: the
         // page colour is the one just inside them, the bars count as background
@@ -426,6 +460,37 @@ public static class GutterPanelDetector
                 outerLabels.Add(labelData[index]);
             }
         }
+    }
+
+    /// <summary>
+    /// The most common light tone of the page (in steps of 5 levels), usually the paper.
+    /// </summary>
+    private static byte MostCommonLightTone(byte[] gray)
+    {
+        var histogram = new int[256];
+        foreach (var value in gray)
+        {
+            histogram[value]++;
+        }
+
+        int best = 255;
+        int bestCount = -1;
+        for (int value = LightTone; value < 256; value++)
+        {
+            int count = 0;
+            for (int near = Math.Max(0, value - 2); near <= Math.Min(255, value + 2); near++)
+            {
+                count += histogram[near];
+            }
+
+            if (count > bestCount)
+            {
+                best = value;
+                bestCount = count;
+            }
+        }
+
+        return (byte)best;
     }
 
     private static byte[] ToArray(Mat mat)
