@@ -82,7 +82,7 @@ public static class GutterPanelDetector
     private static readonly bool DiagnoseFrames = true;
     private const double ClearFrameMargin = 0.02;
     private const double AmbiguousFrameRange = 0.05;
-    private const double IslandSolidity = 0.9;
+    private const double IslandSolidity = 0.95;
     private const int IslandMaxCorners = 8;
     private const double IslandInsideRatio = 0.9;
     private const double IslandCoverage = 0.95;
@@ -113,7 +113,6 @@ public static class GutterPanelDetector
             leaves = SplitInsets(mask, leaves, isManga);
         }
 
-        double pageArea = (double)mask.PageWidth * mask.PageHeight;
         var regions = leaves.Where(region => IsPanelSize(mask, region)).ToList();
 
         // Bands from edge to edge without any frame along the gutters are text or a cover, not panels
@@ -184,7 +183,8 @@ public static class GutterPanelDetector
         var labelData = new int[mask.Width * mask.Height];
         Marshal.Copy(labels.Data, labelData, 0, labelData.Length);
 
-        var islands = new List<(Region Bounds, int Area, bool Solid)>();
+        double pageArea = (double)mask.PageWidth * mask.PageHeight;
+        var islands = new List<(Region Bounds, int Area, bool Solid, Point[] Hull)>();
         var islandOf = new int[count];
         Array.Fill(islandOf, -1);
         for (int label = 1; label < count; label++)
@@ -193,13 +193,15 @@ public static class GutterPanelDetector
                 stats.At<int>(label, (int)ConnectedComponentsTypes.Left) + stats.At<int>(label, (int)ConnectedComponentsTypes.Width),
                 stats.At<int>(label, (int)ConnectedComponentsTypes.Top) + stats.At<int>(label, (int)ConnectedComponentsTypes.Height));
             int area = stats.At<int>(label, (int)ConnectedComponentsTypes.Area);
-            if (!IsPanelSize(mask, bounds))
+            // The size of the content too: a thin line around the page (e.g. along edge bars) has a page-sized box
+            if (!IsPanelSize(mask, bounds) || area < pageArea * MinPanelAreaRatio)
             {
                 continue;
             }
 
+            var (solid, hull) = MeasureIsland(labels, label, bounds, area);
             islandOf[label] = islands.Count;
-            islands.Add((bounds, area, IsSolidIsland(labels, label, bounds, area)));
+            islands.Add((bounds, area, solid, hull));
         }
 
         // The content of the island, and all content, inside each region
@@ -235,11 +237,15 @@ public static class GutterPanelDetector
                 .Where(i => islandAreaInRegion[r, i] >= IslandInsideRatio * islands[i].Area)
                 .ToList();
             int covered = inside.Sum(i => islandAreaInRegion[r, i]);
+            // An island around the middle of another is a panel drawn over a background panel, that is for the inset search
+            bool nested = inside.Any(i => inside.Any(j => i != j && Cv2.PointPolygonTest(islands[i].Hull,
+                new Point2f((islands[j].Bounds.X0 + islands[j].Bounds.X1) / 2f, (islands[j].Bounds.Y0 + islands[j].Bounds.Y1) / 2f), false) >= 0));
             bool replace = inside.Count >= 2 &&
                            inside.All(i => islands[i].Solid) &&
+                           !nested &&
                            covered >= IslandCoverage * contentInRegion[r];
             mask.Log?.Invoke($"islands in {mask.Describe(regions[r])}: {inside.Count} ({inside.Count(i => islands[i].Solid)} solid), " +
-                             $"{(contentInRegion[r] == 0 ? 0 : (double)covered / contentInRegion[r]):0.00} of the content{(replace ? ", replaced by the islands" : string.Empty)}");
+                             $"{(contentInRegion[r] == 0 ? 0 : (double)covered / contentInRegion[r]):0.00} of the content{(nested ? ", nested" : string.Empty)}{(replace ? ", replaced by the islands" : string.Empty)}");
             if (replace)
             {
                 result.AddRange(ReadingOrder(inside.Select(i => islands[i].Bounds).ToList(), isManga));
@@ -257,7 +263,8 @@ public static class GutterPanelDetector
     /// A framed panel is filled (its inside is content, the gutters don't reach it) and convex, with a few corners.
     /// Unframed art is ragged, two panels joined by a balloon over the gutter have a notch.
     /// </summary>
-    private static bool IsSolidIsland(Mat labels, int label, Region bounds, int area)
+    /// <returns>Whether the island is solid, and its convex hull on the mask</returns>
+    private static (bool Solid, Point[] Hull) MeasureIsland(Mat labels, int label, Region bounds, int area)
     {
         using var roi = new Mat(labels, new Rect(bounds.X0, bounds.Y0, bounds.Width, bounds.Height));
         using var island = new Mat();
@@ -265,19 +272,20 @@ public static class GutterPanelDetector
         Cv2.FindContours(island, out var contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
         if (contours.Length == 0)
         {
-            return false;
+            return (false, []);
         }
 
         var outline = contours.MaxBy(contour => Cv2.ContourArea(contour))!;
         var hull = Cv2.ConvexHull(outline);
+        var pageHull = hull.Select(point => new Point(point.X + bounds.X0, point.Y + bounds.Y0)).ToArray();
         double hullArea = Cv2.ContourArea(hull);
         if (hullArea <= 0 || area < IslandSolidity * hullArea)
         {
-            return false;
+            return (false, pageHull);
         }
 
         var corners = Cv2.ApproxPolyDP(outline, 0.01 * Cv2.ArcLength(outline, true), true);
-        return corners.Length <= IslandMaxCorners;
+        return (corners.Length <= IslandMaxCorners, pageHull);
     }
 
     private static ContentMask? CreateContentMask(byte[] pageData, bool findInsets)
