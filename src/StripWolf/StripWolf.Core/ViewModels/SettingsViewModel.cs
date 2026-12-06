@@ -41,6 +41,7 @@ public record HandednessOption(Handedness Value, string DisplayName);
 public record AppThemeOption(AppThemePreference Value, string DisplayName);
 public record EpubConversionThemeOption(EpubConversionTheme Value, string DisplayName);
 public record EpubOutputResolutionOption(EpubOutputResolution Value, string DisplayName);
+public record PdfPageQualityOption(PdfPageQuality Value, string DisplayName);
 public record ReaderImageQualityOption(ReaderImageQuality Value, string DisplayName);
 public record UnsupportedFormatHandlingModeOption(UnsupportedFormatHandlingMode Value, string DisplayName);
 
@@ -246,6 +247,16 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     private EpubOutputResolutionOption? _selectedEpubOutputResolutionOption;
+
+    [ObservableProperty]
+    private PdfPageQualityOption? _selectedPdfPageQualityOption;
+
+    public IReadOnlyList<PdfPageQualityOption> AvailablePdfPageQualities =>
+    [
+        new(PdfPageQuality.Original, Loc.Instance.PdfPageQualityOriginal),
+        new(PdfPageQuality.High, Loc.Instance.PdfPageQualityHigh),
+        new(PdfPageQuality.Standard, Loc.Instance.PdfPageQualityStandard)
+    ];
 
     [ObservableProperty]
     private ReaderImageQualityOption? _selectedReaderImageQualityOption;
@@ -663,6 +674,7 @@ public partial class SettingsViewModel : ViewModelBase
         SkipAdvertisementPages = _appSettings.SkipAdvertisementPages;
         SelectedEpubConversionThemeOption = AvailableEpubConversionThemes.FirstOrDefault(o => o.Value == _appSettings.EpubConversionTheme) ?? AvailableEpubConversionThemes[0];
         SelectedEpubOutputResolutionOption = AvailableEpubOutputResolutions.FirstOrDefault(o => o.Value == _appSettings.EpubOutputResolution) ?? AvailableEpubOutputResolutions[0];
+        SelectedPdfPageQualityOption = AvailablePdfPageQualities.FirstOrDefault(o => o.Value == _appSettings.PdfPageQuality) ?? AvailablePdfPageQualities[0];
         SelectedReaderImageQualityOption = AvailableReaderImageQualities.FirstOrDefault(o => o.Value == _appSettings.ReaderImageQuality) ?? AvailableReaderImageQualities[0];
         SelectedUnsupportedFormatHandlingModeOption = AvailableUnsupportedFormatHandlingModes.FirstOrDefault(o => o.Value == _appSettings.UnsupportedFormatHandlingMode) ?? AvailableUnsupportedFormatHandlingModes[0];
         SkipExternalDeleteConfirmation = _appSettings.SkipExternalDeleteConfirmation;
@@ -758,6 +770,7 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(AvailableAppThemes));
         OnPropertyChanged(nameof(AvailableEpubConversionThemes));
         OnPropertyChanged(nameof(AvailableEpubOutputResolutions));
+        OnPropertyChanged(nameof(AvailablePdfPageQualities));
         OnPropertyChanged(nameof(AvailableReaderImageQualities));
         OnPropertyChanged(nameof(AvailableUnsupportedFormatHandlingModes));
         OnPropertyChanged(nameof(UnsupportedFormatHandlingDescription));
@@ -772,6 +785,7 @@ public partial class SettingsViewModel : ViewModelBase
             SelectedAppThemeOption = AvailableAppThemes.FirstOrDefault(o => o.Value == _appSettings.AppTheme);
             SelectedEpubConversionThemeOption = AvailableEpubConversionThemes.FirstOrDefault(o => o.Value == _appSettings.EpubConversionTheme);
             SelectedEpubOutputResolutionOption = AvailableEpubOutputResolutions.FirstOrDefault(o => o.Value == _appSettings.EpubOutputResolution);
+            SelectedPdfPageQualityOption = AvailablePdfPageQualities.FirstOrDefault(o => o.Value == _appSettings.PdfPageQuality);
             SelectedReaderImageQualityOption = AvailableReaderImageQualities.FirstOrDefault(o => o.Value == _appSettings.ReaderImageQuality);
             SelectedUnsupportedFormatHandlingModeOption = AvailableUnsupportedFormatHandlingModes.FirstOrDefault(o => o.Value == _appSettings.UnsupportedFormatHandlingMode);
         }
@@ -848,6 +862,14 @@ public partial class SettingsViewModel : ViewModelBase
         if (value is not null && _appSettings is not null)
         {
             UpdateSetting(s => s.ReaderImageQuality = value.Value);
+        }
+    }
+
+    partial void OnSelectedPdfPageQualityOptionChanged(PdfPageQualityOption? value)
+    {
+        if (value is not null && _appSettings is not null)
+        {
+            UpdateSetting(s => s.PdfPageQuality = value.Value);
         }
     }
 

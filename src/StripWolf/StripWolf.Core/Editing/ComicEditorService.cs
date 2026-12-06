@@ -184,7 +184,7 @@ public sealed class ComicEditorService
                 if (pdfSession is not null)
                 {
                     using var pageStream = new MemoryStream();
-                    await pdfSession.RenderPageForEditingAsync(index, pageStream);
+                    await pdfSession.RenderPageOriginalAsync(index, pageStream);
                     data = pageStream.ToArray();
                 }
                 else

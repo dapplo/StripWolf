@@ -40,10 +40,10 @@ public interface IPdfRenderSession : IDisposable
     Task RenderPageToJpegAsync(int pageIndex, Stream outputStream);
 
     /// <summary>
-    /// The page in the best quality for the comic editor, written to the stream as JPEG: by default the normal
-    /// (reading quality) render. Returns the file extension of what was written.
+    /// The page in its original quality, written to the stream as JPEG: the image stored in the PDF where the platform
+    /// can extract it, by default the normal render. Returns the file extension of what was written.
     /// </summary>
-    async Task<string> RenderPageForEditingAsync(int pageIndex, Stream outputStream)
+    async Task<string> RenderPageOriginalAsync(int pageIndex, Stream outputStream)
     {
         await RenderPageToJpegAsync(pageIndex, outputStream);
         return ".jpg";

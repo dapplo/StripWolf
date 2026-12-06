@@ -1897,4 +1897,19 @@
   <data name="EditorShowInFolderFailed" xml:space="preserve">
     <value>The file manager could not be opened.</value>
   </data>
+  <data name="PdfPageQuality" xml:space="preserve">
+    <value>PDF page quality</value>
+  </data>
+  <data name="PdfPageQualityOriginal" xml:space="preserve">
+    <value>Keep the quality of the PDF</value>
+  </data>
+  <data name="PdfPageQualityHigh" xml:space="preserve">
+    <value>High (300 DPI)</value>
+  </data>
+  <data name="PdfPageQualityStandard" xml:space="preserve">
+    <value>Standard (150 DPI, smaller)</value>
+  </data>
+  <data name="PdfPageQualityDescription" xml:space="preserve">
+    <value>How PDF pages become images when reading and importing. "Keep the quality" uses the page images stored in the PDF unchanged (on desktops), other pages are rendered at the resolution of their images. The comic editor always keeps the quality.</value>
+  </data>
 </root>

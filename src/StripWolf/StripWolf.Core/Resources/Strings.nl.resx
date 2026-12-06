@@ -1897,4 +1897,19 @@
   <data name="EditorShowInFolderFailed" xml:space="preserve">
     <value>De bestandsbeheerder kon niet worden geopend.</value>
   </data>
+  <data name="PdfPageQuality" xml:space="preserve">
+    <value>Kwaliteit van PDF-pagina's</value>
+  </data>
+  <data name="PdfPageQualityOriginal" xml:space="preserve">
+    <value>Kwaliteit van de PDF behouden</value>
+  </data>
+  <data name="PdfPageQualityHigh" xml:space="preserve">
+    <value>Hoog (300 DPI)</value>
+  </data>
+  <data name="PdfPageQualityStandard" xml:space="preserve">
+    <value>Standaard (150 DPI, kleiner)</value>
+  </data>
+  <data name="PdfPageQualityDescription" xml:space="preserve">
+    <value>Hoe PDF-pagina's afbeeldingen worden bij lezen en importeren. "Kwaliteit behouden" gebruikt de pagina-afbeeldingen uit de PDF ongewijzigd (op desktops), andere pagina's worden op de resolutie van hun afbeeldingen weergegeven. De stripeditor behoudt altijd de kwaliteit.</value>
+  </data>
 </root>

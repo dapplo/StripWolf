@@ -1887,4 +1887,19 @@
   <data name="EditorShowInFolderFailed" xml:space="preserve">
     <value>No se pudo abrir el administrador de archivos.</value>
   </data>
+  <data name="PdfPageQuality" xml:space="preserve">
+    <value>Calidad de página PDF</value>
+  </data>
+  <data name="PdfPageQualityOriginal" xml:space="preserve">
+    <value>Mantener la calidad del PDF</value>
+  </data>
+  <data name="PdfPageQualityHigh" xml:space="preserve">
+    <value>Alta (300 DPI)</value>
+  </data>
+  <data name="PdfPageQualityStandard" xml:space="preserve">
+    <value>Estándar (150 DPI, más pequeño)</value>
+  </data>
+  <data name="PdfPageQualityDescription" xml:space="preserve">
+    <value>Cómo se convierten las páginas PDF en imágenes al leer e importar. «Mantener la calidad» usa sin cambios las imágenes de página guardadas en el PDF (en escritorio); las demás páginas se renderizan a la resolución de sus imágenes. El editor de cómics siempre mantiene la calidad.</value>
+  </data>
 </root>

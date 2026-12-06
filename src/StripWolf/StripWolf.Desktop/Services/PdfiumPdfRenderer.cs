@@ -20,6 +20,7 @@
 using System.Runtime.InteropServices;
 using System.Buffers;
 using PDFiumCore;
+using StripWolf.Core.Models;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.PixelFormats;
@@ -304,7 +305,15 @@ public class PdfiumPdfRenderer : IPdfRenderer
         {
             var outputPath = Path.Combine(outputDir, $"{i + 1:D5}.jpg");
             await using var outputStream = File.OpenWrite(outputPath);
-            await renderSession.RenderPageToJpegAsync(i, outputStream);
+            if (PdfQuality.Current == PdfPageQuality.Original)
+            {
+                await renderSession.RenderPageOriginalAsync(i, outputStream);
+            }
+            else
+            {
+                await renderSession.RenderPageToJpegAsync(i, outputStream);
+            }
+
             progress?.Report((double)(i + 1) / pageCount);
         }
     }
@@ -333,7 +342,7 @@ public class PdfiumPdfRenderer : IPdfRenderer
         /// size). Other pages are rendered at the resolution of their largest image (or 300 DPI) in high JPEG quality,
         /// instead of the 150 DPI used for reading.
         /// </summary>
-        public Task<string> RenderPageForEditingAsync(int pageIndex, Stream outputStream) => Task.Run(() =>
+        public Task<string> RenderPageOriginalAsync(int pageIndex, Stream outputStream) => Task.Run(() =>
         {
             var (jpeg, dpi) = AnalyzePage(pageIndex);
             if (jpeg is not null && IsPlainJpeg(jpeg))
@@ -342,7 +351,7 @@ public class PdfiumPdfRenderer : IPdfRenderer
                 return ".jpg";
             }
 
-            RenderPageToJpeg(pageIndex, outputStream, dpi, EditJpegQuality);
+            RenderPageToJpeg(pageIndex, outputStream, Math.Max(dpi, renderDpi), Math.Max(EditJpegQuality, jpegQuality));
             return ".jpg";
         });
 

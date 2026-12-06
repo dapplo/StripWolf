@@ -1887,4 +1887,19 @@
   <data name="EditorShowInFolderFailed" xml:space="preserve">
     <value>Le gestionnaire de fichiers n'a pas pu être ouvert.</value>
   </data>
+  <data name="PdfPageQuality" xml:space="preserve">
+    <value>Qualité des pages PDF</value>
+  </data>
+  <data name="PdfPageQualityOriginal" xml:space="preserve">
+    <value>Conserver la qualité du PDF</value>
+  </data>
+  <data name="PdfPageQualityHigh" xml:space="preserve">
+    <value>Haute (300 DPI)</value>
+  </data>
+  <data name="PdfPageQualityStandard" xml:space="preserve">
+    <value>Standard (150 DPI, plus petit)</value>
+  </data>
+  <data name="PdfPageQualityDescription" xml:space="preserve">
+    <value>Comment les pages PDF deviennent des images à la lecture et à l'importation. « Conserver la qualité » utilise telles quelles les images de page stockées dans le PDF (sur ordinateur), les autres pages sont rendues à la résolution de leurs images. L'éditeur de BD conserve toujours la qualité.</value>
+  </data>
 </root>

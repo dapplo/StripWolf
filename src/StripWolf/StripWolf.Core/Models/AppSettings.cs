@@ -156,6 +156,12 @@ public class AppSettings
     public EpubOutputResolution EpubOutputResolution { get; set; } = EpubOutputResolution.Low;
 
     /// <summary>
+    /// How PDF pages become images when reading and importing; the default keeps the quality of the PDF
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<PdfPageQuality>))]
+    public PdfPageQuality PdfPageQuality { get; set; } = PdfPageQuality.Original;
+
+    /// <summary>
     /// How the reader decodes pages, High keeps the quality of the original on screen.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter<ReaderImageQuality>))]
@@ -276,6 +282,7 @@ public class AppSettings
             SkipAdvertisementPages = SkipAdvertisementPages,
             EpubConversionTheme = EpubConversionTheme,
             EpubOutputResolution = EpubOutputResolution,
+            PdfPageQuality = PdfPageQuality,
             ReaderImageQuality = ReaderImageQuality,
             UnsupportedFormatHandlingMode = UnsupportedFormatHandlingMode,
             SkipExternalDeleteConfirmation = SkipExternalDeleteConfirmation,

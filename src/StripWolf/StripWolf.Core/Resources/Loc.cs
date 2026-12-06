@@ -144,6 +144,11 @@ public class Loc : INotifyPropertyChanged
     public string HandednessDescription => GetString();
     public string UseFullScreenWhenReadingDescription => GetString();
     public string DimOutsidePanelDescription => GetString();
+    public string PdfPageQuality => GetString();
+    public string PdfPageQualityOriginal => GetString();
+    public string PdfPageQualityHigh => GetString();
+    public string PdfPageQualityStandard => GetString();
+    public string PdfPageQualityDescription => GetString();
     public string SkipAdvertisementPages => GetString();
     public string SkipAdvertisementPagesEnabled => GetString();
     public string SkipAdvertisementPagesDisabled => GetString();
