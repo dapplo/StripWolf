@@ -1513,7 +1513,7 @@
     <value>Speichern</value>
   </data>
   <data name="EditorPanelsHint" xml:space="preserve">
-    <value>Auf der Seite ziehen zeichnet ein Panel (Umschalt+Ziehen über einem anderen Panel), ein Panel ziehen verschiebt es, eine Ecke ziehen ändert die Größe. Rechte Maustaste verschiebt die Ansicht, das Mausrad zoomt. Polygone: Doppelklick auf eine Kante fügt eine Ecke hinzu, Alt+Klick auf eine Ecke entfernt sie.</value>
+    <value>Auf der Seite ziehen zeichnet ein Panel (Umschalt+Ziehen über einem anderen Panel), ein Panel ziehen verschiebt es, eine Ecke ziehen ändert die Größe. Rechte Maustaste verschiebt die Ansicht, das Mausrad blättert (verschiebt beim Zoomen), Strg+Mausrad zoomt. Polygone: Doppelklick auf eine Kante fügt eine Ecke hinzu, Alt+Klick auf eine Ecke entfernt sie.</value>
   </data>
   <data name="EditorDetectPage" xml:space="preserve">
     <value>Erkennen</value>

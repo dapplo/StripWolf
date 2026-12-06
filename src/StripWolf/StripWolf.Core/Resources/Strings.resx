@@ -1523,7 +1523,7 @@
     <value>Save</value>
   </data>
   <data name="EditorPanelsHint" xml:space="preserve">
-    <value>Drag on the page to draw a panel (Shift+drag on top of another panel), drag a panel to move it, drag a corner to resize it. Right mouse button pans, the wheel zooms. Polygons: double-click an edge to add a corner, Alt+click a corner to remove it.</value>
+    <value>Drag on the page to draw a panel (Shift+drag on top of another panel), drag a panel to move it, drag a corner to resize it. Right mouse button pans, the wheel turns the page (pans when zoomed in), Ctrl+wheel zooms. Polygons: double-click an edge to add a corner, Alt+click a corner to remove it.</value>
   </data>
   <data name="EditorDetectPage" xml:space="preserve">
     <value>Detect</value>

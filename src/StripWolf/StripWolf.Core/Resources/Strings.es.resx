@@ -1513,7 +1513,7 @@
     <value>Guardar</value>
   </data>
   <data name="EditorPanelsHint" xml:space="preserve">
-    <value>Arrastra sobre la página para dibujar una viñeta (Mayús+arrastrar encima de otra viñeta), arrastra una viñeta para moverla y una esquina para cambiar su tamaño. El botón derecho desplaza la vista, la rueda hace zoom. Polígonos: doble clic en un borde añade una esquina, Alt+clic en una esquina la elimina.</value>
+    <value>Arrastra sobre la página para dibujar una viñeta (Mayús+arrastrar encima de otra viñeta), arrastra una viñeta para moverla y una esquina para cambiar su tamaño. El botón derecho desplaza la vista, la rueda pasa de página (desplaza con zoom), Ctrl+rueda hace zoom. Polígonos: doble clic en un borde añade una esquina, Alt+clic en una esquina la elimina.</value>
   </data>
   <data name="EditorDetectPage" xml:space="preserve">
     <value>Detectar</value>

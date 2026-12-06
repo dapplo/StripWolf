@@ -373,6 +373,27 @@ public sealed class EditorCanvas : Control
             return;
         }
 
+        // Like image editors: Ctrl+wheel zooms (touchpad pinch arrives as that too), the wheel pans a zoomed page and
+        // turns the page otherwise (like the reader)
+        bool control = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+        if (!control)
+        {
+            if (_zoom > 1.0001)
+            {
+                bool sideways = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+                double dx = sideways ? e.Delta.Y : e.Delta.X, dy = sideways ? 0 : e.Delta.Y;
+                _pan += new Vector(dx * 60, dy * 60);
+                InvalidateVisual();
+            }
+            else if (_viewModel is { } viewModel && _drag == DragMode.None)
+            {
+                TurnPageByWheel(viewModel, e.Delta.Y);
+            }
+
+            e.Handled = true;
+            return;
+        }
+
         // Zoom at the pointer: the point under it stays in place
         var position = e.GetPosition(this);
         var before = ToNormalized(rect, position, clamp: false);
@@ -390,6 +411,32 @@ public sealed class EditorCanvas : Control
 
         InvalidateVisual();
         e.Handled = true;
+    }
+
+    private double _wheelAccumulated;
+    private DateTime _lastWheelTurn;
+
+    /// <summary>
+    /// One page per wheel notch; a touchpad sends many small steps, those are added up and turn at most 4 pages a second
+    /// </summary>
+    private void TurnPageByWheel(EditorViewModel viewModel, double delta)
+    {
+        _wheelAccumulated += delta;
+        if (Math.Abs(_wheelAccumulated) < 1)
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        bool next = _wheelAccumulated < 0;
+        _wheelAccumulated = 0;
+        if (now - _lastWheelTurn < TimeSpan.FromMilliseconds(250))
+        {
+            return;
+        }
+
+        _lastWheelTurn = now;
+        (next ? viewModel.NextPageCommand : viewModel.PreviousPageCommand).Execute(null);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
