@@ -69,6 +69,25 @@ public sealed class ComicEditorServiceTests
         Assert.Empty(service.FindWorkspaces());
     }
 
+    [Fact]
+    public async Task FindWorkspaces_SavedSession_IsNotResumed()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var service = CreateService(host);
+        var workspace = await service.OpenAsync(TestFiles.Get(TestFiles.CbzWithComicInfo));
+
+        // Saved and the editor not closed normally (e.g. the app was stopped): editing the original again starts over
+        workspace.Project.IsSaved = true;
+        workspace.Save();
+        Assert.Empty(service.FindWorkspaces());
+        Assert.True(Directory.Exists(workspace.DirectoryPath));
+
+        // A day later the left over session is removed
+        File.SetLastWriteTime(Path.Combine(workspace.DirectoryPath, EditorWorkspace.ProjectFileName), DateTime.Now.AddDays(-2));
+        Assert.Empty(service.FindWorkspaces());
+        Assert.False(Directory.Exists(workspace.DirectoryPath));
+    }
+
     [Theory]
     [InlineData(TestFiles.Cbr)]
     [InlineData(TestFiles.Cb7Solid)]

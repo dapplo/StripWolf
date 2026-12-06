@@ -528,7 +528,15 @@ public partial class ReaderViewModel : ViewModelBase
 
     public int MaxSliderValue => Math.Max(0, Comic?.PageCount - 1 ?? 0);
 
-    public bool IsGuidedReadingAvailable => _panelDetectionService.IsAvailable;
+    /// <summary>
+    /// Guided reading needs the panel detection (OpenCV), or a comic which brings its own panels (ACBF frames)
+    /// </summary>
+    public bool IsGuidedReadingAvailable => _panelDetectionService.IsAvailable || _comicHasPanelData;
+
+    /// <summary>
+    /// The open comic has its own panel data (ACBF frames) for at least one page
+    /// </summary>
+    private bool _comicHasPanelData;
 
     // Cached: this used to create a new list (and new options) on every access. The display names are localized,
     // so the list is rebuilt when the language changes (see OnLocalizationChanged).
@@ -1135,6 +1143,8 @@ public partial class ReaderViewModel : ViewModelBase
 
             // Load reading mode preferences
             var settings = _settingsService.LoadSettings();
+            _comicHasPanelData = false;
+            OnPropertyChanged(nameof(IsGuidedReadingAvailable));
             ReadingMode = NormalizeReadingMode(settings.PreferredReadingMode);
             Handedness = settings.Handedness;
             DimOutsidePanel = settings.DimOutsidePanel;
@@ -1218,6 +1228,7 @@ public partial class ReaderViewModel : ViewModelBase
                 }
 
                 Title = Comic.Title;
+                await ApplyComicPanelDataAsync(settings);
                 await RefreshSeriesNavigationTargetsAsync();
                 await ResolveAutomaticReadingDirectionAsync();
                 await LoadPageTypesAsync(settings.SkipAdvertisementPages);
@@ -2180,8 +2191,33 @@ public partial class ReaderViewModel : ViewModelBase
     }
 
     /// <summary>
+    /// A comic with its own panels (ACBF frames, e.g. saved by the comic editor) opens in guided reading, unless that
+    /// is switched off in the settings. The reading mode can still be changed while reading.
+    /// </summary>
+    private async Task ApplyComicPanelDataAsync(AppSettings settings)
+    {
+        try
+        {
+            _comicHasPanelData = !HasPendingEpubConversion && await _comicPanelDataService.HasPanelDataAsync(GetActiveReadPath());
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning($"Reader: could not check the panel data of the comic: {ex.Message}");
+            _comicHasPanelData = false;
+        }
+
+        OnPropertyChanged(nameof(IsGuidedReadingAvailable));
+        if (_comicHasPanelData && settings.GuidedReadingForPanelData && ReadingMode != ReadingMode.Guided)
+        {
+            Logger.Info("Reader: the comic has its own panel data, opening it in guided reading");
+            ReadingMode = ReadingMode.Guided;
+            IsTwoPageMode = false;
+        }
+    }
+
+    /// <summary>
     /// The panels of a page: from the panel data that comes with the comic (ACBF frames) when it has them for this
-    /// page, otherwise detected.
+    /// page, otherwise detected (without the detection, the whole page is the panel).
     /// </summary>
     private async Task<PagePanelInfo> GetPagePanelsAsync(string readPath, int pageIndex, byte[] pageData)
     {
@@ -2194,6 +2230,20 @@ public partial class ReaderViewModel : ViewModelBase
         if (_pageTypes.TryGetValue(pageIndex, out var pageType) && IsWholePageType(pageType))
         {
             // A cover, ad, preview etc.: one panel, the whole page (counts as panel data, so no reliability check)
+            return new PagePanelInfo
+            {
+                PageIndex = pageIndex,
+                Panels = [new ComicPanel { PageIndex = pageIndex, PanelIndex = 0, X = 0, Y = 0, Width = 1, Height = 1, Confidence = 1.0 }],
+                DetectionSuccessful = true,
+                IsSplashPage = true,
+                IsFromComicPanelData = true
+            };
+        }
+
+        if (!_panelDetectionService.IsAvailable)
+        {
+            // Guided reading of a comic with panel data on a platform without the detection (iOS): the pages without
+            // frames are shown whole
             return new PagePanelInfo
             {
                 PageIndex = pageIndex,

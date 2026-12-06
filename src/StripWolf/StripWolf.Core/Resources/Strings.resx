@@ -1183,6 +1183,12 @@
   <data name="DimOutsidePanelDescription" xml:space="preserve">
     <value>In guided reading, darkens the parts of the zoomed view that do not belong to the current panel.</value>
   </data>
+  <data name="GuidedReadingForPanelData" xml:space="preserve">
+    <value>Guided reading for comics with panel data</value>
+  </data>
+  <data name="GuidedReadingForPanelDataDescription" xml:space="preserve">
+    <value>Comics which contain their own panels (ACBF, e.g. saved with the comic editor) open in guided reading, whatever the preferred reading mode is. You can still switch the mode while reading.</value>
+  </data>
   <data name="UpdateStatusChecking" xml:space="preserve">
     <value>Checking for updates...</value>
   </data>
