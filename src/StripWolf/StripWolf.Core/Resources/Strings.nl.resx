@@ -1882,4 +1882,19 @@
   <data name="EditorAllChecked" xml:space="preserve">
     <value>Alle pagina's zijn gecontroleerd.</value>
   </data>
+  <data name="EditorOriginalFile" xml:space="preserve">
+    <value>Oorspronkelijk bestand</value>
+  </data>
+  <data name="EditorShowInFolder" xml:space="preserve">
+    <value>In map tonen</value>
+  </data>
+  <data name="EditorShowSavedInFolder" xml:space="preserve">
+    <value>Opgeslagen bestand tonen</value>
+  </data>
+  <data name="EditorFileMissing" xml:space="preserve">
+    <value>Het bestand {0} bestaat niet meer.</value>
+  </data>
+  <data name="EditorShowInFolderFailed" xml:space="preserve">
+    <value>De bestandsbeheerder kon niet worden geopend.</value>
+  </data>
 </root>

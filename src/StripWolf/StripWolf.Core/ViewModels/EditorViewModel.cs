@@ -318,6 +318,47 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
 
     public string ComicName => Workspace is null ? string.Empty : Path.GetFileName(Workspace.Project.SourcePath);
 
+    /// <summary>
+    /// The file the editor session was started from
+    /// </summary>
+    public string SourcePath => Workspace?.Project.SourcePath ?? string.Empty;
+
+    /// <summary>
+    /// Desktops can show a file in their file manager
+    /// </summary>
+    public bool CanShowInFolder => FileLocation.IsSupported;
+
+    /// <summary>
+    /// The last comic saved in this session, null before the first save
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLastSaved))]
+    private string? _lastSavedPath;
+
+    public bool HasLastSaved => CanShowInFolder && LastSavedPath is not null;
+
+    [RelayCommand]
+    private Task ShowSourceInFolderAsync() => ShowInFolderAsync(SourcePath);
+
+    [RelayCommand]
+    private Task ShowSavedInFolderAsync() => LastSavedPath is { } path ? ShowInFolderAsync(path) : Task.CompletedTask;
+
+    private async Task ShowInFolderAsync(string path)
+    {
+        try
+        {
+            if (!await FileLocation.ShowInFolderAsync(path))
+            {
+                ErrorMessage = string.Format(CultureInfo.CurrentCulture, Loc.Instance.EditorFileMissing, path);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"EditorViewModel: could not show {path} in its folder", ex);
+            ErrorMessage = Loc.Instance.EditorShowInFolderFailed;
+        }
+    }
+
     public string PageInfo
     {
         get
@@ -453,6 +494,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         Title = string.Format(CultureInfo.CurrentCulture, Loc.Instance.EditorWindowTitle, ComicName);
         OnPropertyChanged(nameof(Workspace));
         OnPropertyChanged(nameof(ComicName));
+        OnPropertyChanged(nameof(SourcePath));
         SyncPages();
         SelectedPageIndex = Pages.Count > 0 ? 0 : -1;
         _ = RenderThumbnailsAsync();
@@ -1460,6 +1502,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
             }
 
             StatusMessage = string.Format(CultureInfo.CurrentCulture, Loc.Instance.EditorSaved, Path.GetFileName(outputPath));
+            LastSavedPath = File.Exists(outputPath) ? Path.GetFullPath(outputPath) : null;
             return true;
         }
         catch (Exception ex)

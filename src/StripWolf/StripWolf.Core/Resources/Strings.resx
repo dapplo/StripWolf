@@ -1882,4 +1882,19 @@
   <data name="EditorAllChecked" xml:space="preserve">
     <value>All pages are checked.</value>
   </data>
+  <data name="EditorOriginalFile" xml:space="preserve">
+    <value>Original file</value>
+  </data>
+  <data name="EditorShowInFolder" xml:space="preserve">
+    <value>Show in folder</value>
+  </data>
+  <data name="EditorShowSavedInFolder" xml:space="preserve">
+    <value>Show saved file</value>
+  </data>
+  <data name="EditorFileMissing" xml:space="preserve">
+    <value>The file {0} doesn't exist anymore.</value>
+  </data>
+  <data name="EditorShowInFolderFailed" xml:space="preserve">
+    <value>The file manager could not be opened.</value>
+  </data>
 </root>

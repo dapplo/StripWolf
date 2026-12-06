@@ -240,6 +240,14 @@
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="16,10" IsEnabled="{Binding IsNotBusy}"/>
               </StackPanel>
 
+              <TextBlock Classes="section" Text="{Binding EditorOriginalFile, Source={x:Static res:Loc.Instance}}"/>
+              <SelectableTextBlock Text="{Binding SourcePath}" TextWrapping="Wrap" FontSize="12"/>
+              <WrapPanel ItemSpacing="4" LineSpacing="4" IsVisible="{Binding CanShowInFolder}">
+                <Button Content="{Binding EditorShowInFolder, Source={x:Static res:Loc.Instance}}" Command="{Binding ShowSourceInFolderCommand}"/>
+                <Button Content="{Binding EditorShowSavedInFolder, Source={x:Static res:Loc.Instance}}" Command="{Binding ShowSavedInFolderCommand}"
+                        IsVisible="{Binding HasLastSaved}"/>
+              </WrapPanel>
+
               <TextBlock Classes="section" Text="{Binding EditorSession, Source={x:Static res:Loc.Instance}}"/>
               <TextBlock Classes="hint" Text="{Binding EditorSessionHint, Source={x:Static res:Loc.Instance}}"/>
               <WrapPanel ItemSpacing="4" LineSpacing="4">

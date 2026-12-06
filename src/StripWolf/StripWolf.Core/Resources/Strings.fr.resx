@@ -1872,4 +1872,19 @@
   <data name="EditorAllChecked" xml:space="preserve">
     <value>Toutes les pages sont vérifiées.</value>
   </data>
+  <data name="EditorOriginalFile" xml:space="preserve">
+    <value>Fichier d'origine</value>
+  </data>
+  <data name="EditorShowInFolder" xml:space="preserve">
+    <value>Afficher dans le dossier</value>
+  </data>
+  <data name="EditorShowSavedInFolder" xml:space="preserve">
+    <value>Afficher le fichier enregistré</value>
+  </data>
+  <data name="EditorFileMissing" xml:space="preserve">
+    <value>Le fichier {0} n'existe plus.</value>
+  </data>
+  <data name="EditorShowInFolderFailed" xml:space="preserve">
+    <value>Le gestionnaire de fichiers n'a pas pu être ouvert.</value>
+  </data>
 </root>
