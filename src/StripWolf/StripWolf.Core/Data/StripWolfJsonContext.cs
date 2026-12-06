@@ -18,6 +18,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System.Text.Json.Serialization;
+using StripWolf.Core.Editing;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
 using StripWolf.Core.Services;
@@ -44,6 +45,7 @@ namespace StripWolf.Core.Data;
 [JsonSerializable(typeof(Dictionary<int, SettingsService.SensitiveServerData>), TypeInfoPropertyName = "DictionaryIntSensitiveServerData")]
 [JsonSerializable(typeof(int?), TypeInfoPropertyName = "NullableInt32")]
 [JsonSerializable(typeof(GitHubRelease))]
+[JsonSerializable(typeof(ComicEditProject))]
 public partial class StripWolfJsonContext : JsonSerializerContext
 {
 }
