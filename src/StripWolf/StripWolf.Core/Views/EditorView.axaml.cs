@@ -197,6 +197,9 @@ public partial class EditorView : UserControl
             case Key.R when !inTextBox && !control:
                 (shift ? viewModel.RotateLeftCommand : viewModel.RotateRightCommand).Execute(null);
                 break;
+            case Key.U when !inTextBox && !control:
+                viewModel.GoToFirstUncheckedCommand.Execute(null);
+                break;
             case Key.N when !inTextBox && !control:
                 viewModel.ReviewedAndNextCommand.Execute(null);
                 break;

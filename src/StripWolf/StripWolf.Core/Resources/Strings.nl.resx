@@ -1873,4 +1873,13 @@
   <data name="EditorChooseComicItem" xml:space="preserve">
     <value>Stripbestand kiezen…</value>
   </data>
+  <data name="EditorFirstUnchecked" xml:space="preserve">
+    <value>Eerste ongecontroleerde</value>
+  </data>
+  <data name="EditorFirstUncheckedTip" xml:space="preserve">
+    <value>Naar de eerste pagina waarvan de panelen nog niet gecontroleerd zijn (U)</value>
+  </data>
+  <data name="EditorAllChecked" xml:space="preserve">
+    <value>Alle pagina's zijn gecontroleerd.</value>
+  </data>
 </root>

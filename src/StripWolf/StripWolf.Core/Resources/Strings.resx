@@ -1873,4 +1873,13 @@
   <data name="EditorChooseComicItem" xml:space="preserve">
     <value>Choose a comic file…</value>
   </data>
+  <data name="EditorFirstUnchecked" xml:space="preserve">
+    <value>First unchecked</value>
+  </data>
+  <data name="EditorFirstUncheckedTip" xml:space="preserve">
+    <value>Go to the first page whose panels aren't checked yet (U)</value>
+  </data>
+  <data name="EditorAllChecked" xml:space="preserve">
+    <value>All pages are checked.</value>
+  </data>
 </root>

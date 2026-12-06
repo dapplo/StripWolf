@@ -1863,4 +1863,13 @@
   <data name="EditorChooseComicItem" xml:space="preserve">
     <value>Elegir un archivo de cómic…</value>
   </data>
+  <data name="EditorFirstUnchecked" xml:space="preserve">
+    <value>Primera sin revisar</value>
+  </data>
+  <data name="EditorFirstUncheckedTip" xml:space="preserve">
+    <value>Ir a la primera página cuyas viñetas aún no se han revisado (U)</value>
+  </data>
+  <data name="EditorAllChecked" xml:space="preserve">
+    <value>Todas las páginas están revisadas.</value>
+  </data>
 </root>

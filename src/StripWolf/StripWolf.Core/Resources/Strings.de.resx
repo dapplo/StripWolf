@@ -1863,4 +1863,13 @@
   <data name="EditorChooseComicItem" xml:space="preserve">
     <value>Comic-Datei auswählen…</value>
   </data>
+  <data name="EditorFirstUnchecked" xml:space="preserve">
+    <value>Erste ungeprüfte</value>
+  </data>
+  <data name="EditorFirstUncheckedTip" xml:space="preserve">
+    <value>Zur ersten Seite, deren Panels noch nicht geprüft sind (U)</value>
+  </data>
+  <data name="EditorAllChecked" xml:space="preserve">
+    <value>Alle Seiten sind geprüft.</value>
+  </data>
 </root>

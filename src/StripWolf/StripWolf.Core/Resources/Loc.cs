@@ -608,6 +608,9 @@ public class Loc : INotifyPropertyChanged
     public string EditorEditComicButton => GetString();
     public string EditorEditComicTip => GetString();
     public string EditorChooseComic => GetString();
+    public string EditorFirstUnchecked => GetString();
+    public string EditorFirstUncheckedTip => GetString();
+    public string EditorAllChecked => GetString();
     public string EditorContinueSession => GetString();
     public string EditorChooseComicItem => GetString();
     public string EditorKomgaSection => GetString();

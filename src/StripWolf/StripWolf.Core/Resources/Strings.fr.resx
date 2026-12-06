@@ -1863,4 +1863,13 @@
   <data name="EditorChooseComicItem" xml:space="preserve">
     <value>Choisir un fichier de BD…</value>
   </data>
+  <data name="EditorFirstUnchecked" xml:space="preserve">
+    <value>Première non vérifiée</value>
+  </data>
+  <data name="EditorFirstUncheckedTip" xml:space="preserve">
+    <value>Aller à la première page dont les cases ne sont pas encore vérifiées (U)</value>
+  </data>
+  <data name="EditorAllChecked" xml:space="preserve">
+    <value>Toutes les pages sont vérifiées.</value>
+  </data>
 </root>

@@ -406,6 +406,12 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
             }
 
             Attach(workspace);
+            if (resumed)
+            {
+                // Continue where the work stopped
+                GoToFirstUnchecked();
+            }
+
             StatusMessage = resumed ? Loc.Instance.EditorResumed : null;
         }
         catch (Exception ex)
@@ -1230,6 +1236,27 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         }
 
         NextPage();
+    }
+
+    /// <summary>
+    /// Selects the first page whose panels weren't checked yet
+    /// </summary>
+    [RelayCommand]
+    private void GoToFirstUnchecked()
+    {
+        if (Editor is not { } editor)
+        {
+            return;
+        }
+
+        int index = editor.Pages.FindIndex(page => !page.PanelsReviewed);
+        if (index < 0)
+        {
+            StatusMessage = Loc.Instance.EditorAllChecked;
+            return;
+        }
+
+        SelectedPageIndex = index;
     }
 
     partial void OnSelectedPanelIndexChanged(int value) => CanvasChanged?.Invoke(this, EventArgs.Empty);

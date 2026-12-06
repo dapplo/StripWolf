@@ -112,6 +112,8 @@
                 <Button Content="{Binding EditorDetectAll, Source={x:Static res:Loc.Instance}}" Command="{Binding DetectAllPanelsCommand}" IsEnabled="{Binding IsDetectionAvailable}"/>
                 <Button Content="{Binding EditorSortPanels, Source={x:Static res:Loc.Instance}}" Command="{Binding SortPanelsCommand}"/>
                 <Button Content="{Binding EditorClearPanels, Source={x:Static res:Loc.Instance}}" Command="{Binding ClearPanelsCommand}"/>
+                <Button Content="{Binding EditorFirstUnchecked, Source={x:Static res:Loc.Instance}}" Command="{Binding GoToFirstUncheckedCommand}"
+                        ToolTip.Tip="{Binding EditorFirstUncheckedTip, Source={x:Static res:Loc.Instance}}"/>
               </WrapPanel>
               <Grid ColumnDefinitions="*,Auto">
                 <CheckBox Grid.Column="0" Content="{Binding EditorPanelsReviewed, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding CurrentPageReviewed}"/>
