@@ -212,7 +212,12 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustomSize))]
-    private ScreenPreset _selectedScreenPreset;
+    private ScreenPreset? _selectedScreenPreset;
+
+    /// <summary>
+    /// The chosen screen preset, "as is" when none is chosen (a ComboBox clears its selection when its list changes)
+    /// </summary>
+    private ScreenPreset CurrentScreenPreset => SelectedScreenPreset ?? ScreenPresets[0];
 
     [ObservableProperty]
     private int _customWidth = 1600;
@@ -278,7 +283,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         set { if (value) Tool = EditorTool.Polygon; }
     }
 
-    public bool IsCustomSize => SelectedScreenPreset.Id == ScreenPreset.CustomId;
+    public bool IsCustomSize => CurrentScreenPreset.Id == ScreenPreset.CustomId;
 
     public bool UsesQuality => SelectedFormat is EditorImageFormat.Jpeg or EditorImageFormat.WebP or EditorImageFormat.Keep;
 
@@ -1274,7 +1279,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
             }
 
             var name = Path.GetFileNameWithoutExtension(workspace.Project.SourcePath);
-            var suffix = SelectedScreenPreset.IsAsIs ? Loc.Instance.EditorFileSuffix : SelectedScreenPreset.Name;
+            var suffix = CurrentScreenPreset.IsAsIs ? Loc.Instance.EditorFileSuffix : CurrentScreenPreset.Name;
             return $"{name} ({suffix}).cbz";
         }
     }
@@ -1283,7 +1288,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
 
     public EditorSaveOptions CreateSaveOptions()
     {
-        var preset = SelectedScreenPreset;
+        var preset = CurrentScreenPreset;
         var options = preset.Id switch
         {
             ScreenPreset.CustomId => new EditorSaveOptions { MaxWidth = Math.Max(100, CustomWidth), MaxHeight = Math.Max(100, CustomHeight) },
@@ -1303,8 +1308,10 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         }
 
         var preset = new ScreenPreset(ScreenPreset.ThisDeviceId, Loc.Instance.EditorThisDevice, Math.Min(width, height), Math.Max(width, height));
+        var selected = CurrentScreenPreset;
         ScreenPresets = [ScreenPresets[0], preset, .. ScreenPresets.Skip(1)];
         OnPropertyChanged(nameof(ScreenPresets));
+        SelectedScreenPreset = selected;
     }
 
     /// <summary>
@@ -1375,7 +1382,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         }
     }
 
-    partial void OnSelectedScreenPresetChanged(ScreenPreset value) => OnPropertyChanged(nameof(SuggestedFileName));
+    partial void OnSelectedScreenPresetChanged(ScreenPreset? value) => OnPropertyChanged(nameof(SuggestedFileName));
 
     #endregion
 
