@@ -1069,6 +1069,12 @@
   <data name="DimOutsidePanelDescription" xml:space="preserve">
     <value>Maakt bij begeleid lezen de delen van de vergrote weergave die niet bij het huidige paneel horen donkerder.</value>
   </data>
+  <data name="GuidedReadingForPanelData" xml:space="preserve">
+    <value>Begeleid lezen voor strips met paneelgegevens</value>
+  </data>
+  <data name="GuidedReadingForPanelDataDescription" xml:space="preserve">
+    <value>Strips met hun eigen panelen (ACBF, bijv. opgeslagen met de stripeditor) openen in begeleid lezen, ongeacht de voorkeursleesmodus. Tijdens het lezen kun je de modus nog steeds wisselen.</value>
+  </data>
   <data name="UpdateStatusChecking" xml:space="preserve">
     <value>Zoeken naar updates...</value>
   </data>

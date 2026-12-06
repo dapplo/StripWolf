@@ -374,9 +374,11 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         get => CurrentPage?.Bookmark;
         set
         {
-            if (CurrentPage is { } page && page.Bookmark != value)
+            // An empty text box gives "" for a page without bookmark, that is no change
+            var bookmark = string.IsNullOrWhiteSpace(value) ? null : value;
+            if (CurrentPage is { } page && page.Bookmark != bookmark && !(string.IsNullOrWhiteSpace(page.Bookmark) && bookmark is null))
             {
-                Editor!.Change(() => page.Bookmark = string.IsNullOrWhiteSpace(value) ? null : value);
+                Editor!.Change(() => page.Bookmark = bookmark);
             }
         }
     }
@@ -418,6 +420,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
             EditorWorkspace? workspace = null;
             if (resume)
             {
+                // FindWorkspaces leaves out sessions which were saved: editing the original again starts from the original
                 workspace = await Task.Run(() => _editorService.FindWorkspaces()
                     .FirstOrDefault(w => string.Equals(w.Project.SourcePath, full, StringComparison.OrdinalIgnoreCase)));
             }
@@ -553,7 +556,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
 
     private void OnEditorChanged(object? sender, EventArgs e)
     {
-        HasUnsavedChanges = true;
+        MarkChanged();
         _autosaveTimer.Stop();
         _autosaveTimer.Start();
         SyncPages();
@@ -561,7 +564,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
 
     private void OnMetadataChanged(object? sender, EventArgs e)
     {
-        HasUnsavedChanges = true;
+        MarkChanged();
         _autosaveTimer.Stop();
         _autosaveTimer.Start();
         if (sender is EditorMetadataField { Key: "Manga" } && Workspace is { } workspace)
@@ -575,8 +578,17 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         if (Workspace is { } workspace && workspace.Project.RightToLeft != value)
         {
             workspace.Project.RightToLeft = value;
-            HasUnsavedChanges = true;
+            MarkChanged();
             _autosaveTimer.Start();
+        }
+    }
+
+    private void MarkChanged()
+    {
+        HasUnsavedChanges = true;
+        if (Workspace is { } workspace)
+        {
+            workspace.Project.IsSaved = false;
         }
     }
 
@@ -1397,11 +1409,16 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
             }
 
             var name = Path.GetFileNameWithoutExtension(workspace.Project.SourcePath);
-            var suffix = CurrentScreenPreset.IsAsIs ? Loc.Instance.EditorFileSuffix : CurrentScreenPreset.Name;
             // Preset names contain characters like " which file names can't have
-            return SafeName($"{name} ({suffix})") + ".cbz";
+            return SafeName($"{name} ({SavedCopySuffix})") + ".cbz";
         }
     }
+
+    /// <summary>
+    /// What tells the saved copy apart from the original: "edited", or the screen preset it was sized for. It is in the
+    /// suggested file name and in the library title of the copy (the copy has the same metadata and cover).
+    /// </summary>
+    public string SavedCopySuffix => CurrentScreenPreset.IsAsIs ? Loc.Instance.EditorFileSuffix : CurrentScreenPreset.Name;
 
     public string SuggestedFolder => Workspace is null ? string.Empty : Path.GetDirectoryName(Workspace.Project.SourcePath) ?? string.Empty;
 
@@ -1505,9 +1522,13 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
             }
 
             HasUnsavedChanges = false;
+            // Remembered in the session: a saved session is not resumed when the original is edited again, even when
+            // the editor wasn't closed normally (e.g. the app was stopped on Android)
+            workspace.Project.IsSaved = true;
+            SaveWorkspace();
             if ((addToLibrary ?? AddToLibrary) && _libraryService is not null)
             {
-                await _libraryService.ImportLocalComicAsync(outputPath);
+                await _libraryService.ImportLocalComicAsync(outputPath, titleSuffix: SavedCopySuffix);
             }
             else if (copyTo is not null)
             {

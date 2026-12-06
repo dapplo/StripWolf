@@ -383,7 +383,12 @@ public class LibraryService
     /// <summary>
     /// Imports a local comic file into the library
     /// </summary>
-    public async Task<Comic> ImportLocalComicAsync(string filePath, IProgress<double>? progress = null, string? seriesNameFallback = null)
+    /// <param name="filePath">The comic file</param>
+    /// <param name="progress">0-1</param>
+    /// <param name="seriesNameFallback">The series when the comic has no ComicInfo series</param>
+    /// <param name="titleSuffix">Added to the title as " (suffix)", e.g. "edited" for a copy made with the editor: it
+    /// has the same metadata and cover as the original, without it both look the same in the library</param>
+    public async Task<Comic> ImportLocalComicAsync(string filePath, IProgress<double>? progress = null, string? seriesNameFallback = null, string? titleSuffix = null)
     {
         // Check if already imported
         var existing = await _databaseService.GetComicByFilePathAsync(filePath);
@@ -449,6 +454,11 @@ public class LibraryService
         var title = !string.IsNullOrWhiteSpace(comicInfo?.Title)
             ? comicInfo.Title
             : Path.GetFileNameWithoutExtension(filePath);
+        if (!string.IsNullOrWhiteSpace(titleSuffix) && !title.EndsWith($"({titleSuffix})", StringComparison.OrdinalIgnoreCase))
+        {
+            title = $"{title} ({titleSuffix})";
+        }
+
         var seriesName = !string.IsNullOrWhiteSpace(comicInfo?.Series)
             ? comicInfo.Series
             : NormalizeSeriesName(seriesNameFallback);

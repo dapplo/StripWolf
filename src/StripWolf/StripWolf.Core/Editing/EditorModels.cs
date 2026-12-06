@@ -267,4 +267,9 @@ public sealed class ComicEditProject
     /// Pages are combined right to left (manga)
     /// </summary>
     public bool RightToLeft { get; set; }
+
+    /// <summary>
+    /// The session was saved as a comic and not changed since: it is finished, it isn't offered to be continued
+    /// </summary>
+    public bool IsSaved { get; set; }
 }

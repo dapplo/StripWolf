@@ -1059,6 +1059,12 @@
   <data name="DimOutsidePanelDescription" xml:space="preserve">
     <value>En lecture guidée, assombrit les parties de la vue agrandie qui n'appartiennent pas à la case actuelle.</value>
   </data>
+  <data name="GuidedReadingForPanelData" xml:space="preserve">
+    <value>Lecture guidée pour les BD avec données de cases</value>
+  </data>
+  <data name="GuidedReadingForPanelDataDescription" xml:space="preserve">
+    <value>Les BD qui contiennent leurs propres cases (ACBF, p. ex. enregistrées avec l'éditeur de BD) s'ouvrent en lecture guidée, quel que soit le mode de lecture préféré. Vous pouvez toujours changer de mode pendant la lecture.</value>
+  </data>
   <data name="UpdateStatusChecking" xml:space="preserve">
     <value>Recherche de mises à jour...</value>
   </data>

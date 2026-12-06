@@ -68,6 +68,20 @@ public sealed class LibraryServiceTests
     }
 
     [Fact]
+    public async Task ImportLocalComicAsync_TitleSuffix_TellsTheCopyApart()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var original = host.Temp.CopyFixture(TestFiles.CbzWithComicInfo, Path.Combine("external", "wolf.cbz"));
+        var copy = host.Temp.CopyFixture(TestFiles.CbzWithComicInfo, Path.Combine("external", "wolf (edited).cbz"));
+
+        var originalComic = await host.Library.ImportLocalComicAsync(original);
+        var copyComic = await host.Library.ImportLocalComicAsync(copy, titleSuffix: "edited");
+
+        Assert.Equal(TestFiles.ComicInfoTitle, originalComic.Title);
+        Assert.Equal($"{TestFiles.ComicInfoTitle} (edited)", copyComic.Title);
+    }
+
+    [Fact]
     public async Task ImportLocalComicAsync_WithoutComicInfo_UsesFileNameAndSeriesFallback()
     {
         await using var host = await TestServiceHost.CreateAsync();

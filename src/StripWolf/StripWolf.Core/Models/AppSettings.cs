@@ -126,6 +126,12 @@ public class AppSettings
     public bool DimOutsidePanel { get; set; } = true;
 
     /// <summary>
+    /// Whether a comic with its own panel data (ACBF frames, e.g. saved by the comic editor) opens in guided reading,
+    /// whatever the preferred reading mode is
+    /// </summary>
+    public bool GuidedReadingForPanelData { get; set; } = true;
+
+    /// <summary>
     /// Whether page turning skips the pages that ComicInfo.xml marks as advertisement or preview (pages marked as
     /// deleted are always skipped)
     /// </summary>
@@ -273,6 +279,7 @@ public class AppSettings
             DefaultZoomRegionSize = DefaultZoomRegionSize,
             UseFullScreenWhenReading = UseFullScreenWhenReading,
             DimOutsidePanel = DimOutsidePanel,
+            GuidedReadingForPanelData = GuidedReadingForPanelData,
             SkipAdvertisementPages = SkipAdvertisementPages,
             EpubConversionTheme = EpubConversionTheme,
             EpubOutputResolution = EpubOutputResolution,

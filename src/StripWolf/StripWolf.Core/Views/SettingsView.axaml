@@ -444,6 +444,15 @@
               <Separator/>
 
               <StackPanel Spacing="8">
+                <TextBlock Text="{Binding GuidedReadingForPanelData, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold"/>
+                <ToggleSwitch IsChecked="{Binding GuidedReadingForPanelData}"/>
+                <TextBlock Text="{Binding GuidedReadingForPanelDataDescription, Source={x:Static res:Loc.Instance}}"
+                           Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
+              </StackPanel>
+
+              <Separator/>
+
+              <StackPanel Spacing="8">
                 <TextBlock Text="{Binding SkipAdvertisementPages, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold"/>
                 <ToggleSwitch IsChecked="{Binding SkipAdvertisementPages}"
                               OnContent="{Binding SkipAdvertisementPagesEnabled, Source={x:Static res:Loc.Instance}}"

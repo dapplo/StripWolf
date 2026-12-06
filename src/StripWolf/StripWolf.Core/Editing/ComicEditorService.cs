@@ -223,7 +223,9 @@ public sealed class ComicEditorService
     }
 
     /// <summary>
-    /// The editor sessions which were not saved or discarded, newest first
+    /// The editor sessions which were not saved or discarded, newest first.
+    /// A session which was saved is finished: it is left out, it is normally removed when the editor closes. When that
+    /// didn't happen (the app was stopped), it is removed here a day later.
     /// </summary>
     public IReadOnlyList<EditorWorkspace> FindWorkspaces()
     {
@@ -236,10 +238,22 @@ public sealed class ComicEditorService
         foreach (var directory in Directory.EnumerateDirectories(WorkspacesDirectory))
         {
             var workspace = TryLoad(directory);
-            if (workspace is not null)
+            if (workspace is null)
             {
-                result.Add(workspace);
+                continue;
             }
+
+            if (workspace.Project.IsSaved)
+            {
+                if (DateTime.Now - workspace.LastChanged > TimeSpan.FromDays(1))
+                {
+                    Discard(workspace);
+                }
+
+                continue;
+            }
+
+            result.Add(workspace);
         }
 
         return result.OrderByDescending(workspace => workspace.LastChanged).ToList();

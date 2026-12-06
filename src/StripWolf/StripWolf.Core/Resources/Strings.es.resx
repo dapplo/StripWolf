@@ -1059,6 +1059,12 @@
   <data name="DimOutsidePanelDescription" xml:space="preserve">
     <value>En la lectura guiada, oscurece las partes de la vista ampliada que no pertenecen a la viñeta actual.</value>
   </data>
+  <data name="GuidedReadingForPanelData" xml:space="preserve">
+    <value>Lectura guiada para cómics con datos de viñetas</value>
+  </data>
+  <data name="GuidedReadingForPanelDataDescription" xml:space="preserve">
+    <value>Los cómics que contienen sus propias viñetas (ACBF, p. ej. guardados con el editor de cómics) se abren en lectura guiada, sea cual sea el modo de lectura preferido. Puedes seguir cambiando el modo mientras lees.</value>
+  </data>
   <data name="UpdateStatusChecking" xml:space="preserve">
     <value>Buscando actualizaciones...</value>
   </data>

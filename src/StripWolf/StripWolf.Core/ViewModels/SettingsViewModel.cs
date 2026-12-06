@@ -237,6 +237,9 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _dimOutsidePanel;
 
     [ObservableProperty]
+    private bool _guidedReadingForPanelData;
+
+    [ObservableProperty]
     private bool _skipAdvertisementPages;
 
     [ObservableProperty]
@@ -671,6 +674,7 @@ public partial class SettingsViewModel : ViewModelBase
         SelectedStartupBehaviorOption = AvailableStartupBehaviors.FirstOrDefault(o => o.Value == _appSettings.StartupBehavior) ?? AvailableStartupBehaviors[0];
         UseFullScreenWhenReading = _appSettings.UseFullScreenWhenReading;
         DimOutsidePanel = _appSettings.DimOutsidePanel;
+        GuidedReadingForPanelData = _appSettings.GuidedReadingForPanelData;
         SkipAdvertisementPages = _appSettings.SkipAdvertisementPages;
         SelectedEpubConversionThemeOption = AvailableEpubConversionThemes.FirstOrDefault(o => o.Value == _appSettings.EpubConversionTheme) ?? AvailableEpubConversionThemes[0];
         SelectedEpubOutputResolutionOption = AvailableEpubOutputResolutions.FirstOrDefault(o => o.Value == _appSettings.EpubOutputResolution) ?? AvailableEpubOutputResolutions[0];
@@ -754,6 +758,14 @@ public partial class SettingsViewModel : ViewModelBase
         if (_appSettings is not null)
         {
             UpdateSetting(s => s.DimOutsidePanel = value);
+        }
+    }
+
+    partial void OnGuidedReadingForPanelDataChanged(bool value)
+    {
+        if (_appSettings is not null)
+        {
+            UpdateSetting(s => s.GuidedReadingForPanelData = value);
         }
     }
 
