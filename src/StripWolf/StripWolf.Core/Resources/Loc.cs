@@ -509,4 +509,111 @@ public class Loc : INotifyPropertyChanged
     public string InvalidUrl => GetString();
     public string NoSupportedFilesFound => GetString();
     public string ConvertingEpub => GetString();
+
+    // Comic editor
+    public string EditorEditComic => GetString();
+    public string EditorWindowTitle => GetString();
+    public string EditorOpening => GetString();
+    public string EditorResumed => GetString();
+    public string EditorOpenFailed => GetString();
+    public string EditorRedo => GetString();
+    public string EditorRotateLeft => GetString();
+    public string EditorRotateRight => GetString();
+    public string EditorRotate180 => GetString();
+    public string EditorCombine => GetString();
+    public string EditorCombineTip => GetString();
+    public string EditorSplit => GetString();
+    public string EditorSplitTip => GetString();
+    public string EditorMovePageLeft => GetString();
+    public string EditorMovePageRight => GetString();
+    public string EditorDeletePage => GetString();
+    public string EditorToolPanels => GetString();
+    public string EditorToolPanelsTip => GetString();
+    public string EditorToolPolygon => GetString();
+    public string EditorToolPolygonTip => GetString();
+    public string EditorToolCrop => GetString();
+    public string EditorToolCropTip => GetString();
+    public string EditorDetachCanvas => GetString();
+    public string EditorDetachCanvasTip => GetString();
+    public string EditorCanvasDetached => GetString();
+    public string EditorAttachCanvas => GetString();
+    public string EditorCombinedPage => GetString();
+    public string EditorTabPanels => GetString();
+    public string EditorTabPage => GetString();
+    public string EditorTabMetadata => GetString();
+    public string EditorTabSave => GetString();
+    public string EditorPanelsHint => GetString();
+    public string EditorDetectPage => GetString();
+    public string EditorDetectAll => GetString();
+    public string EditorSortPanels => GetString();
+    public string EditorClearPanels => GetString();
+    public string EditorPanelsReviewed => GetString();
+    public string EditorReviewedNext => GetString();
+    public string EditorPanelEarlier => GetString();
+    public string EditorPanelLater => GetString();
+    public string EditorSplitPanelVertically => GetString();
+    public string EditorSplitPanelHorizontally => GetString();
+    public string EditorMergePanels => GetString();
+    public string EditorTogglePolygon => GetString();
+    public string EditorDeletePanel => GetString();
+    public string EditorPolygonPoints => GetString();
+    public string EditorDetectionUnavailable => GetString();
+    public string EditorDetectingPanels => GetString();
+    public string EditorPanelsDetected => GetString();
+    public string EditorPageInfo => GetString();
+    public string EditorPageType => GetString();
+    public string EditorBookmark => GetString();
+    public string EditorCrop => GetString();
+    public string EditorCropHint => GetString();
+    public string EditorAutoCrop => GetString();
+    public string EditorApplyCrop => GetString();
+    public string EditorResetCrop => GetString();
+    public string EditorFilters => GetString();
+    public string EditorFiltersHint => GetString();
+    public string EditorBrightness => GetString();
+    public string EditorContrast => GetString();
+    public string EditorSharpen => GetString();
+    public string EditorAutoLevels => GetString();
+    public string EditorDespeckle => GetString();
+    public string EditorGrayscale => GetString();
+    public string EditorFiltersAllPages => GetString();
+    public string EditorResetFilters => GetString();
+    public string EditorRightToLeft => GetString();
+    public string EditorPageSize => GetString();
+    public string EditorKeepSize => GetString();
+    public string EditorCustomSize => GetString();
+    public string EditorThisDevice => GetString();
+    public string EditorPageSizeHint => GetString();
+    public string EditorImageFormat => GetString();
+    public string EditorFormatKeep => GetString();
+    public string EditorQuality => GetString();
+    public string EditorFormatHint => GetString();
+    public string EditorWriteAcbf => GetString();
+    public string EditorAddToLibrary => GetString();
+    public string EditorSaveAs => GetString();
+    public string EditorSaveAsHint => GetString();
+    public string EditorSaving => GetString();
+    public string EditorSaved => GetString();
+    public string EditorSaveFailed => GetString();
+    public string EditorFileSuffix => GetString();
+    public string EditorSession => GetString();
+    public string EditorSessionHint => GetString();
+    public string EditorStartOver => GetString();
+    public string EditorDiscard => GetString();
+    public string EditorBack => GetString();
+
+    /// <summary>
+    /// The label of a ComicInfo.xml field in the editor (resource "Meta_" + element name), the element name when there is none
+    /// </summary>
+    public string GetMetadataLabel(string element)
+    {
+        try
+        {
+            return ResourceManager.GetString("Meta_" + element, CultureInfo.CurrentUICulture) ?? element;
+        }
+        catch
+        {
+            return element;
+        }
+    }
 }

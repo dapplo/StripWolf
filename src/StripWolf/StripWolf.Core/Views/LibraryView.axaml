@@ -642,6 +642,13 @@
                     </StackPanel>
                   </Button>
                   <TextBlock Text="{Binding Converting, Source={x:Static res:Loc.Instance}}" Foreground="Gray" HorizontalAlignment="Center" IsVisible="{Binding IsConverting, FallbackValue=False}"/>
+                  <Button Click="OnEditComicClicked" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center"
+                          IsVisible="{Binding IsEditorAvailable, ElementName=Root}" IsEnabled="{Binding CanOpen, FallbackValue=False}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Image Source="{StaticResource Icon.Edit}" Width="18" Height="18" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding EditorEditComic, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
                   <Grid ColumnDefinitions="*,*">
                     <Button Grid.Column="0" Margin="0,0,4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding ToggleFavoriteCommand, ElementName=Root}" CommandParameter="{Binding}">
                        <StackPanel Orientation="Horizontal" Spacing="8">

@@ -387,6 +387,7 @@ public partial class App : Application
         services.AddSingleton<PdfToCbzConverterService>();
         services.AddSingleton<EpubToCbzConverterService>();
         services.AddSingleton<EpubShadowConversionService>();
+        services.AddSingleton<StripWolf.Core.Editing.ComicEditorService>();
         services.AddSingleton<LibraryService>();
         services.AddSingleton<ImportQueueService>();
         services.AddSingleton<KomgaSyncService>();

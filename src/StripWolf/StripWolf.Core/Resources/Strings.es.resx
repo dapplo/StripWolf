@@ -1419,4 +1419,388 @@
   <data name="ChooseReadListFor" xml:space="preserve">
     <value>Elige una lista de lectura para {0}</value>
   </data>
+  <data name="EditorEditComic" xml:space="preserve">
+    <value>Editar como CBZ…</value>
+  </data>
+  <data name="EditorWindowTitle" xml:space="preserve">
+    <value>Editar cómic: {0}</value>
+  </data>
+  <data name="EditorOpening" xml:space="preserve">
+    <value>Abriendo el cómic…</value>
+  </data>
+  <data name="EditorResumed" xml:space="preserve">
+    <value>Se ha reanudado la edición anterior de este cómic.</value>
+  </data>
+  <data name="EditorOpenFailed" xml:space="preserve">
+    <value>No se pudo abrir el cómic: {0}</value>
+  </data>
+  <data name="EditorRedo" xml:space="preserve">
+    <value>Rehacer</value>
+  </data>
+  <data name="EditorRotateLeft" xml:space="preserve">
+    <value>Girar a la izquierda (Mayús+R)</value>
+  </data>
+  <data name="EditorRotateRight" xml:space="preserve">
+    <value>Girar a la derecha (R)</value>
+  </data>
+  <data name="EditorRotate180" xml:space="preserve">
+    <value>Dar la vuelta</value>
+  </data>
+  <data name="EditorCombine" xml:space="preserve">
+    <value>Unir</value>
+  </data>
+  <data name="EditorCombineTip" xml:space="preserve">
+    <value>Unir esta página y la siguiente en una sola imagen (doble página)</value>
+  </data>
+  <data name="EditorSplit" xml:space="preserve">
+    <value>Dividir</value>
+  </data>
+  <data name="EditorSplitTip" xml:space="preserve">
+    <value>Dividir la página en dos (una página unida se divide por la unión)</value>
+  </data>
+  <data name="EditorMovePageLeft" xml:space="preserve">
+    <value>Mover la página hacia delante</value>
+  </data>
+  <data name="EditorMovePageRight" xml:space="preserve">
+    <value>Mover la página hacia atrás</value>
+  </data>
+  <data name="EditorDeletePage" xml:space="preserve">
+    <value>Eliminar la página (Ctrl+Supr)</value>
+  </data>
+  <data name="EditorToolPanels" xml:space="preserve">
+    <value>Viñetas</value>
+  </data>
+  <data name="EditorToolPanelsTip" xml:space="preserve">
+    <value>Dibujar, mover y cambiar el tamaño de viñetas (V)</value>
+  </data>
+  <data name="EditorToolPolygon" xml:space="preserve">
+    <value>Polígono</value>
+  </data>
+  <data name="EditorToolPolygonTip" xml:space="preserve">
+    <value>Haz clic en las esquinas de una viñeta inclinada; para terminar, haz clic en la primera esquina o pulsa Intro (P)</value>
+  </data>
+  <data name="EditorToolCrop" xml:space="preserve">
+    <value>Recortar</value>
+  </data>
+  <data name="EditorToolCropTip" xml:space="preserve">
+    <value>Arrastra el rectángulo de recorte, Intro lo aplica (C)</value>
+  </data>
+  <data name="EditorDetachCanvas" xml:space="preserve">
+    <value>Página en otra ventana</value>
+  </data>
+  <data name="EditorDetachCanvasTip" xml:space="preserve">
+    <value>Mostrar la página en su propia ventana, en una segunda pantalla si la hay</value>
+  </data>
+  <data name="EditorCanvasDetached" xml:space="preserve">
+    <value>La página se muestra en su propia ventana.</value>
+  </data>
+  <data name="EditorAttachCanvas" xml:space="preserve">
+    <value>Volver a mostrarla aquí</value>
+  </data>
+  <data name="EditorCombinedPage" xml:space="preserve">
+    <value>Página unida</value>
+  </data>
+  <data name="EditorTabPanels" xml:space="preserve">
+    <value>Viñetas</value>
+  </data>
+  <data name="EditorTabPage" xml:space="preserve">
+    <value>Página</value>
+  </data>
+  <data name="EditorTabMetadata" xml:space="preserve">
+    <value>Metadatos</value>
+  </data>
+  <data name="EditorTabSave" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="EditorPanelsHint" xml:space="preserve">
+    <value>Arrastra sobre la página para dibujar una viñeta (Mayús+arrastrar encima de otra viñeta), arrastra una viñeta para moverla y una esquina para cambiar su tamaño. El botón derecho desplaza la vista, la rueda hace zoom. Polígonos: doble clic en un borde añade una esquina, Alt+clic en una esquina la elimina.</value>
+  </data>
+  <data name="EditorDetectPage" xml:space="preserve">
+    <value>Detectar</value>
+  </data>
+  <data name="EditorDetectAll" xml:space="preserve">
+    <value>Detectar todas sin revisar</value>
+  </data>
+  <data name="EditorSortPanels" xml:space="preserve">
+    <value>Ordenar</value>
+  </data>
+  <data name="EditorClearPanels" xml:space="preserve">
+    <value>Quitar todas</value>
+  </data>
+  <data name="EditorPanelsReviewed" xml:space="preserve">
+    <value>Viñetas revisadas</value>
+  </data>
+  <data name="EditorReviewedNext" xml:space="preserve">
+    <value>Revisada, siguiente (N)</value>
+  </data>
+  <data name="EditorPanelEarlier" xml:space="preserve">
+    <value>Antes en el orden de lectura</value>
+  </data>
+  <data name="EditorPanelLater" xml:space="preserve">
+    <value>Después en el orden de lectura</value>
+  </data>
+  <data name="EditorSplitPanelVertically" xml:space="preserve">
+    <value>Dividir la viñeta en izquierda y derecha</value>
+  </data>
+  <data name="EditorSplitPanelHorizontally" xml:space="preserve">
+    <value>Dividir la viñeta en arriba y abajo</value>
+  </data>
+  <data name="EditorMergePanels" xml:space="preserve">
+    <value>Unir con la siguiente viñeta</value>
+  </data>
+  <data name="EditorTogglePolygon" xml:space="preserve">
+    <value>Rectángulo ↔ polígono (mover esquinas sueltas)</value>
+  </data>
+  <data name="EditorDeletePanel" xml:space="preserve">
+    <value>Eliminar la viñeta (Supr)</value>
+  </data>
+  <data name="EditorPolygonPoints" xml:space="preserve">
+    <value>polígono, {0} esquinas</value>
+  </data>
+  <data name="EditorDetectionUnavailable" xml:space="preserve">
+    <value>La detección de viñetas no está disponible en este dispositivo.</value>
+  </data>
+  <data name="EditorDetectingPanels" xml:space="preserve">
+    <value>Detectando viñetas, página {0} de {1}…</value>
+  </data>
+  <data name="EditorPanelsDetected" xml:space="preserve">
+    <value>Viñetas detectadas en {0} páginas, revísalas.</value>
+  </data>
+  <data name="EditorPageInfo" xml:space="preserve">
+    <value>Página {0} de {1} · {2}×{3}</value>
+  </data>
+  <data name="EditorPageType" xml:space="preserve">
+    <value>Tipo de página</value>
+  </data>
+  <data name="EditorBookmark" xml:space="preserve">
+    <value>Marcador</value>
+  </data>
+  <data name="EditorCrop" xml:space="preserve">
+    <value>Recortar</value>
+  </data>
+  <data name="EditorCropHint" xml:space="preserve">
+    <value>Elige la herramienta de recorte y arrastra el rectángulo, o deja que StripWolf encuentre los bordes de la página.</value>
+  </data>
+  <data name="EditorAutoCrop" xml:space="preserve">
+    <value>Buscar bordes</value>
+  </data>
+  <data name="EditorApplyCrop" xml:space="preserve">
+    <value>Aplicar recorte</value>
+  </data>
+  <data name="EditorResetCrop" xml:space="preserve">
+    <value>Sin recorte</value>
+  </data>
+  <data name="EditorFilters" xml:space="preserve">
+    <value>Filtros</value>
+  </data>
+  <data name="EditorFiltersHint" xml:space="preserve">
+    <value>Opcional, para escaneos antiguos o descoloridos. Se aplican al guardar.</value>
+  </data>
+  <data name="EditorBrightness" xml:space="preserve">
+    <value>Brillo</value>
+  </data>
+  <data name="EditorContrast" xml:space="preserve">
+    <value>Contraste</value>
+  </data>
+  <data name="EditorSharpen" xml:space="preserve">
+    <value>Enfocar</value>
+  </data>
+  <data name="EditorAutoLevels" xml:space="preserve">
+    <value>Estirar tonos (escaneos descoloridos)</value>
+  </data>
+  <data name="EditorDespeckle" xml:space="preserve">
+    <value>Quitar polvo y ruido</value>
+  </data>
+  <data name="EditorGrayscale" xml:space="preserve">
+    <value>Escala de grises</value>
+  </data>
+  <data name="EditorFiltersAllPages" xml:space="preserve">
+    <value>Usar en todas las páginas</value>
+  </data>
+  <data name="EditorResetFilters" xml:space="preserve">
+    <value>Sin filtros</value>
+  </data>
+  <data name="EditorRightToLeft" xml:space="preserve">
+    <value>Leer de derecha a izquierda (manga)</value>
+  </data>
+  <data name="EditorPageSize" xml:space="preserve">
+    <value>Tamaño de página</value>
+  </data>
+  <data name="EditorKeepSize" xml:space="preserve">
+    <value>Tal cual (tamaño original)</value>
+  </data>
+  <data name="EditorCustomSize" xml:space="preserve">
+    <value>Tamaño personalizado</value>
+  </data>
+  <data name="EditorThisDevice" xml:space="preserve">
+    <value>Esta pantalla</value>
+  </data>
+  <data name="EditorPageSizeHint" xml:space="preserve">
+    <value>Las páginas solo se reducen, nunca se amplían. Las dobles páginas usan la pantalla en horizontal.</value>
+  </data>
+  <data name="EditorImageFormat" xml:space="preserve">
+    <value>Formato de imagen</value>
+  </data>
+  <data name="EditorFormatKeep" xml:space="preserve">
+    <value>Mantener el formato</value>
+  </data>
+  <data name="EditorQuality" xml:space="preserve">
+    <value>Calidad {0}</value>
+  </data>
+  <data name="EditorFormatHint" xml:space="preserve">
+    <value>Las páginas sin cambios que caben se copian tal cual, sin pérdida.</value>
+  </data>
+  <data name="EditorWriteAcbf" xml:space="preserve">
+    <value>Guardar las viñetas revisadas (ACBF)</value>
+  </data>
+  <data name="EditorAddToLibrary" xml:space="preserve">
+    <value>Añadir a la biblioteca</value>
+  </data>
+  <data name="EditorSaveAs" xml:space="preserve">
+    <value>Guardar como…</value>
+  </data>
+  <data name="EditorSaveAsHint" xml:space="preserve">
+    <value>Siempre se guarda como un CBZ nuevo, el cómic original nunca se modifica.</value>
+  </data>
+  <data name="EditorSaving" xml:space="preserve">
+    <value>Guardando…</value>
+  </data>
+  <data name="EditorSaved" xml:space="preserve">
+    <value>Guardado como {0}</value>
+  </data>
+  <data name="EditorSaveFailed" xml:space="preserve">
+    <value>Error al guardar: {0}</value>
+  </data>
+  <data name="EditorFileSuffix" xml:space="preserve">
+    <value>editado</value>
+  </data>
+  <data name="EditorSession" xml:space="preserve">
+    <value>Sesión de edición</value>
+  </data>
+  <data name="EditorSessionHint" xml:space="preserve">
+    <value>Los cambios se conservan automáticamente: cierra la ventana y continúa más tarde.</value>
+  </data>
+  <data name="EditorStartOver" xml:space="preserve">
+    <value>Empezar de nuevo</value>
+  </data>
+  <data name="EditorDiscard" xml:space="preserve">
+    <value>Descartar y cerrar</value>
+  </data>
+  <data name="EditorBack" xml:space="preserve">
+    <value>Cerrar editor</value>
+  </data>
+  <data name="Meta_Title" xml:space="preserve">
+    <value>Título</value>
+  </data>
+  <data name="Meta_Series" xml:space="preserve">
+    <value>Serie</value>
+  </data>
+  <data name="Meta_Number" xml:space="preserve">
+    <value>Número</value>
+  </data>
+  <data name="Meta_Count" xml:space="preserve">
+    <value>Número de entregas</value>
+  </data>
+  <data name="Meta_Volume" xml:space="preserve">
+    <value>Volumen</value>
+  </data>
+  <data name="Meta_AlternateSeries" xml:space="preserve">
+    <value>Serie alternativa</value>
+  </data>
+  <data name="Meta_AlternateNumber" xml:space="preserve">
+    <value>Número alternativo</value>
+  </data>
+  <data name="Meta_AlternateCount" xml:space="preserve">
+    <value>Número alternativo de entregas</value>
+  </data>
+  <data name="Meta_Summary" xml:space="preserve">
+    <value>Resumen</value>
+  </data>
+  <data name="Meta_Notes" xml:space="preserve">
+    <value>Notas</value>
+  </data>
+  <data name="Meta_Year" xml:space="preserve">
+    <value>Año</value>
+  </data>
+  <data name="Meta_Month" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="Meta_Day" xml:space="preserve">
+    <value>Día</value>
+  </data>
+  <data name="Meta_Writer" xml:space="preserve">
+    <value>Guionista</value>
+  </data>
+  <data name="Meta_Penciller" xml:space="preserve">
+    <value>Dibujante</value>
+  </data>
+  <data name="Meta_Inker" xml:space="preserve">
+    <value>Entintador</value>
+  </data>
+  <data name="Meta_Colorist" xml:space="preserve">
+    <value>Colorista</value>
+  </data>
+  <data name="Meta_Letterer" xml:space="preserve">
+    <value>Rotulista</value>
+  </data>
+  <data name="Meta_CoverArtist" xml:space="preserve">
+    <value>Portadista</value>
+  </data>
+  <data name="Meta_Editor" xml:space="preserve">
+    <value>Editor</value>
+  </data>
+  <data name="Meta_Publisher" xml:space="preserve">
+    <value>Editorial</value>
+  </data>
+  <data name="Meta_Imprint" xml:space="preserve">
+    <value>Sello</value>
+  </data>
+  <data name="Meta_Genre" xml:space="preserve">
+    <value>Género</value>
+  </data>
+  <data name="Meta_Tags" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="Meta_Web" xml:space="preserve">
+    <value>Dirección web</value>
+  </data>
+  <data name="Meta_LanguageISO" xml:space="preserve">
+    <value>Idioma (código ISO, p. ej. es)</value>
+  </data>
+  <data name="Meta_Format" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="Meta_BlackAndWhite" xml:space="preserve">
+    <value>Blanco y negro</value>
+  </data>
+  <data name="Meta_Manga" xml:space="preserve">
+    <value>Manga</value>
+  </data>
+  <data name="Meta_Characters" xml:space="preserve">
+    <value>Personajes</value>
+  </data>
+  <data name="Meta_Teams" xml:space="preserve">
+    <value>Equipos</value>
+  </data>
+  <data name="Meta_Locations" xml:space="preserve">
+    <value>Lugares</value>
+  </data>
+  <data name="Meta_StoryArc" xml:space="preserve">
+    <value>Arco argumental</value>
+  </data>
+  <data name="Meta_StoryArcNumber" xml:space="preserve">
+    <value>Número en el arco</value>
+  </data>
+  <data name="Meta_SeriesGroup" xml:space="preserve">
+    <value>Grupo de series</value>
+  </data>
+  <data name="Meta_AgeRating" xml:space="preserve">
+    <value>Clasificación por edad</value>
+  </data>
+  <data name="Meta_CommunityRating" xml:space="preserve">
+    <value>Valoración (0–5)</value>
+  </data>
+  <data name="Meta_ScanInformation" xml:space="preserve">
+    <value>Información del escaneo</value>
+  </data>
 </root>

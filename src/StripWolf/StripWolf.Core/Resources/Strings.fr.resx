@@ -1419,4 +1419,388 @@
   <data name="ChooseReadListFor" xml:space="preserve">
     <value>Choisissez une liste de lecture pour {0}</value>
   </data>
+  <data name="EditorEditComic" xml:space="preserve">
+    <value>Modifier en CBZ…</value>
+  </data>
+  <data name="EditorWindowTitle" xml:space="preserve">
+    <value>Modifier la BD : {0}</value>
+  </data>
+  <data name="EditorOpening" xml:space="preserve">
+    <value>Ouverture de la BD…</value>
+  </data>
+  <data name="EditorResumed" xml:space="preserve">
+    <value>La modification précédente de cette BD a été reprise.</value>
+  </data>
+  <data name="EditorOpenFailed" xml:space="preserve">
+    <value>Impossible d'ouvrir la BD : {0}</value>
+  </data>
+  <data name="EditorRedo" xml:space="preserve">
+    <value>Rétablir</value>
+  </data>
+  <data name="EditorRotateLeft" xml:space="preserve">
+    <value>Pivoter à gauche (Maj+R)</value>
+  </data>
+  <data name="EditorRotateRight" xml:space="preserve">
+    <value>Pivoter à droite (R)</value>
+  </data>
+  <data name="EditorRotate180" xml:space="preserve">
+    <value>Retourner</value>
+  </data>
+  <data name="EditorCombine" xml:space="preserve">
+    <value>Combiner</value>
+  </data>
+  <data name="EditorCombineTip" xml:space="preserve">
+    <value>Combiner cette page et la suivante en une seule image (double page)</value>
+  </data>
+  <data name="EditorSplit" xml:space="preserve">
+    <value>Diviser</value>
+  </data>
+  <data name="EditorSplitTip" xml:space="preserve">
+    <value>Diviser la page en deux (une page combinée est divisée à la jonction)</value>
+  </data>
+  <data name="EditorMovePageLeft" xml:space="preserve">
+    <value>Déplacer la page vers l'avant</value>
+  </data>
+  <data name="EditorMovePageRight" xml:space="preserve">
+    <value>Déplacer la page vers l'arrière</value>
+  </data>
+  <data name="EditorDeletePage" xml:space="preserve">
+    <value>Supprimer la page (Ctrl+Suppr)</value>
+  </data>
+  <data name="EditorToolPanels" xml:space="preserve">
+    <value>Cases</value>
+  </data>
+  <data name="EditorToolPanelsTip" xml:space="preserve">
+    <value>Dessiner, déplacer et redimensionner les cases (V)</value>
+  </data>
+  <data name="EditorToolPolygon" xml:space="preserve">
+    <value>Polygone</value>
+  </data>
+  <data name="EditorToolPolygonTip" xml:space="preserve">
+    <value>Cliquez sur les coins d'une case inclinée ; pour terminer, cliquez sur le premier coin ou appuyez sur Entrée (P)</value>
+  </data>
+  <data name="EditorToolCrop" xml:space="preserve">
+    <value>Rogner</value>
+  </data>
+  <data name="EditorToolCropTip" xml:space="preserve">
+    <value>Faites glisser le cadre de rognage, Entrée l'applique (C)</value>
+  </data>
+  <data name="EditorDetachCanvas" xml:space="preserve">
+    <value>Page dans une fenêtre</value>
+  </data>
+  <data name="EditorDetachCanvasTip" xml:space="preserve">
+    <value>Afficher la page dans sa propre fenêtre, sur un second écran s'il y en a un</value>
+  </data>
+  <data name="EditorCanvasDetached" xml:space="preserve">
+    <value>La page est affichée dans sa propre fenêtre.</value>
+  </data>
+  <data name="EditorAttachCanvas" xml:space="preserve">
+    <value>L'afficher de nouveau ici</value>
+  </data>
+  <data name="EditorCombinedPage" xml:space="preserve">
+    <value>Page combinée</value>
+  </data>
+  <data name="EditorTabPanels" xml:space="preserve">
+    <value>Cases</value>
+  </data>
+  <data name="EditorTabPage" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="EditorTabMetadata" xml:space="preserve">
+    <value>Métadonnées</value>
+  </data>
+  <data name="EditorTabSave" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="EditorPanelsHint" xml:space="preserve">
+    <value>Faites glisser sur la page pour dessiner une case (Maj+glisser au-dessus d'une autre case), faites glisser une case pour la déplacer, un coin pour la redimensionner. Le bouton droit déplace la vue, la molette zoome. Polygones : double-clic sur un bord pour ajouter un coin, Alt+clic sur un coin pour le supprimer.</value>
+  </data>
+  <data name="EditorDetectPage" xml:space="preserve">
+    <value>Détecter</value>
+  </data>
+  <data name="EditorDetectAll" xml:space="preserve">
+    <value>Détecter toutes les non vérifiées</value>
+  </data>
+  <data name="EditorSortPanels" xml:space="preserve">
+    <value>Trier</value>
+  </data>
+  <data name="EditorClearPanels" xml:space="preserve">
+    <value>Tout supprimer</value>
+  </data>
+  <data name="EditorPanelsReviewed" xml:space="preserve">
+    <value>Cases vérifiées</value>
+  </data>
+  <data name="EditorReviewedNext" xml:space="preserve">
+    <value>Vérifiée, suivante (N)</value>
+  </data>
+  <data name="EditorPanelEarlier" xml:space="preserve">
+    <value>Plus tôt dans l'ordre de lecture</value>
+  </data>
+  <data name="EditorPanelLater" xml:space="preserve">
+    <value>Plus tard dans l'ordre de lecture</value>
+  </data>
+  <data name="EditorSplitPanelVertically" xml:space="preserve">
+    <value>Diviser la case en gauche et droite</value>
+  </data>
+  <data name="EditorSplitPanelHorizontally" xml:space="preserve">
+    <value>Diviser la case en haut et bas</value>
+  </data>
+  <data name="EditorMergePanels" xml:space="preserve">
+    <value>Fusionner avec la case suivante</value>
+  </data>
+  <data name="EditorTogglePolygon" xml:space="preserve">
+    <value>Rectangle ↔ polygone (déplacer chaque coin)</value>
+  </data>
+  <data name="EditorDeletePanel" xml:space="preserve">
+    <value>Supprimer la case (Suppr)</value>
+  </data>
+  <data name="EditorPolygonPoints" xml:space="preserve">
+    <value>polygone, {0} coins</value>
+  </data>
+  <data name="EditorDetectionUnavailable" xml:space="preserve">
+    <value>La détection des cases n'est pas disponible sur cet appareil.</value>
+  </data>
+  <data name="EditorDetectingPanels" xml:space="preserve">
+    <value>Détection des cases, page {0} sur {1}…</value>
+  </data>
+  <data name="EditorPanelsDetected" xml:space="preserve">
+    <value>Cases détectées sur {0} pages, veuillez les vérifier.</value>
+  </data>
+  <data name="EditorPageInfo" xml:space="preserve">
+    <value>Page {0} sur {1} · {2}×{3}</value>
+  </data>
+  <data name="EditorPageType" xml:space="preserve">
+    <value>Type de page</value>
+  </data>
+  <data name="EditorBookmark" xml:space="preserve">
+    <value>Signet</value>
+  </data>
+  <data name="EditorCrop" xml:space="preserve">
+    <value>Rogner</value>
+  </data>
+  <data name="EditorCropHint" xml:space="preserve">
+    <value>Choisissez l'outil de rognage et faites glisser le cadre, ou laissez StripWolf trouver les bords de la page.</value>
+  </data>
+  <data name="EditorAutoCrop" xml:space="preserve">
+    <value>Trouver les bords</value>
+  </data>
+  <data name="EditorApplyCrop" xml:space="preserve">
+    <value>Appliquer le rognage</value>
+  </data>
+  <data name="EditorResetCrop" xml:space="preserve">
+    <value>Pas de rognage</value>
+  </data>
+  <data name="EditorFilters" xml:space="preserve">
+    <value>Filtres</value>
+  </data>
+  <data name="EditorFiltersHint" xml:space="preserve">
+    <value>Facultatif, pour les scans anciens ou délavés. Appliqués à l'enregistrement.</value>
+  </data>
+  <data name="EditorBrightness" xml:space="preserve">
+    <value>Luminosité</value>
+  </data>
+  <data name="EditorContrast" xml:space="preserve">
+    <value>Contraste</value>
+  </data>
+  <data name="EditorSharpen" xml:space="preserve">
+    <value>Netteté</value>
+  </data>
+  <data name="EditorAutoLevels" xml:space="preserve">
+    <value>Étirer les tons (scans délavés)</value>
+  </data>
+  <data name="EditorDespeckle" xml:space="preserve">
+    <value>Retirer poussière et bruit</value>
+  </data>
+  <data name="EditorGrayscale" xml:space="preserve">
+    <value>Niveaux de gris</value>
+  </data>
+  <data name="EditorFiltersAllPages" xml:space="preserve">
+    <value>Pour toutes les pages</value>
+  </data>
+  <data name="EditorResetFilters" xml:space="preserve">
+    <value>Aucun filtre</value>
+  </data>
+  <data name="EditorRightToLeft" xml:space="preserve">
+    <value>Lire de droite à gauche (manga)</value>
+  </data>
+  <data name="EditorPageSize" xml:space="preserve">
+    <value>Taille des pages</value>
+  </data>
+  <data name="EditorKeepSize" xml:space="preserve">
+    <value>Tel quel (taille d'origine)</value>
+  </data>
+  <data name="EditorCustomSize" xml:space="preserve">
+    <value>Taille personnalisée</value>
+  </data>
+  <data name="EditorThisDevice" xml:space="preserve">
+    <value>Cet écran</value>
+  </data>
+  <data name="EditorPageSizeHint" xml:space="preserve">
+    <value>Les pages sont seulement réduites, jamais agrandies. Les doubles pages utilisent l'écran à l'horizontale.</value>
+  </data>
+  <data name="EditorImageFormat" xml:space="preserve">
+    <value>Format d'image</value>
+  </data>
+  <data name="EditorFormatKeep" xml:space="preserve">
+    <value>Garder le format</value>
+  </data>
+  <data name="EditorQuality" xml:space="preserve">
+    <value>Qualité {0}</value>
+  </data>
+  <data name="EditorFormatHint" xml:space="preserve">
+    <value>Les pages inchangées qui conviennent sont copiées telles quelles, sans perte.</value>
+  </data>
+  <data name="EditorWriteAcbf" xml:space="preserve">
+    <value>Enregistrer les cases vérifiées (ACBF)</value>
+  </data>
+  <data name="EditorAddToLibrary" xml:space="preserve">
+    <value>Ajouter à la bibliothèque</value>
+  </data>
+  <data name="EditorSaveAs" xml:space="preserve">
+    <value>Enregistrer sous…</value>
+  </data>
+  <data name="EditorSaveAsHint" xml:space="preserve">
+    <value>Toujours enregistré dans un nouveau CBZ, la BD d'origine n'est jamais modifiée.</value>
+  </data>
+  <data name="EditorSaving" xml:space="preserve">
+    <value>Enregistrement…</value>
+  </data>
+  <data name="EditorSaved" xml:space="preserve">
+    <value>Enregistré sous {0}</value>
+  </data>
+  <data name="EditorSaveFailed" xml:space="preserve">
+    <value>Échec de l'enregistrement : {0}</value>
+  </data>
+  <data name="EditorFileSuffix" xml:space="preserve">
+    <value>modifié</value>
+  </data>
+  <data name="EditorSession" xml:space="preserve">
+    <value>Session de modification</value>
+  </data>
+  <data name="EditorSessionHint" xml:space="preserve">
+    <value>Les modifications sont conservées automatiquement : fermez la fenêtre et continuez plus tard.</value>
+  </data>
+  <data name="EditorStartOver" xml:space="preserve">
+    <value>Recommencer</value>
+  </data>
+  <data name="EditorDiscard" xml:space="preserve">
+    <value>Abandonner et fermer</value>
+  </data>
+  <data name="EditorBack" xml:space="preserve">
+    <value>Fermer l'éditeur</value>
+  </data>
+  <data name="Meta_Title" xml:space="preserve">
+    <value>Titre</value>
+  </data>
+  <data name="Meta_Series" xml:space="preserve">
+    <value>Série</value>
+  </data>
+  <data name="Meta_Number" xml:space="preserve">
+    <value>Numéro</value>
+  </data>
+  <data name="Meta_Count" xml:space="preserve">
+    <value>Nombre de numéros</value>
+  </data>
+  <data name="Meta_Volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Meta_AlternateSeries" xml:space="preserve">
+    <value>Série alternative</value>
+  </data>
+  <data name="Meta_AlternateNumber" xml:space="preserve">
+    <value>Numéro alternatif</value>
+  </data>
+  <data name="Meta_AlternateCount" xml:space="preserve">
+    <value>Nombre alternatif</value>
+  </data>
+  <data name="Meta_Summary" xml:space="preserve">
+    <value>Résumé</value>
+  </data>
+  <data name="Meta_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Meta_Year" xml:space="preserve">
+    <value>Année</value>
+  </data>
+  <data name="Meta_Month" xml:space="preserve">
+    <value>Mois</value>
+  </data>
+  <data name="Meta_Day" xml:space="preserve">
+    <value>Jour</value>
+  </data>
+  <data name="Meta_Writer" xml:space="preserve">
+    <value>Scénariste</value>
+  </data>
+  <data name="Meta_Penciller" xml:space="preserve">
+    <value>Dessinateur</value>
+  </data>
+  <data name="Meta_Inker" xml:space="preserve">
+    <value>Encreur</value>
+  </data>
+  <data name="Meta_Colorist" xml:space="preserve">
+    <value>Coloriste</value>
+  </data>
+  <data name="Meta_Letterer" xml:space="preserve">
+    <value>Lettreur</value>
+  </data>
+  <data name="Meta_CoverArtist" xml:space="preserve">
+    <value>Illustrateur de couverture</value>
+  </data>
+  <data name="Meta_Editor" xml:space="preserve">
+    <value>Éditeur</value>
+  </data>
+  <data name="Meta_Publisher" xml:space="preserve">
+    <value>Maison d'édition</value>
+  </data>
+  <data name="Meta_Imprint" xml:space="preserve">
+    <value>Label</value>
+  </data>
+  <data name="Meta_Genre" xml:space="preserve">
+    <value>Genre</value>
+  </data>
+  <data name="Meta_Tags" xml:space="preserve">
+    <value>Mots-clés</value>
+  </data>
+  <data name="Meta_Web" xml:space="preserve">
+    <value>Adresse web</value>
+  </data>
+  <data name="Meta_LanguageISO" xml:space="preserve">
+    <value>Langue (code ISO, p. ex. fr)</value>
+  </data>
+  <data name="Meta_Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Meta_BlackAndWhite" xml:space="preserve">
+    <value>Noir et blanc</value>
+  </data>
+  <data name="Meta_Manga" xml:space="preserve">
+    <value>Manga</value>
+  </data>
+  <data name="Meta_Characters" xml:space="preserve">
+    <value>Personnages</value>
+  </data>
+  <data name="Meta_Teams" xml:space="preserve">
+    <value>Équipes</value>
+  </data>
+  <data name="Meta_Locations" xml:space="preserve">
+    <value>Lieux</value>
+  </data>
+  <data name="Meta_StoryArc" xml:space="preserve">
+    <value>Arc narratif</value>
+  </data>
+  <data name="Meta_StoryArcNumber" xml:space="preserve">
+    <value>Numéro dans l'arc</value>
+  </data>
+  <data name="Meta_SeriesGroup" xml:space="preserve">
+    <value>Groupe de séries</value>
+  </data>
+  <data name="Meta_AgeRating" xml:space="preserve">
+    <value>Classification par âge</value>
+  </data>
+  <data name="Meta_CommunityRating" xml:space="preserve">
+    <value>Note (0–5)</value>
+  </data>
+  <data name="Meta_ScanInformation" xml:space="preserve">
+    <value>Informations de numérisation</value>
+  </data>
 </root>

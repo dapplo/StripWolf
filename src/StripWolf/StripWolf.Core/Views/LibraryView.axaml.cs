@@ -76,6 +76,28 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
     public ICommand? CloseComicInfoCommand => (DataContext as LibraryViewModel)?.CloseComicInfoCommand;
 
+    /// <summary>
+    /// The comic editor (edit as CBZ) is available on desktops, in its own window
+    /// </summary>
+    public bool IsEditorAvailable => !OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS();
+
+    private async void OnEditComicClicked(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.CommandParameter is not Comic comic || string.IsNullOrEmpty(comic.FilePath))
+        {
+            return;
+        }
+
+        try
+        {
+            await EditorWindow.OpenAsync(comic.FilePath, TopLevel.GetTopLevel(this) as Window);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"LibraryView: could not open the editor for {comic.FilePath}", ex);
+        }
+    }
+
     public bool IsEditingMetadata => (DataContext as LibraryViewModel)?.IsEditingMetadata ?? false;
 
     public ComicInfo? EditingComicInfo => (DataContext as LibraryViewModel)?.EditingComicInfo;

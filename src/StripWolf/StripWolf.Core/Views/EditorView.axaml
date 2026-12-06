@@ -1,0 +1,239 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StripWolf.Core.ViewModels"
+             xmlns:controls="using:StripWolf.Core.Controls"
+             xmlns:res="using:StripWolf.Core.Resources"
+             x:Class="StripWolf.Core.Views.EditorView"
+             x:DataType="vm:EditorViewModel"
+             x:Name="Root">
+  <UserControl.Styles>
+    <Style Selector="Button.tool">
+      <Setter Property="Padding" Value="10,6"/>
+      <Setter Property="MinWidth" Value="36"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TabControl#SideTabs > TabItem">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="Padding" Value="10,4"/>
+    </Style>
+    <Style Selector="TextBox.error">
+      <Setter Property="BorderBrush" Value="#D32F2F"/>
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,8,0,2"/>
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="Gray"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="Gray"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Margin" Value="0,0,0,2"/>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- Toolbar -->
+    <Border Grid.Row="0" Padding="8,6" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
+        <Button Classes="tool" Content="↶" Command="{Binding UndoCommand}" ToolTip.Tip="{Binding Undo, Source={x:Static res:Loc.Instance}}"/>
+        <Button Classes="tool" Content="↷" Command="{Binding RedoCommand}" ToolTip.Tip="{Binding EditorRedo, Source={x:Static res:Loc.Instance}}"/>
+        <Separator Width="12" Background="Transparent"/>
+        <Button Classes="tool" Content="⟲" Command="{Binding RotateLeftCommand}" ToolTip.Tip="{Binding EditorRotateLeft, Source={x:Static res:Loc.Instance}}"/>
+        <Button Classes="tool" Content="⟳" Command="{Binding RotateRightCommand}" ToolTip.Tip="{Binding EditorRotateRight, Source={x:Static res:Loc.Instance}}"/>
+        <Button Classes="tool" Content="180°" Command="{Binding Rotate180Command}" ToolTip.Tip="{Binding EditorRotate180, Source={x:Static res:Loc.Instance}}"/>
+        <Separator Width="12" Background="Transparent"/>
+        <Button Classes="tool" Content="{Binding EditorCombine, Source={x:Static res:Loc.Instance}}" Command="{Binding CombineWithNextCommand}" IsEnabled="{Binding CanCombine}" ToolTip.Tip="{Binding EditorCombineTip, Source={x:Static res:Loc.Instance}}"/>
+        <Button Classes="tool" Content="{Binding EditorSplit, Source={x:Static res:Loc.Instance}}" Command="{Binding SplitPageCommand}" IsEnabled="{Binding CanSplit}" ToolTip.Tip="{Binding EditorSplitTip, Source={x:Static res:Loc.Instance}}"/>
+        <Button Classes="tool" Content="◀" Command="{Binding MovePageLeftCommand}" ToolTip.Tip="{Binding EditorMovePageLeft, Source={x:Static res:Loc.Instance}}"/>
+        <Button Classes="tool" Content="▶" Command="{Binding MovePageRightCommand}" ToolTip.Tip="{Binding EditorMovePageRight, Source={x:Static res:Loc.Instance}}"/>
+        <Button Classes="tool" Content="🗑" Command="{Binding DeletePageCommand}" ToolTip.Tip="{Binding EditorDeletePage, Source={x:Static res:Loc.Instance}}"/>
+        <Separator Width="12" Background="Transparent"/>
+        <RadioButton GroupName="EditorTool" Content="{Binding EditorToolPanels, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding IsPanelsTool}" ToolTip.Tip="{Binding EditorToolPanelsTip, Source={x:Static res:Loc.Instance}}"/>
+        <RadioButton GroupName="EditorTool" Content="{Binding EditorToolPolygon, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding IsPolygonTool}" ToolTip.Tip="{Binding EditorToolPolygonTip, Source={x:Static res:Loc.Instance}}"/>
+        <RadioButton GroupName="EditorTool" Content="{Binding EditorToolCrop, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding IsCropTool}" ToolTip.Tip="{Binding EditorToolCropTip, Source={x:Static res:Loc.Instance}}"/>
+        <Separator Width="12" Background="Transparent"/>
+        <Button Classes="tool" x:Name="DetachButton" Content="{Binding EditorDetachCanvas, Source={x:Static res:Loc.Instance}}" Click="OnDetachCanvasClicked" ToolTip.Tip="{Binding EditorDetachCanvasTip, Source={x:Static res:Loc.Instance}}"/>
+      </WrapPanel>
+    </Border>
+
+    <Grid Grid.Row="1" x:Name="MainGrid" ColumnDefinitions="190,*,360">
+      <!-- Page strip -->
+      <ListBox Grid.Column="0" x:Name="PageList" ItemsSource="{Binding Pages}" SelectedIndex="{Binding SelectedPageIndex}"
+               Background="Transparent">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:EditorPageItem">
+            <Grid RowDefinitions="Auto,Auto" Margin="2">
+              <Border Grid.Row="0" Height="160" Background="#20808080" CornerRadius="4">
+                <Image Source="{Binding Thumbnail}" Stretch="Uniform"/>
+              </Border>
+              <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
+                <TextBlock Grid.Column="0" Text="{Binding Number}" FontWeight="SemiBold"/>
+                <TextBlock Grid.Column="1" Text="⧉" Margin="6,0" IsVisible="{Binding IsCombined}" ToolTip.Tip="{Binding EditorCombinedPage, Source={x:Static res:Loc.Instance}}"/>
+                <TextBlock Grid.Column="2" Text="{Binding PanelCount, StringFormat='▦ {0}'}" Foreground="{Binding HasReviewedPanels, Converter={x:Static vm:EditorConverters.ReviewedBrush}}"/>
+              </Grid>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <!-- Page canvas (or a note when it is shown in its own window) -->
+      <Panel Grid.Column="1" x:Name="CanvasHost">
+        <controls:EditorCanvas x:Name="Canvas" IsVisible="{Binding !IsCanvasDetached}"/>
+        <StackPanel IsVisible="{Binding IsCanvasDetached}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12">
+          <TextBlock Text="{Binding EditorCanvasDetached, Source={x:Static res:Loc.Instance}}" HorizontalAlignment="Center"/>
+          <Button Content="{Binding EditorAttachCanvas, Source={x:Static res:Loc.Instance}}" HorizontalAlignment="Center" Click="OnAttachCanvasClicked"/>
+        </StackPanel>
+        <Border IsVisible="{Binding IsBusy}" Background="#80000000" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Padding="12">
+          <ProgressBar Value="{Binding Progress}" Maximum="1" IsIndeterminate="{Binding Progress, Converter={x:Static vm:EditorConverters.IsZero}}"/>
+        </Border>
+      </Panel>
+
+      <!-- Side panel -->
+      <TabControl Grid.Column="2" x:Name="SideTabs" Padding="8,0">
+        <TabItem Header="{Binding EditorTabPanels, Source={x:Static res:Loc.Instance}}">
+          <Grid RowDefinitions="Auto,*,Auto">
+            <StackPanel Grid.Row="0" Spacing="6">
+              <TextBlock Classes="hint" Text="{Binding EditorPanelsHint, Source={x:Static res:Loc.Instance}}"/>
+              <WrapPanel ItemSpacing="4" LineSpacing="4">
+                <Button Content="{Binding EditorDetectPage, Source={x:Static res:Loc.Instance}}" Command="{Binding DetectPanelsCommand}" IsEnabled="{Binding IsDetectionAvailable}"/>
+                <Button Content="{Binding EditorDetectAll, Source={x:Static res:Loc.Instance}}" Command="{Binding DetectAllPanelsCommand}" IsEnabled="{Binding IsDetectionAvailable}"/>
+                <Button Content="{Binding EditorSortPanels, Source={x:Static res:Loc.Instance}}" Command="{Binding SortPanelsCommand}"/>
+                <Button Content="{Binding EditorClearPanels, Source={x:Static res:Loc.Instance}}" Command="{Binding ClearPanelsCommand}"/>
+              </WrapPanel>
+              <Grid ColumnDefinitions="*,Auto">
+                <CheckBox Grid.Column="0" Content="{Binding EditorPanelsReviewed, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding CurrentPageReviewed}"/>
+                <Button Grid.Column="1" Content="{Binding EditorReviewedNext, Source={x:Static res:Loc.Instance}}" Command="{Binding ReviewedAndNextCommand}" Classes="accent"/>
+              </Grid>
+            </StackPanel>
+            <ListBox Grid.Row="1" x:Name="PanelList" Margin="0,6" ItemsSource="{Binding Panels}" SelectedIndex="{Binding SelectedPanelIndex}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:EditorPanelItem">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="{Binding Number}" FontWeight="Bold" MinWidth="24"/>
+                    <TextBlock Text="{Binding Description}" Foreground="Gray"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <WrapPanel Grid.Row="2" ItemSpacing="4" LineSpacing="4" Margin="0,0,0,8">
+              <Button Classes="tool" Content="▲" Command="{Binding MovePanelUpCommand}" ToolTip.Tip="{Binding EditorPanelEarlier, Source={x:Static res:Loc.Instance}}"/>
+              <Button Classes="tool" Content="▼" Command="{Binding MovePanelDownCommand}" ToolTip.Tip="{Binding EditorPanelLater, Source={x:Static res:Loc.Instance}}"/>
+              <Button Classes="tool" Content="⫼" Command="{Binding SplitPanelVerticallyCommand}" ToolTip.Tip="{Binding EditorSplitPanelVertically, Source={x:Static res:Loc.Instance}}"/>
+              <Button Classes="tool" Content="⊟" Command="{Binding SplitPanelHorizontallyCommand}" ToolTip.Tip="{Binding EditorSplitPanelHorizontally, Source={x:Static res:Loc.Instance}}"/>
+              <Button Classes="tool" Content="⊞" Command="{Binding MergeWithNextPanelCommand}" ToolTip.Tip="{Binding EditorMergePanels, Source={x:Static res:Loc.Instance}}"/>
+              <Button Classes="tool" Content="⬠" Command="{Binding TogglePolygonCommand}" ToolTip.Tip="{Binding EditorTogglePolygon, Source={x:Static res:Loc.Instance}}"/>
+              <Button Classes="tool" Content="🗑" Command="{Binding DeletePanelCommand}" ToolTip.Tip="{Binding EditorDeletePanel, Source={x:Static res:Loc.Instance}}"/>
+            </WrapPanel>
+          </Grid>
+        </TabItem>
+
+        <TabItem Header="{Binding EditorTabPage, Source={x:Static res:Loc.Instance}}">
+          <ScrollViewer>
+            <StackPanel Spacing="6" Margin="0,0,8,8">
+              <TextBlock Text="{Binding PageInfo}" Classes="hint"/>
+              <TextBlock Classes="section" Text="{Binding EditorPageType, Source={x:Static res:Loc.Instance}}"/>
+              <ComboBox ItemsSource="{Binding PageTypes}" SelectedItem="{Binding CurrentPageType}" HorizontalAlignment="Stretch"/>
+              <TextBlock Classes="label" Text="{Binding EditorBookmark, Source={x:Static res:Loc.Instance}}"/>
+              <TextBox Text="{Binding CurrentPageBookmark}"/>
+
+              <TextBlock Classes="section" Text="{Binding EditorCrop, Source={x:Static res:Loc.Instance}}"/>
+              <TextBlock Classes="hint" Text="{Binding EditorCropHint, Source={x:Static res:Loc.Instance}}"/>
+              <WrapPanel ItemSpacing="4" LineSpacing="4">
+                <Button Content="{Binding EditorAutoCrop, Source={x:Static res:Loc.Instance}}" Command="{Binding AutoCropCommand}"/>
+                <Button Content="{Binding EditorApplyCrop, Source={x:Static res:Loc.Instance}}" Command="{Binding ApplyCropCommand}" IsEnabled="{Binding IsCropTool}" Classes="accent"/>
+                <Button Content="{Binding EditorResetCrop, Source={x:Static res:Loc.Instance}}" Command="{Binding ResetCropCommand}"/>
+              </WrapPanel>
+
+              <TextBlock Classes="section" Text="{Binding EditorFilters, Source={x:Static res:Loc.Instance}}"/>
+              <TextBlock Classes="hint" Text="{Binding EditorFiltersHint, Source={x:Static res:Loc.Instance}}"/>
+              <TextBlock Classes="label" Text="{Binding EditorBrightness, Source={x:Static res:Loc.Instance}}"/>
+              <Slider Minimum="0.5" Maximum="1.5" Value="{Binding Brightness}" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+              <TextBlock Classes="label" Text="{Binding EditorContrast, Source={x:Static res:Loc.Instance}}"/>
+              <Slider Minimum="0.5" Maximum="1.5" Value="{Binding Contrast}" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+              <TextBlock Classes="label" Text="{Binding EditorSharpen, Source={x:Static res:Loc.Instance}}"/>
+              <Slider Minimum="0" Maximum="3" Value="{Binding Sharpen}" TickFrequency="0.5" IsSnapToTickEnabled="True"/>
+              <CheckBox Content="{Binding EditorAutoLevels, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding AutoLevels}"/>
+              <CheckBox Content="{Binding EditorDespeckle, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding Despeckle}"/>
+              <CheckBox Content="{Binding EditorGrayscale, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding Grayscale}"/>
+              <WrapPanel ItemSpacing="4" LineSpacing="4">
+                <Button Content="{Binding EditorFiltersAllPages, Source={x:Static res:Loc.Instance}}" Command="{Binding ApplyFiltersToAllPagesCommand}"/>
+                <Button Content="{Binding EditorResetFilters, Source={x:Static res:Loc.Instance}}" Command="{Binding ResetFiltersCommand}"/>
+              </WrapPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="{Binding EditorTabMetadata, Source={x:Static res:Loc.Instance}}">
+          <ScrollViewer>
+            <StackPanel Spacing="8" Margin="0,0,8,8">
+              <CheckBox Content="{Binding EditorRightToLeft, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding RightToLeft}"/>
+              <ItemsControl ItemsSource="{Binding MetadataFields}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:EditorMetadataField">
+                    <StackPanel Margin="0,0,0,8">
+                      <TextBlock Classes="label" Text="{Binding Label}"/>
+                      <TextBox Text="{Binding Value}" IsVisible="{Binding IsTextBox}" AcceptsReturn="{Binding IsMultiLine}" TextWrapping="Wrap"
+                               MinHeight="{Binding IsMultiLine, Converter={x:Static vm:EditorConverters.MultiLineHeight}}"
+                               Classes.error="{Binding HasError}"/>
+                      <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}" IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="{Binding EditorTabSave, Source={x:Static res:Loc.Instance}}">
+          <ScrollViewer>
+            <StackPanel Spacing="6" Margin="0,0,8,8">
+              <TextBlock Classes="section" Text="{Binding EditorPageSize, Source={x:Static res:Loc.Instance}}"/>
+              <ComboBox ItemsSource="{Binding ScreenPresets}" SelectedItem="{Binding SelectedScreenPreset}" HorizontalAlignment="Stretch"/>
+              <Grid ColumnDefinitions="*,Auto,*" IsVisible="{Binding IsCustomSize}">
+                <TextBox Grid.Column="0" Text="{Binding CustomWidth}"/>
+                <TextBlock Grid.Column="1" Text="×" Margin="8,0" VerticalAlignment="Center"/>
+                <TextBox Grid.Column="2" Text="{Binding CustomHeight}"/>
+              </Grid>
+              <TextBlock Classes="hint" Text="{Binding EditorPageSizeHint, Source={x:Static res:Loc.Instance}}"/>
+
+              <TextBlock Classes="section" Text="{Binding EditorImageFormat, Source={x:Static res:Loc.Instance}}"/>
+              <ComboBox ItemsSource="{Binding FormatOptions}" SelectedItem="{Binding SelectedFormatOption}" HorizontalAlignment="Stretch"/>
+              <StackPanel IsVisible="{Binding UsesQuality}">
+                <TextBlock Classes="label" Text="{Binding QualityText}"/>
+                <Slider Minimum="50" Maximum="100" Value="{Binding Quality}" TickFrequency="1" IsSnapToTickEnabled="True"/>
+              </StackPanel>
+              <TextBlock Classes="hint" Text="{Binding EditorFormatHint, Source={x:Static res:Loc.Instance}}"/>
+
+              <CheckBox Content="{Binding EditorWriteAcbf, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding WriteAcbf}"/>
+              <CheckBox Content="{Binding EditorAddToLibrary, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding AddToLibrary}"/>
+              <Button Content="{Binding EditorSaveAs, Source={x:Static res:Loc.Instance}}" Click="OnSaveAsClicked" HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Center" Padding="16,10" Classes="accent" IsEnabled="{Binding IsNotBusy}"/>
+              <TextBlock Classes="hint" Text="{Binding EditorSaveAsHint, Source={x:Static res:Loc.Instance}}"/>
+
+              <TextBlock Classes="section" Text="{Binding EditorSession, Source={x:Static res:Loc.Instance}}"/>
+              <TextBlock Classes="hint" Text="{Binding EditorSessionHint, Source={x:Static res:Loc.Instance}}"/>
+              <WrapPanel ItemSpacing="4" LineSpacing="4">
+                <Button Content="{Binding EditorStartOver, Source={x:Static res:Loc.Instance}}" Command="{Binding StartOverCommand}"/>
+                <Button Content="{Binding EditorDiscard, Source={x:Static res:Loc.Instance}}" Command="{Binding DiscardCommand}"/>
+              </WrapPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+      </TabControl>
+    </Grid>
+
+    <!-- Status bar -->
+    <Border Grid.Row="2" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <TextBlock Grid.Column="0" Text="{Binding PageInfo}" Margin="0,0,16,0"/>
+        <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" Foreground="Gray" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="2" Text="{Binding ErrorMessage}" Foreground="#D32F2F" TextTrimming="CharacterEllipsis" MaxWidth="600"/>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
