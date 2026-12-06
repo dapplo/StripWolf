@@ -639,7 +639,14 @@ public class ComicReaderService
             try
             {
                 ObjectDisposedException.ThrowIf(_disposed, this);
-                await session.RenderPageToJpegAsync(pageIndex, outputStream);
+                if (PdfQuality.Current == PdfPageQuality.Original)
+                {
+                    await session.RenderPageOriginalAsync(pageIndex, outputStream);
+                }
+                else
+                {
+                    await session.RenderPageToJpegAsync(pageIndex, outputStream);
+                }
             }
             finally
             {

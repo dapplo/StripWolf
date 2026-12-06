@@ -52,6 +52,19 @@ neither is part of this repository:
 The annotated panels have no reading order, the import puts them in order row by row (left to right), so "in reading
 order" partly measures that rule. Pages annotated without panels (covers, text pages, ads) are not scored.
 
+## ACBF copies of labelled comics
+
+StripWolf uses the frames of an ACBF document (`*.acbf`, Advanced Comic Book Format) inside a comic archive as the
+panels in guided mode instead of detecting them. To test that with real comics, write a CBZ copy of every labelled
+comic with the reviewed labels as ACBF frames:
+
+`dotnet run -c Release --project src/StripWolf/StripWolf.PanelBench -- "C:\path\to\comics" --export-acbf "C:\path\to\acbf-copies"`
+
+The first page is the cover, every reviewed page gets its panels as rectangular frames in reading order, unreviewed
+pages are left out of the ACBF document (StripWolf detects those). The copies contain the comics: keep them with the
+comics, never commit them. The label editor can also save the ACBF document of one comic ("Save ACBF"), which then has
+to be added to a CBZ of the comic by hand.
+
 ## Comparing detectors
 
 `--detector <name>` selects the implementation, see `Detectors.cs`:

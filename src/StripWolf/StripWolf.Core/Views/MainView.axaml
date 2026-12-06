@@ -16,7 +16,7 @@
     <!-- Tab Bar - Hidden when in reader -->
     <Border Grid.Row="1" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" 
             BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-            IsVisible="{Binding !IsInReader}"
+            IsVisible="{Binding IsTabBarVisible}"
             Opacity="{Binding WelcomeBackgroundContentOpacity}">
       <Grid ColumnDefinitions="*,*,*,*" Height="60">
         <Border Grid.Column="0" Margin="6" CornerRadius="10"

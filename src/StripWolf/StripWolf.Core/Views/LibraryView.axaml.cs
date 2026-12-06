@@ -18,6 +18,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -26,6 +27,7 @@ using StripWolf.Core.Services;
 using StripWolf.Core.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using StripWolf.Core.Models;
@@ -75,6 +77,131 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
     public ICommand? CancelMetadataEditCommand => (DataContext as LibraryViewModel)?.CancelMetadataEditCommand;
 
     public ICommand? CloseComicInfoCommand => (DataContext as LibraryViewModel)?.CloseComicInfoCommand;
+
+    /// <summary>
+    /// "Edit comic" in the header: any comic file (e.g. a PDF bought somewhere) is opened in the editor without
+    /// importing it first
+    /// </summary>
+    private async void OnEditComicFileClicked(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            // Unfinished editor sessions are offered first, then a file can be chosen
+            var editorService = App.Services?.GetService<StripWolf.Core.Editing.ComicEditorService>();
+            var sessions = editorService is null
+                ? []
+                : await Task.Run(() => editorService.FindWorkspaces());
+            if (sessions.Count > 0 && sender is Control anchor)
+            {
+                var flyout = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+                foreach (var session in sessions.Take(10))
+                {
+                    var sourcePath = session.Project.SourcePath;
+                    var komga = session.Project.Komga;
+                    var item = new MenuItem
+                    {
+                        Header = string.Format(CultureInfo.CurrentCulture, Loc.Instance.EditorContinueSession,
+                            Path.GetFileNameWithoutExtension(sourcePath), session.LastChanged.ToString("g", CultureInfo.CurrentCulture))
+                    };
+                    item.Click += async (_, _) =>
+                    {
+                        try
+                        {
+                            await EditorWindow.OpenFromAsync(this, sourcePath, komga);
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.Error("LibraryView: could not continue an editor session", ex);
+                        }
+                    };
+                    flyout.Items.Add(item);
+                }
+
+                flyout.Items.Add(new Separator());
+                var choose = new MenuItem { Header = Loc.Instance.EditorChooseComicItem };
+                choose.Click += async (_, _) => await ChooseComicToEditAsync();
+                flyout.Items.Add(choose);
+                flyout.ShowAt(anchor);
+                return;
+            }
+
+            await ChooseComicToEditAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("LibraryView: could not open a comic in the editor", ex);
+        }
+    }
+
+    private async Task ChooseComicToEditAsync()
+    {
+        try
+        {
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel is null)
+            {
+                return;
+            }
+
+            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = Loc.Instance.EditorChooseComic,
+                AllowMultiple = false,
+                FileTypeFilter =
+                [
+                    new FilePickerFileType(Loc.Instance.ComicFilesFilter) { Patterns = ComicConstants.ComicFilePickerPatterns },
+                    new FilePickerFileType(Loc.Instance.PdfFilesFilter) { Patterns = ["*.pdf"] },
+                    new FilePickerFileType(Loc.Instance.AllFilesFilter) { Patterns = ["*.*"] }
+                ]
+            });
+            if (files.Count == 0)
+            {
+                return;
+            }
+
+            // Android/iOS give no file path: the file is copied into the app first, it is removed with the editor session
+            var path = files[0].TryGetLocalPath();
+            if (path is null && App.Services?.GetService<StripWolf.Core.Editing.ComicEditorService>() is { } editorService)
+            {
+                path = Path.Combine(editorService.DownloadsDirectory, Guid.NewGuid().ToString("N"), LibraryService.SanitizeFileName(files[0].Name));
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                await using (var source = await files[0].OpenReadAsync())
+                await using (var target = File.Create(path))
+                {
+                    await source.CopyToAsync(target);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(path))
+            {
+                await EditorWindow.OpenFromAsync(this, path);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("LibraryView: could not open a comic in the editor", ex);
+        }
+    }
+
+    /// <summary>
+    /// The comic editor (edit as CBZ): in its own window on desktops, in the main view on tablets
+    /// </summary>
+    private async void OnEditComicClicked(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.CommandParameter is not Comic comic || string.IsNullOrEmpty(comic.FilePath))
+        {
+            return;
+        }
+
+        try
+        {
+            await EditorWindow.OpenFromAsync(this, comic.FilePath);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"LibraryView: could not open the editor for {comic.FilePath}", ex);
+        }
+    }
 
     public bool IsEditingMetadata => (DataContext as LibraryViewModel)?.IsEditingMetadata ?? false;
 

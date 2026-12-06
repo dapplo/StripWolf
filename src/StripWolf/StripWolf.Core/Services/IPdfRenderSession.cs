@@ -38,4 +38,14 @@ public interface IPdfRenderSession : IDisposable
     /// Renders the specified zero-based page index directly into the supplied JPEG output stream.
     /// </summary>
     Task RenderPageToJpegAsync(int pageIndex, Stream outputStream);
+
+    /// <summary>
+    /// The page in its original quality, written to the stream as JPEG: the image stored in the PDF where the platform
+    /// can extract it, by default the normal render. Returns the file extension of what was written.
+    /// </summary>
+    async Task<string> RenderPageOriginalAsync(int pageIndex, Stream outputStream)
+    {
+        await RenderPageToJpegAsync(pageIndex, outputStream);
+        return ".jpg";
+    }
 }

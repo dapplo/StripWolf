@@ -20,6 +20,7 @@
 using System.Runtime.InteropServices;
 using System.Buffers;
 using PDFiumCore;
+using StripWolf.Core.Models;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.PixelFormats;
@@ -304,7 +305,15 @@ public class PdfiumPdfRenderer : IPdfRenderer
         {
             var outputPath = Path.Combine(outputDir, $"{i + 1:D5}.jpg");
             await using var outputStream = File.OpenWrite(outputPath);
-            await renderSession.RenderPageToJpegAsync(i, outputStream);
+            if (PdfQuality.Current == PdfPageQuality.Original)
+            {
+                await renderSession.RenderPageOriginalAsync(i, outputStream);
+            }
+            else
+            {
+                await renderSession.RenderPageToJpegAsync(i, outputStream);
+            }
+
             progress?.Report((double)(i + 1) / pageCount);
         }
     }
@@ -325,7 +334,165 @@ public class PdfiumPdfRenderer : IPdfRenderer
 
         public Task RenderPageToJpegAsync(int pageIndex, Stream outputStream)
         {
-            return Task.Run(() => RenderPageToJpeg(pageIndex, outputStream));
+            return Task.Run(() => RenderPageToJpeg(pageIndex, outputStream, renderDpi, jpegQuality));
+        }
+
+        /// <summary>
+        /// Comic PDFs mostly hold one JPEG per page: that one is copied as it is (no quality loss, the original pixel
+        /// size). Other pages are rendered at the resolution of their largest image (or 300 DPI) in high JPEG quality,
+        /// instead of the 150 DPI used for reading.
+        /// </summary>
+        public Task<string> RenderPageOriginalAsync(int pageIndex, Stream outputStream) => Task.Run(() =>
+        {
+            var (jpeg, dpi) = AnalyzePage(pageIndex);
+            if (jpeg is not null && IsPlainJpeg(jpeg))
+            {
+                outputStream.Write(jpeg);
+                return ".jpg";
+            }
+
+            RenderPageToJpeg(pageIndex, outputStream, Math.Max(dpi, renderDpi), Math.Max(EditJpegQuality, jpegQuality));
+            return ".jpg";
+        });
+
+        private const int EditDpi = 300;
+        private const int MaxEditDpi = 600;
+        private const int EditJpegQuality = 95;
+        private const int PageObjectImage = 3; // FPDF_PAGEOBJ_IMAGE
+
+        /// <summary>
+        /// The raw JPEG of a page that is one image covering the whole page (else null), and the DPI to render it at
+        /// </summary>
+        private (byte[]? Jpeg, int Dpi) AnalyzePage(int pageIndex)
+        {
+            lock (PdfiumLock)
+            {
+                var document = OpenDocument(pdfFilePath);
+                FpdfPageT? page = null;
+                try
+                {
+                    page = fpdfview.FPDF_LoadPage(document, pageIndex);
+                    if (page == null)
+                    {
+                        return (null, EditDpi);
+                    }
+
+                    float pageWidth = fpdfview.FPDF_GetPageWidthF(page), pageHeight = fpdfview.FPDF_GetPageHeightF(page);
+                    int count = fpdf_edit.FPDFPageCountObjects(page);
+                    FpdfPageobjectT? largest = null;
+                    double largestArea = 0, dpi = 0;
+                    int images = 0;
+                    float left = 0, bottom = 0, right = 0, top = 0;
+                    for (int i = 0; i < count; i++)
+                    {
+                        var item = fpdf_edit.FPDFPageGetObject(page, i);
+                        if (item == null || fpdf_edit.FPDFPageObjGetType(item) != PageObjectImage)
+                        {
+                            continue;
+                        }
+
+                        images++;
+                        float l = 0, b = 0, r = 0, t = 0;
+                        uint pixelWidth = 0, pixelHeight = 0;
+                        if (fpdf_edit.FPDFPageObjGetBounds(item, ref l, ref b, ref r, ref t) == 0 ||
+                            fpdf_edit.FPDFImageObjGetImagePixelSize(item, ref pixelWidth, ref pixelHeight) == 0)
+                        {
+                            continue;
+                        }
+
+                        double area = (r - l) * (double)(t - b);
+                        if (area > largestArea && r > l)
+                        {
+                            largestArea = area;
+                            largest = item;
+                            (left, bottom, right, top) = (l, b, r, t);
+                            dpi = pixelWidth / ((r - l) / 72.0);
+                        }
+                    }
+
+                    int renderAt = dpi > 0 ? (int)Math.Clamp(dpi, EditDpi, MaxEditDpi) : EditDpi;
+                    // Only one object on the page, an image covering (nearly) all of it, upright, stored as JPEG
+                    bool fullPage = count == 1 && images == 1 && largest is not null && pageWidth > 0 && pageHeight > 0 &&
+                                    largestArea >= 0.97 * pageWidth * pageHeight &&
+                                    left <= pageWidth * 0.02 && bottom <= pageHeight * 0.02 &&
+                                    right >= pageWidth * 0.98 && top >= pageHeight * 0.98;
+                    if (!fullPage || !IsOnlyFilter(largest!, "DCTDecode"))
+                    {
+                        return (null, renderAt);
+                    }
+
+                    var length = (int)fpdf_edit.FPDFImageObjGetImageDataRaw(largest!, IntPtr.Zero, 0);
+                    if (length <= 0)
+                    {
+                        return (null, renderAt);
+                    }
+
+                    var data = new byte[length];
+                    var handle = GCHandle.Alloc(data, GCHandleType.Pinned);
+                    try
+                    {
+                        fpdf_edit.FPDFImageObjGetImageDataRaw(largest!, handle.AddrOfPinnedObject(), (ulong)length);
+                    }
+                    finally
+                    {
+                        handle.Free();
+                    }
+
+                    return (data, renderAt);
+                }
+                finally
+                {
+                    if (page != null)
+                    {
+                        fpdfview.FPDF_ClosePage(page);
+                    }
+
+                    fpdfview.FPDF_CloseDocument(document);
+                }
+            }
+        }
+
+        private static bool IsOnlyFilter(FpdfPageobjectT image, string filter)
+        {
+            if (fpdf_edit.FPDFImageObjGetImageFilterCount(image) != 1)
+            {
+                return false;
+            }
+
+            var length = (int)fpdf_edit.FPDFImageObjGetImageFilter(image, 0, IntPtr.Zero, 0);
+            if (length <= 0)
+            {
+                return false;
+            }
+
+            var buffer = Marshal.AllocHGlobal(length);
+            try
+            {
+                fpdf_edit.FPDFImageObjGetImageFilter(image, 0, buffer, (ulong)length);
+                return Marshal.PtrToStringAnsi(buffer) == filter;
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
+        }
+
+        /// <summary>
+        /// A JPEG that decodes the same outside the PDF: CMYK/YCCK JPEGs can depend on a /Decode array of the PDF
+        /// (inverted Adobe CMYK), those are rendered instead
+        /// </summary>
+        private static bool IsPlainJpeg(byte[] data)
+        {
+            try
+            {
+                var info = Image.Identify(data);
+                var colour = info.Metadata.GetJpegMetadata().ColorType;
+                return colour is not (JpegColorType.Cmyk or JpegColorType.Ycck);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public void Dispose()
@@ -333,7 +500,7 @@ public class PdfiumPdfRenderer : IPdfRenderer
             ((IDisposable?)_pageBuffer)?.Dispose();
         }
 
-        private void RenderPageToJpeg(int pageIndex, Stream outputStream)
+        private void RenderPageToJpeg(int pageIndex, Stream outputStream, int dpi, int quality)
         {
             int widthInPixels;
             int heightInPixels;
@@ -356,7 +523,7 @@ public class PdfiumPdfRenderer : IPdfRenderer
 
                     var widthInPoints = fpdfview.FPDF_GetPageWidthF(page);
                     var heightInPoints = fpdfview.FPDF_GetPageHeightF(page);
-                    var scale = renderDpi / 72.0;
+                    var scale = dpi / 72.0;
                     var maxPoints = Math.Max(widthInPoints, heightInPoints);
                     if (maxPoints * scale > MaxRenderDimension)
                     {
@@ -408,7 +575,7 @@ public class PdfiumPdfRenderer : IPdfRenderer
                 pixelBuffer.GetMemory(widthInPixels * heightInPixels),
                 widthInPixels,
                 heightInPixels);
-            var encoder = new JpegEncoder { Quality = jpegQuality };
+            var encoder = new JpegEncoder { Quality = quality };
             image.Save(outputStream, encoder);
         }
 

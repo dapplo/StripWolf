@@ -72,7 +72,19 @@ public partial class MainViewModel : ViewModelBase
     private int _selectedTabIndex;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTabBarVisible))]
     private bool _isInReader;
+
+    /// <summary>
+    /// The comic editor is shown in the main view (tablets; desktops use a window)
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTabBarVisible))]
+    private bool _isInEditor;
+
+    public bool IsTabBarVisible => !IsInReader && !IsInEditor;
+
+    private EditorViewModel? _editorViewModel;
 
     [ObservableProperty]
     private string _title;
@@ -505,6 +517,51 @@ public partial class MainViewModel : ViewModelBase
         await _readerViewModel.LoadComicAsync(comicId);
     }
 
+    /// <summary>
+    /// Shows the comic editor in the main view (tablets and phones), it replaces the tabs until it is closed
+    /// </summary>
+    public void OpenEditor(EditorViewModel editor)
+    {
+        CloseEditor();
+        _editorViewModel = editor;
+        editor.IsEmbedded = true;
+        editor.CloseRequested += OnEditorCloseRequested;
+        // The editor is opened from the library, it replaces whatever is shown
+        IsInReader = false;
+        IsInEditor = true;
+        CurrentView = editor;
+    }
+
+    private void OnEditorCloseRequested(object? sender, EventArgs e) => CloseEditor();
+
+    /// <summary>
+    /// Leaves the editor: an unsaved editor session is kept to be resumed, a saved one is removed
+    /// </summary>
+    [RelayCommand]
+    private void CloseEditor()
+    {
+        if (_editorViewModel is not { } editor)
+        {
+            return;
+        }
+
+        editor.CloseRequested -= OnEditorCloseRequested;
+        _editorViewModel = null;
+        try
+        {
+            editor.Close();
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning($"MainViewModel: could not close the editor session: {ex.Message}");
+        }
+
+        IsInEditor = false;
+        ActivateTab(0);
+        editor.Dispose();
+        _ = _libraryViewModel.RefreshCommand.ExecuteAsync(null);
+    }
+
     [RelayCommand]
     private void CloseReader()
     {
@@ -544,6 +601,12 @@ public partial class MainViewModel : ViewModelBase
         if (ShowUpdateNotification)
         {
             ShowUpdateNotification = false;
+            return true;
+        }
+
+        if (IsInEditor)
+        {
+            CloseEditor();
             return true;
         }
 

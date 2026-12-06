@@ -1031,6 +1031,12 @@
                       </StackPanel>
                     </Button>
                   </Grid>
+                  <Button Click="OnEditKomgaBookClicked" CommandParameter="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Image Source="{StaticResource Icon.Edit}" Width="18" Height="18" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding EditorEditComic, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
                 </StackPanel>
               </Border>
             </ScrollViewer>

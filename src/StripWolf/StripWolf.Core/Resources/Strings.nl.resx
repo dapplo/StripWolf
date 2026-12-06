@@ -1429,4 +1429,460 @@
   <data name="ChooseReadListFor" xml:space="preserve">
     <value>Kies een leeslijst voor {0}</value>
   </data>
+  <data name="EditorEditComic" xml:space="preserve">
+    <value>Bewerken als CBZ…</value>
+  </data>
+  <data name="EditorWindowTitle" xml:space="preserve">
+    <value>Strip bewerken: {0}</value>
+  </data>
+  <data name="EditorOpening" xml:space="preserve">
+    <value>Strip wordt geopend…</value>
+  </data>
+  <data name="EditorResumed" xml:space="preserve">
+    <value>Je vorige bewerking van deze strip is hervat.</value>
+  </data>
+  <data name="EditorOpenFailed" xml:space="preserve">
+    <value>De strip kon niet worden geopend: {0}</value>
+  </data>
+  <data name="EditorRedo" xml:space="preserve">
+    <value>Opnieuw</value>
+  </data>
+  <data name="EditorRotateLeft" xml:space="preserve">
+    <value>Links draaien (Shift+R)</value>
+  </data>
+  <data name="EditorRotateRight" xml:space="preserve">
+    <value>Rechts draaien (R)</value>
+  </data>
+  <data name="EditorRotate180" xml:space="preserve">
+    <value>Ondersteboven draaien</value>
+  </data>
+  <data name="EditorCombine" xml:space="preserve">
+    <value>Samenvoegen</value>
+  </data>
+  <data name="EditorCombineTip" xml:space="preserve">
+    <value>Deze en de volgende pagina samenvoegen tot één afbeelding (dubbele pagina)</value>
+  </data>
+  <data name="EditorSplit" xml:space="preserve">
+    <value>Splitsen</value>
+  </data>
+  <data name="EditorSplitTip" xml:space="preserve">
+    <value>De pagina in twee pagina's splitsen (een samengevoegde pagina op de naad)</value>
+  </data>
+  <data name="EditorMovePageLeft" xml:space="preserve">
+    <value>Pagina naar voren verplaatsen</value>
+  </data>
+  <data name="EditorMovePageRight" xml:space="preserve">
+    <value>Pagina naar achteren verplaatsen</value>
+  </data>
+  <data name="EditorDeletePage" xml:space="preserve">
+    <value>Pagina verwijderen (Ctrl+Delete)</value>
+  </data>
+  <data name="EditorToolPanels" xml:space="preserve">
+    <value>Panelen</value>
+  </data>
+  <data name="EditorToolPanelsTip" xml:space="preserve">
+    <value>Panelen tekenen, verplaatsen en aanpassen (V)</value>
+  </data>
+  <data name="EditorToolPolygon" xml:space="preserve">
+    <value>Veelhoek</value>
+  </data>
+  <data name="EditorToolPolygonTip" xml:space="preserve">
+    <value>Klik op de hoeken van een schuin paneel, klik op de eerste hoek of druk op Enter om af te sluiten (P)</value>
+  </data>
+  <data name="EditorToolCrop" xml:space="preserve">
+    <value>Bijsnijden</value>
+  </data>
+  <data name="EditorToolCropTip" xml:space="preserve">
+    <value>Sleep de bijsnijrechthoek, Enter past hem toe (C)</value>
+  </data>
+  <data name="EditorDetachCanvas" xml:space="preserve">
+    <value>Pagina in eigen venster</value>
+  </data>
+  <data name="EditorDetachCanvasTip" xml:space="preserve">
+    <value>De pagina in een eigen venster tonen, op een tweede scherm als dat er is</value>
+  </data>
+  <data name="EditorCanvasDetached" xml:space="preserve">
+    <value>De pagina wordt in een eigen venster getoond.</value>
+  </data>
+  <data name="EditorAttachCanvas" xml:space="preserve">
+    <value>Weer hier tonen</value>
+  </data>
+  <data name="EditorCombinedPage" xml:space="preserve">
+    <value>Samengevoegde pagina</value>
+  </data>
+  <data name="EditorTabPanels" xml:space="preserve">
+    <value>Panelen</value>
+  </data>
+  <data name="EditorTabPage" xml:space="preserve">
+    <value>Pagina</value>
+  </data>
+  <data name="EditorTabMetadata" xml:space="preserve">
+    <value>Metadata</value>
+  </data>
+  <data name="EditorTabSave" xml:space="preserve">
+    <value>Opslaan</value>
+  </data>
+  <data name="EditorPanelsHint" xml:space="preserve">
+    <value>Sleep over de pagina om een paneel te tekenen (Shift+slepen boven een ander paneel), sleep een paneel om het te verplaatsen, een hoek om de grootte te wijzigen. De rechtermuisknop verschuift het beeld, het scrollwiel bladert (verschuift als ingezoomd), Ctrl+scrollwiel zoomt. Veelhoeken: dubbelklik op een rand voegt een hoek toe, Alt+klik op een hoek verwijdert hem.</value>
+  </data>
+  <data name="EditorDetectPage" xml:space="preserve">
+    <value>Herkennen</value>
+  </data>
+  <data name="EditorDetectAll" xml:space="preserve">
+    <value>Alle ongecontroleerde herkennen</value>
+  </data>
+  <data name="EditorSortPanels" xml:space="preserve">
+    <value>Sorteren</value>
+  </data>
+  <data name="EditorClearPanels" xml:space="preserve">
+    <value>Alles verwijderen</value>
+  </data>
+  <data name="EditorPanelsReviewed" xml:space="preserve">
+    <value>Panelen gecontroleerd</value>
+  </data>
+  <data name="EditorReviewedNext" xml:space="preserve">
+    <value>Gecontroleerd, volgende (N)</value>
+  </data>
+  <data name="EditorPanelEarlier" xml:space="preserve">
+    <value>Eerder in de leesvolgorde</value>
+  </data>
+  <data name="EditorPanelLater" xml:space="preserve">
+    <value>Later in de leesvolgorde</value>
+  </data>
+  <data name="EditorSplitPanelVertically" xml:space="preserve">
+    <value>Paneel splitsen in links en rechts</value>
+  </data>
+  <data name="EditorSplitPanelHorizontally" xml:space="preserve">
+    <value>Paneel splitsen in boven en onder</value>
+  </data>
+  <data name="EditorMergePanels" xml:space="preserve">
+    <value>Samenvoegen met het volgende paneel</value>
+  </data>
+  <data name="EditorTogglePolygon" xml:space="preserve">
+    <value>Rechthoek ↔ veelhoek (losse hoeken verplaatsen)</value>
+  </data>
+  <data name="EditorDeletePanel" xml:space="preserve">
+    <value>Paneel verwijderen (Delete)</value>
+  </data>
+  <data name="EditorPolygonPoints" xml:space="preserve">
+    <value>veelhoek, {0} hoeken</value>
+  </data>
+  <data name="EditorDetectionUnavailable" xml:space="preserve">
+    <value>Panelherkenning is niet beschikbaar op dit apparaat.</value>
+  </data>
+  <data name="EditorDetectingPanels" xml:space="preserve">
+    <value>Panelen herkennen, pagina {0} van {1}…</value>
+  </data>
+  <data name="EditorPanelsDetected" xml:space="preserve">
+    <value>Panelen herkend op {0} pagina's, controleer ze.</value>
+  </data>
+  <data name="EditorPageInfo" xml:space="preserve">
+    <value>Pagina {0} van {1} · {2}×{3}</value>
+  </data>
+  <data name="EditorPageType" xml:space="preserve">
+    <value>Paginatype</value>
+  </data>
+  <data name="EditorBookmark" xml:space="preserve">
+    <value>Bladwijzer</value>
+  </data>
+  <data name="EditorCrop" xml:space="preserve">
+    <value>Bijsnijden</value>
+  </data>
+  <data name="EditorCropHint" xml:space="preserve">
+    <value>Kies bijsnijden en sleep de rechthoek, of laat StripWolf de randen van de pagina vinden.</value>
+  </data>
+  <data name="EditorAutoCrop" xml:space="preserve">
+    <value>Randen zoeken</value>
+  </data>
+  <data name="EditorApplyCrop" xml:space="preserve">
+    <value>Bijsnijden toepassen</value>
+  </data>
+  <data name="EditorResetCrop" xml:space="preserve">
+    <value>Niet bijsnijden</value>
+  </data>
+  <data name="EditorFilters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="EditorFiltersHint" xml:space="preserve">
+    <value>Optioneel, voor oude of verbleekte scans. Wordt toegepast bij het opslaan.</value>
+  </data>
+  <data name="EditorBrightness" xml:space="preserve">
+    <value>Helderheid</value>
+  </data>
+  <data name="EditorContrast" xml:space="preserve">
+    <value>Contrast</value>
+  </data>
+  <data name="EditorSharpen" xml:space="preserve">
+    <value>Verscherpen</value>
+  </data>
+  <data name="EditorAutoLevels" xml:space="preserve">
+    <value>Tonen oprekken (verbleekte scans)</value>
+  </data>
+  <data name="EditorDespeckle" xml:space="preserve">
+    <value>Stof en ruis verwijderen</value>
+  </data>
+  <data name="EditorGrayscale" xml:space="preserve">
+    <value>Grijstinten</value>
+  </data>
+  <data name="EditorFiltersAllPages" xml:space="preserve">
+    <value>Voor alle pagina's</value>
+  </data>
+  <data name="EditorResetFilters" xml:space="preserve">
+    <value>Geen filters</value>
+  </data>
+  <data name="EditorRightToLeft" xml:space="preserve">
+    <value>Van rechts naar links lezen (manga)</value>
+  </data>
+  <data name="EditorPageSize" xml:space="preserve">
+    <value>Paginaformaat</value>
+  </data>
+  <data name="EditorKeepSize" xml:space="preserve">
+    <value>Zoals het is (oorspronkelijk formaat)</value>
+  </data>
+  <data name="EditorCustomSize" xml:space="preserve">
+    <value>Eigen formaat</value>
+  </data>
+  <data name="EditorThisDevice" xml:space="preserve">
+    <value>Dit scherm</value>
+  </data>
+  <data name="EditorPageSizeHint" xml:space="preserve">
+    <value>Pagina's worden alleen kleiner gemaakt, nooit groter. Dubbele pagina's gebruiken het scherm liggend.</value>
+  </data>
+  <data name="EditorImageFormat" xml:space="preserve">
+    <value>Afbeeldingsformaat</value>
+  </data>
+  <data name="EditorFormatKeep" xml:space="preserve">
+    <value>Formaat behouden</value>
+  </data>
+  <data name="EditorQuality" xml:space="preserve">
+    <value>Kwaliteit {0}</value>
+  </data>
+  <data name="EditorFormatHint" xml:space="preserve">
+    <value>Ongewijzigde pagina's die passen worden zonder verlies gekopieerd.</value>
+  </data>
+  <data name="EditorWriteAcbf" xml:space="preserve">
+    <value>Gecontroleerde panelen opslaan (ACBF)</value>
+  </data>
+  <data name="EditorAddToLibrary" xml:space="preserve">
+    <value>Aan de bibliotheek toevoegen</value>
+  </data>
+  <data name="EditorSaveAs" xml:space="preserve">
+    <value>Opslaan als…</value>
+  </data>
+  <data name="EditorSaveAsHint" xml:space="preserve">
+    <value>Altijd opgeslagen als nieuwe CBZ, de originele strip wordt nooit gewijzigd.</value>
+  </data>
+  <data name="EditorSaving" xml:space="preserve">
+    <value>Opslaan…</value>
+  </data>
+  <data name="EditorSaved" xml:space="preserve">
+    <value>Opgeslagen als {0}</value>
+  </data>
+  <data name="EditorSaveFailed" xml:space="preserve">
+    <value>Opslaan mislukt: {0}</value>
+  </data>
+  <data name="EditorFileSuffix" xml:space="preserve">
+    <value>bewerkt</value>
+  </data>
+  <data name="EditorSession" xml:space="preserve">
+    <value>Bewerksessie</value>
+  </data>
+  <data name="EditorSessionHint" xml:space="preserve">
+    <value>Wijzigingen worden automatisch bewaard: sluit het venster en ga later verder.</value>
+  </data>
+  <data name="EditorStartOver" xml:space="preserve">
+    <value>Opnieuw beginnen</value>
+  </data>
+  <data name="EditorDiscard" xml:space="preserve">
+    <value>Weggooien en sluiten</value>
+  </data>
+  <data name="EditorBack" xml:space="preserve">
+    <value>Editor sluiten</value>
+  </data>
+  <data name="Meta_Title" xml:space="preserve">
+    <value>Titel</value>
+  </data>
+  <data name="Meta_Series" xml:space="preserve">
+    <value>Reeks</value>
+  </data>
+  <data name="Meta_Number" xml:space="preserve">
+    <value>Nummer</value>
+  </data>
+  <data name="Meta_Count" xml:space="preserve">
+    <value>Aantal delen</value>
+  </data>
+  <data name="Meta_Volume" xml:space="preserve">
+    <value>Deel</value>
+  </data>
+  <data name="Meta_AlternateSeries" xml:space="preserve">
+    <value>Alternatieve reeks</value>
+  </data>
+  <data name="Meta_AlternateNumber" xml:space="preserve">
+    <value>Alternatief nummer</value>
+  </data>
+  <data name="Meta_AlternateCount" xml:space="preserve">
+    <value>Alternatief aantal</value>
+  </data>
+  <data name="Meta_Summary" xml:space="preserve">
+    <value>Samenvatting</value>
+  </data>
+  <data name="Meta_Notes" xml:space="preserve">
+    <value>Notities</value>
+  </data>
+  <data name="Meta_Year" xml:space="preserve">
+    <value>Jaar</value>
+  </data>
+  <data name="Meta_Month" xml:space="preserve">
+    <value>Maand</value>
+  </data>
+  <data name="Meta_Day" xml:space="preserve">
+    <value>Dag</value>
+  </data>
+  <data name="Meta_Writer" xml:space="preserve">
+    <value>Schrijver</value>
+  </data>
+  <data name="Meta_Penciller" xml:space="preserve">
+    <value>Tekenaar</value>
+  </data>
+  <data name="Meta_Inker" xml:space="preserve">
+    <value>Inkter</value>
+  </data>
+  <data name="Meta_Colorist" xml:space="preserve">
+    <value>Inkleurder</value>
+  </data>
+  <data name="Meta_Letterer" xml:space="preserve">
+    <value>Letteraar</value>
+  </data>
+  <data name="Meta_CoverArtist" xml:space="preserve">
+    <value>Omslagtekenaar</value>
+  </data>
+  <data name="Meta_Editor" xml:space="preserve">
+    <value>Redacteur</value>
+  </data>
+  <data name="Meta_Publisher" xml:space="preserve">
+    <value>Uitgever</value>
+  </data>
+  <data name="Meta_Imprint" xml:space="preserve">
+    <value>Imprint</value>
+  </data>
+  <data name="Meta_Genre" xml:space="preserve">
+    <value>Genre</value>
+  </data>
+  <data name="Meta_Tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="Meta_Web" xml:space="preserve">
+    <value>Webadres</value>
+  </data>
+  <data name="Meta_LanguageISO" xml:space="preserve">
+    <value>Taal (ISO-code, bijv. nl)</value>
+  </data>
+  <data name="Meta_Format" xml:space="preserve">
+    <value>Formaat</value>
+  </data>
+  <data name="Meta_BlackAndWhite" xml:space="preserve">
+    <value>Zwart-wit</value>
+  </data>
+  <data name="Meta_Manga" xml:space="preserve">
+    <value>Manga</value>
+  </data>
+  <data name="Meta_Characters" xml:space="preserve">
+    <value>Personages</value>
+  </data>
+  <data name="Meta_Teams" xml:space="preserve">
+    <value>Teams</value>
+  </data>
+  <data name="Meta_Locations" xml:space="preserve">
+    <value>Locaties</value>
+  </data>
+  <data name="Meta_StoryArc" xml:space="preserve">
+    <value>Verhaallijn</value>
+  </data>
+  <data name="Meta_StoryArcNumber" xml:space="preserve">
+    <value>Nummer in verhaallijn</value>
+  </data>
+  <data name="Meta_SeriesGroup" xml:space="preserve">
+    <value>Reeksgroep</value>
+  </data>
+  <data name="Meta_AgeRating" xml:space="preserve">
+    <value>Leeftijdsclassificatie</value>
+  </data>
+  <data name="Meta_CommunityRating" xml:space="preserve">
+    <value>Waardering (0–5)</value>
+  </data>
+  <data name="Meta_ScanInformation" xml:space="preserve">
+    <value>Scaninformatie</value>
+  </data>
+  <data name="EditorEditComicButton" xml:space="preserve">
+    <value>Strip bewerken</value>
+  </data>
+  <data name="EditorEditComicTip" xml:space="preserve">
+    <value>Elk stripbestand (ook PDF) in de editor openen en als CBZ opslaan, zonder het eerst te importeren</value>
+  </data>
+  <data name="EditorChooseComic" xml:space="preserve">
+    <value>Kies een strip om te bewerken</value>
+  </data>
+  <data name="SkipAdvertisementPages" xml:space="preserve">
+    <value>Advertenties en previews overslaan</value>
+  </data>
+  <data name="SkipAdvertisementPagesEnabled" xml:space="preserve">
+    <value>Overslaan</value>
+  </data>
+  <data name="SkipAdvertisementPagesDisabled" xml:space="preserve">
+    <value>Tonen</value>
+  </data>
+  <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
+    <value>Bij het omslaan worden pagina's overgeslagen die de strip (ComicInfo.xml) als advertentie of preview markeert. Pagina's die als verwijderd zijn gemarkeerd worden altijd overgeslagen. Covers, advertenties en andere pagina's buiten het verhaal worden in de geleide modus in hun geheel getoond.</value>
+  </data>
+  <data name="EditorContinueSession" xml:space="preserve">
+    <value>Verder bewerken: {0} ({1})</value>
+  </data>
+  <data name="EditorChooseComicItem" xml:space="preserve">
+    <value>Stripbestand kiezen…</value>
+  </data>
+  <data name="EditorFirstUnchecked" xml:space="preserve">
+    <value>Eerste ongecontroleerde</value>
+  </data>
+  <data name="EditorFirstUncheckedTip" xml:space="preserve">
+    <value>Naar de eerste pagina waarvan de panelen nog niet gecontroleerd zijn (U)</value>
+  </data>
+  <data name="EditorAllChecked" xml:space="preserve">
+    <value>Alle pagina's zijn gecontroleerd.</value>
+  </data>
+  <data name="EditorOriginalFile" xml:space="preserve">
+    <value>Oorspronkelijk bestand</value>
+  </data>
+  <data name="EditorShowInFolder" xml:space="preserve">
+    <value>In map tonen</value>
+  </data>
+  <data name="EditorShowSavedInFolder" xml:space="preserve">
+    <value>Opgeslagen bestand tonen</value>
+  </data>
+  <data name="EditorFileMissing" xml:space="preserve">
+    <value>Het bestand {0} bestaat niet meer.</value>
+  </data>
+  <data name="EditorShowInFolderFailed" xml:space="preserve">
+    <value>De bestandsbeheerder kon niet worden geopend.</value>
+  </data>
+  <data name="PdfPageQuality" xml:space="preserve">
+    <value>Kwaliteit van PDF-pagina's</value>
+  </data>
+  <data name="PdfPageQualityOriginal" xml:space="preserve">
+    <value>Kwaliteit van de PDF behouden</value>
+  </data>
+  <data name="PdfPageQualityHigh" xml:space="preserve">
+    <value>Hoog (300 DPI)</value>
+  </data>
+  <data name="PdfPageQualityStandard" xml:space="preserve">
+    <value>Standaard (150 DPI, kleiner)</value>
+  </data>
+  <data name="PdfPageQualityDescription" xml:space="preserve">
+    <value>Hoe PDF-pagina's afbeeldingen worden bij lezen en importeren. "Kwaliteit behouden" gebruikt de pagina-afbeeldingen uit de PDF ongewijzigd (op desktops), andere pagina's worden op de resolutie van hun afbeeldingen weergegeven. De stripeditor behoudt altijd de kwaliteit.</value>
+  </data>
+  <data name="EditorSaveToLibrary" xml:space="preserve">
+    <value>Opslaan in bibliotheek</value>
+  </data>
+  <data name="EditorSaveToLibraryTip" xml:space="preserve">
+    <value>Slaat een nieuwe CBZ op in de bibliotheekmap en voegt hem toe aan de bibliotheek</value>
+  </data>
 </root>

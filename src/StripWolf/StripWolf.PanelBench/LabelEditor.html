@@ -60,6 +60,7 @@
     <label><input type="checkbox" id="reviewed"> Reviewed</label>
     <label><input type="checkbox" id="showDet" checked> Show detection</label>
     <button id="save" class="primary">Save labels</button>
+    <button id="saveAcbf" title="ACBF document with the reviewed pages as frames, put it into a CBZ of the comic (the bench's --export-acbf does that for all labelled comics)">Save ACBF</button>
     <span id="status"></span>
   </div>
   <div id="stage"><div id="wrap"><img id="img" alt=""><svg id="svg" viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div></div>
@@ -265,6 +266,65 @@ async function save() {
   }
 }
 
+// ACBF (Advanced Comic Book Format): the first page is the cover, then every reviewed page with its panels as
+// rectangular frames in pixels. Unreviewed pages are left out, so StripWolf detects their panels.
+function buildAcbf() {
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const page = (i, indent) => {
+    const { width, height } = BENCH.pages[i];
+    const frames = labels[i].reviewed ? labels[i].panels.map(b => {
+      const l = Math.round(b.x * width), t = Math.round(b.y * height);
+      const r = Math.round((b.x + b.w) * width), btm = Math.round((b.y + b.h) * height);
+      return `${indent}<frame points="${l},${t} ${r},${t} ${r},${btm} ${l},${btm}"/>`;
+    }) : [];
+    return [`${indent}<image href="${esc(labels[i].name)}"/>`, ...frames].join('\n');
+  };
+  const body = labels.map((l, i) => i > 0 && l.reviewed ? `    <page>\n${page(i, '      ')}\n    </page>` : null).filter(p => p);
+  const title = BENCH.comic.replace(/\.[^.]+$/, '');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<ACBF xmlns="http://www.acbf.info/xml/acbf/1.1">
+  <meta-data>
+    <book-info>
+      <author><nickname>Unknown</nickname></author>
+      <book-title>${esc(title)}</book-title>
+      <genre>other</genre>
+      <coverpage>
+${page(0, '        ')}
+      </coverpage>
+    </book-info>
+    <document-info>
+      <author><nickname>StripWolf</nickname></author>
+    </document-info>
+  </meta-data>
+  <body>
+${body.join('\n')}
+  </body>
+</ACBF>
+`;
+}
+
+async function saveAcbf() {
+  const name = BENCH.comic.replace(/\.[^.]+$/, '') + '.acbf';
+  const data = buildAcbf();
+  try {
+    if (window.showSaveFilePicker) {
+      const handle = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'ACBF document', accept: { 'application/xml': ['.acbf'] } }] });
+      const writable = await handle.createWritable();
+      await writable.write(data);
+      await writable.close();
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([data], { type: 'application/xml' }));
+      a.download = name;
+      a.click();
+    }
+    $('status').textContent = 'ACBF saved, add ' + name + ' to a CBZ of the comic';
+  } catch (e) {
+    if (e.name !== 'AbortError') $('status').textContent = 'saving ACBF failed: ' + e.message;
+  }
+}
+
+$('saveAcbf').onclick = saveAcbf;
 $('img').onload = render;
 $('prev').onclick = () => go(current - 1);
 $('next').onclick = () => go(current + 1);

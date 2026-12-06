@@ -1,0 +1,11 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:StripWolf.Core.ViewModels"
+        xmlns:views="using:StripWolf.Core.Views"
+        x:Class="StripWolf.Core.Views.EditorWindow"
+        x:DataType="vm:EditorViewModel"
+        Title="{Binding Title}"
+        Width="1400" Height="900" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterOwner">
+  <views:EditorView/>
+</Window>

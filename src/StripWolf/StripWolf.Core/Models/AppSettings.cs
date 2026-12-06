@@ -126,6 +126,12 @@ public class AppSettings
     public bool DimOutsidePanel { get; set; } = true;
 
     /// <summary>
+    /// Whether page turning skips the pages that ComicInfo.xml marks as advertisement or preview (pages marked as
+    /// deleted are always skipped)
+    /// </summary>
+    public bool SkipAdvertisementPages { get; set; } = true;
+
+    /// <summary>
     /// Theme to use for the application UI.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter<AppThemePreference>))]
@@ -142,6 +148,12 @@ public class AppSettings
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter<EpubOutputResolution>))]
     public EpubOutputResolution EpubOutputResolution { get; set; } = EpubOutputResolution.Low;
+
+    /// <summary>
+    /// How PDF pages become images when reading and importing; the default keeps the quality of the PDF
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<PdfPageQuality>))]
+    public PdfPageQuality PdfPageQuality { get; set; } = PdfPageQuality.Original;
 
     /// <summary>
     /// How the reader decodes pages, High keeps the quality of the original on screen.
@@ -261,8 +273,10 @@ public class AppSettings
             DefaultZoomRegionSize = DefaultZoomRegionSize,
             UseFullScreenWhenReading = UseFullScreenWhenReading,
             DimOutsidePanel = DimOutsidePanel,
+            SkipAdvertisementPages = SkipAdvertisementPages,
             EpubConversionTheme = EpubConversionTheme,
             EpubOutputResolution = EpubOutputResolution,
+            PdfPageQuality = PdfPageQuality,
             ReaderImageQuality = ReaderImageQuality,
             UnsupportedFormatHandlingMode = UnsupportedFormatHandlingMode,
             SkipExternalDeleteConfirmation = SkipExternalDeleteConfirmation,

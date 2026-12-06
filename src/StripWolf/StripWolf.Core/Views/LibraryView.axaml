@@ -259,7 +259,7 @@
   <Grid RowDefinitions="Auto,*">
     <!-- Header -->
     <Border Grid.Row="0" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" Padding="16">
-      <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
         <TextBlock Text="{Binding Library, Source={x:Static res:Loc.Instance}}" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
         <Button Grid.Column="1" Command="{Binding OpenComicsDirectoryCommand}" 
                 Padding="16,8" Margin="0,0,8,0" IsVisible="{Binding IsDesktop}">
@@ -270,6 +270,12 @@
         </Button>
         <Button Grid.Column="2" Content="{Binding ImportFolder, Source={x:Static res:Loc.Instance}}" Click="OnImportFolderClicked" Padding="16,8" Margin="0,0,8,0"/>
         <Button Grid.Column="3" Content="{Binding ImportComic, Source={x:Static res:Loc.Instance}}" Click="OnImportClicked" Padding="16,8"/>
+        <Button Grid.Column="4" Click="OnEditComicFileClicked" Padding="16,8" Margin="8,0,0,0" ToolTip.Tip="{Binding EditorEditComicTip, Source={x:Static res:Loc.Instance}}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Image Source="{StaticResource Icon.Edit}" Width="18" Height="18" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding EditorEditComicButton, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
       </Grid>
     </Border>
     
@@ -642,6 +648,13 @@
                     </StackPanel>
                   </Button>
                   <TextBlock Text="{Binding Converting, Source={x:Static res:Loc.Instance}}" Foreground="Gray" HorizontalAlignment="Center" IsVisible="{Binding IsConverting, FallbackValue=False}"/>
+                  <Button Click="OnEditComicClicked" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center"
+                          IsEnabled="{Binding CanOpen, FallbackValue=False}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Image Source="{StaticResource Icon.Edit}" Width="18" Height="18" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding EditorEditComic, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
                   <Grid ColumnDefinitions="*,*">
                     <Button Grid.Column="0" Margin="0,0,4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding ToggleFavoriteCommand, ElementName=Root}" CommandParameter="{Binding}">
                        <StackPanel Orientation="Horizontal" Spacing="8">

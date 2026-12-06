@@ -165,6 +165,10 @@ public class MainContentHost : Panel
                 // The reader shows big page bitmaps, don't keep that visual tree around after leaving the reader (mobile memory)
                 keepAlive = false;
                 return new ReaderView();
+            case EditorViewModel:
+                // One editor per comic, it holds page bitmaps
+                keepAlive = false;
+                return new EditorView();
             default:
                 keepAlive = false;
                 var name = content.GetType().FullName?.Replace("ViewModel", "View", StringComparison.Ordinal) ?? "Unknown";

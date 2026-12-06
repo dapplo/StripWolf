@@ -299,6 +299,11 @@ public partial class App : Application
             var settingsService = Services!.GetRequiredService<SettingsService>();
             ApplyTheme(settingsService.LoadSettings().AppTheme);
             settingsService.SettingsChanged += (_, settings) => ApplyTheme(settings.AppTheme);
+
+            // PDF page quality for the reader and the import
+            var pdfRenderer = Services!.GetRequiredService<IPdfRenderer>();
+            PdfQuality.Apply(pdfRenderer, settingsService.LoadSettings().PdfPageQuality);
+            settingsService.SettingsChanged += (_, settings) => PdfQuality.Apply(pdfRenderer, settings.PdfPageQuality);
         }
         catch
         {
@@ -387,6 +392,7 @@ public partial class App : Application
         services.AddSingleton<PdfToCbzConverterService>();
         services.AddSingleton<EpubToCbzConverterService>();
         services.AddSingleton<EpubShadowConversionService>();
+        services.AddSingleton<StripWolf.Core.Editing.ComicEditorService>();
         services.AddSingleton<LibraryService>();
         services.AddSingleton<ImportQueueService>();
         services.AddSingleton<KomgaSyncService>();

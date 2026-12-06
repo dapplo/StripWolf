@@ -59,6 +59,11 @@ public class PdfToCbzConverterService
     }
 
     /// <summary>
+    /// A render session for the pages of a PDF, e.g. for the comic editor (which wants the best quality per page)
+    /// </summary>
+    public Task<IPdfRenderSession> CreateRenderSessionAsync(string pdfFilePath) => _pdfRenderer.CreateRenderSessionAsync(pdfFilePath);
+
+    /// <summary>
     /// Converts a PDF file to CBZ format
     /// </summary>
     /// <param name="pdfFilePath">Path to the PDF file</param>
