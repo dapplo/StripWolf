@@ -77,6 +77,60 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
     public ICommand? CloseComicInfoCommand => (DataContext as LibraryViewModel)?.CloseComicInfoCommand;
 
     /// <summary>
+    /// "Edit comic" in the header: any comic file (e.g. a PDF bought somewhere) is opened in the editor without
+    /// importing it first
+    /// </summary>
+    private async void OnEditComicFileClicked(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel is null)
+            {
+                return;
+            }
+
+            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = Loc.Instance.EditorChooseComic,
+                AllowMultiple = false,
+                FileTypeFilter =
+                [
+                    new FilePickerFileType(Loc.Instance.ComicFilesFilter) { Patterns = ComicConstants.ComicFilePickerPatterns },
+                    new FilePickerFileType(Loc.Instance.PdfFilesFilter) { Patterns = ["*.pdf"] },
+                    new FilePickerFileType(Loc.Instance.AllFilesFilter) { Patterns = ["*.*"] }
+                ]
+            });
+            if (files.Count == 0)
+            {
+                return;
+            }
+
+            // Android/iOS give no file path: the file is copied into the app first, it is removed with the editor session
+            var path = files[0].TryGetLocalPath();
+            if (path is null && App.Services?.GetService<StripWolf.Core.Editing.ComicEditorService>() is { } editorService)
+            {
+                path = Path.Combine(editorService.DownloadsDirectory, Guid.NewGuid().ToString("N"), LibraryService.SanitizeFileName(files[0].Name));
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                await using (var source = await files[0].OpenReadAsync())
+                await using (var target = File.Create(path))
+                {
+                    await source.CopyToAsync(target);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(path))
+            {
+                await EditorWindow.OpenFromAsync(this, path);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("LibraryView: could not open a comic in the editor", ex);
+        }
+    }
+
+    /// <summary>
     /// The comic editor (edit as CBZ): in its own window on desktops, in the main view on tablets
     /// </summary>
     private async void OnEditComicClicked(object? sender, RoutedEventArgs e)
@@ -88,19 +142,7 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
         try
         {
-            if (TopLevel.GetTopLevel(this) is Window window)
-            {
-                await EditorWindow.OpenAsync(comic.FilePath, window);
-                return;
-            }
-
-            // Android, iOS: the editor replaces the tabs in the main view
-            if (App.Services?.GetService<MainViewModel>() is { } main)
-            {
-                var editor = EditorWindow.CreateViewModel(App.Services);
-                main.OpenEditor(editor);
-                await editor.OpenAsync(comic.FilePath);
-            }
+            await EditorWindow.OpenFromAsync(this, comic.FilePath);
         }
         catch (Exception ex)
         {

@@ -1813,4 +1813,46 @@
   <data name="Meta_ScanInformation" xml:space="preserve">
     <value>Scan information</value>
   </data>
+  <data name="EditorEditComicButton" xml:space="preserve">
+    <value>Edit comic</value>
+  </data>
+  <data name="EditorEditComicTip" xml:space="preserve">
+    <value>Open any comic file (also a PDF) in the editor and save it as CBZ, without importing it first</value>
+  </data>
+  <data name="EditorChooseComic" xml:space="preserve">
+    <value>Choose a comic to edit</value>
+  </data>
+  <data name="EditorKomgaSection" xml:space="preserve">
+    <value>Save to Komga</value>
+  </data>
+  <data name="EditorKomgaHint" xml:space="preserve">
+    <value>Komga has no upload: the comic is saved as a new file in the library's folder (e.g. a network share) and Komga is asked to scan the library.</value>
+  </data>
+  <data name="EditorKomgaFolder" xml:space="preserve">
+    <value>Library folder on this device</value>
+  </data>
+  <data name="EditorKomgaChooseFolderButton" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="EditorKomgaSubfolder" xml:space="preserve">
+    <value>Folder in the library (series)</value>
+  </data>
+  <data name="EditorKomgaSave" xml:space="preserve">
+    <value>Save to Komga</value>
+  </data>
+  <data name="EditorKomgaChooseFolder" xml:space="preserve">
+    <value>Choose the folder of the Komga library first.</value>
+  </data>
+  <data name="EditorKomgaFolderMissing" xml:space="preserve">
+    <value>The folder {0} can't be reached.</value>
+  </data>
+  <data name="EditorKomgaFolderNoPath" xml:space="preserve">
+    <value>This folder can't be used on this device, choose a folder with a file system path.</value>
+  </data>
+  <data name="EditorKomgaSavedScanning" xml:space="preserve">
+    <value>Saved {0} in {1}, Komga is scanning the library.</value>
+  </data>
+  <data name="EditorKomgaSavedNoScan" xml:space="preserve">
+    <value>Saved {0} in {1}. Komga didn't start a scan (that needs an admin account); it finds the comic at its next scan.</value>
+  </data>
 </root>

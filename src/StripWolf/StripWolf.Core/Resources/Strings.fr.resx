@@ -1803,4 +1803,46 @@
   <data name="Meta_ScanInformation" xml:space="preserve">
     <value>Informations de numérisation</value>
   </data>
+  <data name="EditorEditComicButton" xml:space="preserve">
+    <value>Modifier une BD</value>
+  </data>
+  <data name="EditorEditComicTip" xml:space="preserve">
+    <value>Ouvrir n'importe quel fichier de BD (aussi un PDF) dans l'éditeur et l'enregistrer en CBZ, sans l'importer d'abord</value>
+  </data>
+  <data name="EditorChooseComic" xml:space="preserve">
+    <value>Choisir une BD à modifier</value>
+  </data>
+  <data name="EditorKomgaSection" xml:space="preserve">
+    <value>Enregistrer dans Komga</value>
+  </data>
+  <data name="EditorKomgaHint" xml:space="preserve">
+    <value>Komga n'a pas d'envoi de fichiers : la BD est enregistrée dans un nouveau fichier dans le dossier de la bibliothèque (p. ex. un partage réseau) et Komga est invité à analyser la bibliothèque.</value>
+  </data>
+  <data name="EditorKomgaFolder" xml:space="preserve">
+    <value>Dossier de la bibliothèque sur cet appareil</value>
+  </data>
+  <data name="EditorKomgaChooseFolderButton" xml:space="preserve">
+    <value>Choisir…</value>
+  </data>
+  <data name="EditorKomgaSubfolder" xml:space="preserve">
+    <value>Dossier dans la bibliothèque (série)</value>
+  </data>
+  <data name="EditorKomgaSave" xml:space="preserve">
+    <value>Enregistrer dans Komga</value>
+  </data>
+  <data name="EditorKomgaChooseFolder" xml:space="preserve">
+    <value>Choisissez d'abord le dossier de la bibliothèque Komga.</value>
+  </data>
+  <data name="EditorKomgaFolderMissing" xml:space="preserve">
+    <value>Le dossier {0} est inaccessible.</value>
+  </data>
+  <data name="EditorKomgaFolderNoPath" xml:space="preserve">
+    <value>Ce dossier ne peut pas être utilisé sur cet appareil, choisissez un dossier avec un chemin de fichiers.</value>
+  </data>
+  <data name="EditorKomgaSavedScanning" xml:space="preserve">
+    <value>{0} enregistré dans {1}, Komga analyse la bibliothèque.</value>
+  </data>
+  <data name="EditorKomgaSavedNoScan" xml:space="preserve">
+    <value>{0} enregistré dans {1}. Komga n'a pas lancé d'analyse (il faut un compte administrateur) ; la BD sera trouvée à la prochaine analyse.</value>
+  </data>
 </root>

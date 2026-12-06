@@ -124,7 +124,19 @@ public sealed class ComicEditorService
         _epubConverterService = epubConverterService;
         WorkspacesDirectory = Path.Combine(appDataDirectory, "editor");
         OutputDirectory = Path.Combine(appDataDirectory, "editor-output");
+        DownloadsDirectory = Path.Combine(appDataDirectory, "editor-downloads");
     }
+
+    /// <summary>
+    /// Where comics from Komga are downloaded to be edited, they are removed with their editor session
+    /// </summary>
+    public string DownloadsDirectory { get; }
+
+    /// <summary>
+    /// True for a comic which was downloaded only to be edited
+    /// </summary>
+    public bool IsEditorDownload(string path) =>
+        Path.GetFullPath(path).StartsWith(Path.GetFullPath(DownloadsDirectory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Where comics are saved first when the chosen file has no file system path (Android, iPad)
@@ -243,7 +255,17 @@ public sealed class ComicEditorService
         }
     }
 
-    public void Discard(EditorWorkspace workspace) => TryDeleteDirectory(workspace.DirectoryPath);
+    /// <summary>
+    /// Removes an editor session, and the comic when it was downloaded only to be edited (from Komga)
+    /// </summary>
+    public void Discard(EditorWorkspace workspace, bool keepSource = false)
+    {
+        TryDeleteDirectory(workspace.DirectoryPath);
+        if (!keepSource && IsEditorDownload(workspace.Project.SourcePath))
+        {
+            TryDeleteDirectory(Path.GetDirectoryName(workspace.Project.SourcePath)!);
+        }
+    }
 
     #endregion
 

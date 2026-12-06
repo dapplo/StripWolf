@@ -225,6 +225,17 @@ public class KomgaApiService : IDisposable
         return await JsonSerializer.DeserializeAsync(stream, StripWolfJsonContext.Default.ListKomgaLibrary) ?? [];
     }
 
+    /// <summary>
+    /// Starts a scan of a library, so Komga finds new files (needs the ADMIN role)
+    /// </summary>
+    /// <returns>True when Komga accepted the request</returns>
+    public async Task<bool> ScanLibraryAsync(string libraryId)
+    {
+        EnsureConfigured();
+        using var response = await _httpClient!.PostAsync($"api/v1/libraries/{Uri.EscapeDataString(libraryId)}/scan", null);
+        return response.IsSuccessStatusCode;
+    }
+
     #endregion
 
     #region Series

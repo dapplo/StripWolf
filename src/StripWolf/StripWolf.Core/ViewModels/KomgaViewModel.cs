@@ -26,6 +26,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StripWolf.Core.Controls;
 using StripWolf.Core.Data;
+using StripWolf.Core.Editing;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
 using StripWolf.Core.Services;
@@ -2221,6 +2222,68 @@ public partial class KomgaViewModel : ViewModelBase
 
         QueueBookDownload(bookDisplay);
         await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The book that is being downloaded to be edited, null when none
+    /// </summary>
+    [ObservableProperty]
+    private string? _bookPreparedForEditingId;
+
+    /// <summary>
+    /// Downloads a book to be edited in the comic editor, with the library and folder it is in on the server, so the
+    /// edited comic can be saved next to it. The download is removed with the editor session.
+    /// </summary>
+    /// <param name="bookDisplay">The book</param>
+    /// <param name="downloadDirectory">Where editor downloads go (a sub folder per book)</param>
+    /// <returns>The downloaded file and where it came from, null when it failed</returns>
+    public async Task<(string Path, EditorKomgaContext Komga)?> PrepareBookForEditingAsync(KomgaBookDisplay bookDisplay, string downloadDirectory)
+    {
+        var book = bookDisplay.Book;
+        var server = _activeServer;
+        if (server is null || BookPreparedForEditingId is not null)
+        {
+            return null;
+        }
+
+        BookPreparedForEditingId = book.Id;
+        try
+        {
+            var libraries = Libraries.Count > 0 ? Libraries.ToList() : await _komgaApiService.GetLibrariesAsync();
+            var root = libraries.FirstOrDefault(library => library.Id == book.LibraryId)?.Root ?? string.Empty;
+            var fileName = LibraryService.SanitizeFileName(System.IO.Path.GetFileName(book.Url.Replace('\\', '/')));
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                fileName = LibraryService.SanitizeFileName(book.Name) + ".cbz";
+            }
+
+            var path = System.IO.Path.Combine(downloadDirectory, book.Id, fileName);
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+            if (!File.Exists(path))
+            {
+                var temporaryPath = path + ".download";
+                var result = await _komgaApiService.DownloadBookToFileAsync(book.Id, temporaryPath);
+                if (!result.Success)
+                {
+                    ErrorMessage = result.ErrorMessage;
+                    return null;
+                }
+
+                File.Move(temporaryPath, path, overwrite: true);
+            }
+
+            return (path, new EditorKomgaContext(server.Id, book.LibraryId, EditorKomgaContext.RelativeFolderOf(book.Url, root)));
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"KomgaViewModel: could not download {book.Name} for editing", ex);
+            ErrorMessage = ex.Message;
+            return null;
+        }
+        finally
+        {
+            BookPreparedForEditingId = null;
+        }
     }
 
     [RelayCommand]

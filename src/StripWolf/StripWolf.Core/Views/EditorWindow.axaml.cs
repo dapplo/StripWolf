@@ -17,6 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using Avalonia;
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using StripWolf.Core.Editing;
@@ -42,7 +43,7 @@ public partial class EditorWindow : Window
     /// <summary>
     /// Opens the editor for a comic, resuming an unsaved editor session of it
     /// </summary>
-    public static async Task OpenAsync(string comicPath, Window? owner)
+    public static async Task OpenAsync(string comicPath, Window? owner, EditorKomgaContext? komga = null)
     {
         var key = Path.GetFullPath(comicPath);
         if (OpenWindows.TryGetValue(key, out var existing))
@@ -70,13 +71,34 @@ public partial class EditorWindow : Window
             window.Show();
         }
 
-        await viewModel.OpenAsync(comicPath);
+        await viewModel.OpenAsync(comicPath, komga: komga);
     }
 
     internal static EditorViewModel CreateViewModel(IServiceProvider services) =>
         new(services.GetRequiredService<ComicEditorService>(),
             services.GetService<PanelDetectionService>(),
-            services.GetService<LibraryService>());
+            services.GetService<LibraryService>(),
+            services.GetService<SettingsService>(),
+            services.GetService<KomgaApiServiceFactory>());
+
+    /// <summary>
+    /// Opens the editor for a comic: in its own window on desktops, in the main view on tablets and phones
+    /// </summary>
+    public static async Task OpenFromAsync(Visual from, string comicPath, EditorKomgaContext? komga = null)
+    {
+        if (TopLevel.GetTopLevel(from) is Window window)
+        {
+            await OpenAsync(comicPath, window, komga);
+            return;
+        }
+
+        if (App.Services is { } services && services.GetService<MainViewModel>() is { } main)
+        {
+            var editor = CreateViewModel(services);
+            main.OpenEditor(editor);
+            await editor.OpenAsync(comicPath, komga: komga);
+        }
+    }
 
     protected override void OnClosed(EventArgs e)
     {

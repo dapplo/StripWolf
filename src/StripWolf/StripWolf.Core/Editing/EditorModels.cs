@@ -259,6 +259,11 @@ public sealed class ComicEditProject
     public ComicInfo ComicInfo { get; set; } = new();
 
     /// <summary>
+    /// The Komga library and folder the comic came from (null for a local comic)
+    /// </summary>
+    public EditorKomgaContext? Komga { get; set; }
+
+    /// <summary>
     /// Pages are combined right to left (manga)
     /// </summary>
     public bool RightToLeft { get; set; }

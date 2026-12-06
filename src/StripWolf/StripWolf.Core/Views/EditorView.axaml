@@ -223,6 +223,21 @@
                       HorizontalContentAlignment="Center" Padding="16,10" Classes="accent" IsEnabled="{Binding IsNotBusy}"/>
               <TextBlock Classes="hint" Text="{Binding EditorSaveAsHint, Source={x:Static res:Loc.Instance}}"/>
 
+              <StackPanel Spacing="6" IsVisible="{Binding HasKomga}">
+                <TextBlock Classes="section" Text="{Binding EditorKomgaSection, Source={x:Static res:Loc.Instance}}"/>
+                <TextBlock Classes="hint" Text="{Binding EditorKomgaHint, Source={x:Static res:Loc.Instance}}"/>
+                <ComboBox ItemsSource="{Binding KomgaLibraries}" SelectedItem="{Binding SelectedKomgaLibrary}" HorizontalAlignment="Stretch"/>
+                <TextBlock Classes="label" Text="{Binding EditorKomgaFolder, Source={x:Static res:Loc.Instance}}"/>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                  <TextBox Grid.Column="0" Text="{Binding KomgaFolder}" IsReadOnly="True"/>
+                  <Button Grid.Column="1" Content="{Binding EditorKomgaChooseFolderButton, Source={x:Static res:Loc.Instance}}" Click="OnChooseKomgaFolderClicked"/>
+                </Grid>
+                <TextBlock Classes="label" Text="{Binding EditorKomgaSubfolder, Source={x:Static res:Loc.Instance}}"/>
+                <TextBox Text="{Binding KomgaSubfolder}"/>
+                <Button Content="{Binding EditorKomgaSave, Source={x:Static res:Loc.Instance}}" Command="{Binding SaveToKomgaCommand}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="16,10" IsEnabled="{Binding IsNotBusy}"/>
+              </StackPanel>
+
               <TextBlock Classes="section" Text="{Binding EditorSession, Source={x:Static res:Loc.Instance}}"/>
               <TextBlock Classes="hint" Text="{Binding EditorSessionHint, Source={x:Static res:Loc.Instance}}"/>
               <WrapPanel ItemSpacing="4" LineSpacing="4">

@@ -77,6 +77,44 @@ public partial class KomgaView : UserControl, INotifyPropertyChanged
 
     public KomgaBookDisplay? BookPendingReadListSelection => (DataContext as KomgaViewModel)?.BookPendingReadListSelection;
 
+    /// <summary>
+    /// "Edit as CBZ…" on a Komga book: downloads a copy and opens it in the editor, which can save the result back
+    /// into the same library folder
+    /// </summary>
+    private async void OnEditKomgaBookClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if ((sender as Button)?.CommandParameter is not KomgaBookDisplay book || DataContext is not KomgaViewModel viewModel ||
+            App.Services?.GetService(typeof(StripWolf.Core.Editing.ComicEditorService)) is not StripWolf.Core.Editing.ComicEditorService editorService)
+        {
+            return;
+        }
+
+        try
+        {
+            if (sender is Button button)
+            {
+                button.IsEnabled = false;
+            }
+
+            var prepared = await viewModel.PrepareBookForEditingAsync(book, editorService.DownloadsDirectory);
+            if (prepared is { } download)
+            {
+                await EditorWindow.OpenFromAsync(this, download.Path, download.Komga);
+            }
+        }
+        catch (Exception ex)
+        {
+            StripWolf.Core.Services.Logger.Error("KomgaView: could not open the book in the editor", ex);
+        }
+        finally
+        {
+            if (sender is Button button)
+            {
+                button.IsEnabled = true;
+            }
+        }
+    }
+
     protected override async void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
