@@ -33,6 +33,7 @@ public class DatabaseService : IAsyncDisposable
     private readonly string _databasePath;
     private readonly SemaphoreSlim _initializationSemaphore = new(1, 1);
     private bool _isInitialized;
+    private bool _isDisposed;
 
     public DatabaseService() : this(Path.Combine(AppPaths.DefaultAppDataDirectory, "StripWolf.db"))
     {
@@ -71,6 +72,7 @@ public class DatabaseService : IAsyncDisposable
         typeof(BookmarkedFileImport))]
     private async Task<SQLiteAsyncConnection> GetDatabaseAsync()
     {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
         if (_isInitialized && _database is not null)
         {
             return _database;
@@ -79,12 +81,18 @@ public class DatabaseService : IAsyncDisposable
         await _initializationSemaphore.WaitAsync();
         try
         {
+            // Not reopened after DisposeAsync: a late write (e.g. a usage counter) would open the file again
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
             if (_isInitialized && _database is not null)
             {
                 return _database;
             }
 
-            _database = new SQLiteAsyncConnection(_databasePath);
+            // Without FullMutex (the default of sqlite-net): sqlite-net then serializes every operation on the
+            // connection with its own lock, which DisposeAsync takes to close the connection. With FullMutex that
+            // lock is skipped and the close could free the native connection while another thread was still using
+            // it, which crashed the process (SIGSEGV in sqlite3_prepare_v2, seen in the CI test runs).
+            _database = new SQLiteAsyncConnection(_databasePath, SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create);
 
             // Enable WAL mode for better concurrency and faster writes
             // Also helps with "database is locked" and recovery after kills
@@ -608,10 +616,36 @@ public class DatabaseService : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_database is not null)
+        // Waits for a running initialization, so a connection which is being opened is closed too
+        await _initializationSemaphore.WaitAsync();
+        try
         {
-            await _database.CloseAsync();
+            _isDisposed = true;
+            var database = _database;
             _database = null;
+            _isInitialized = false;
+            if (database is null)
+            {
+                return;
+            }
+
+            // Work which is not awaited (the usage counters of the event handlers) can still be running: close the
+            // connection under its lock, so it waits for that operation instead of freeing the native connection
+            // under it. An operation after this fails with an exception instead of crashing.
+            await Task.Run(() =>
+            {
+                var connection = database.GetConnection();
+                using (connection.Lock())
+                {
+                    connection.Close();
+                }
+            });
+            // Removes the (now closed) connection from the pool of sqlite-net
+            await database.CloseAsync();
+        }
+        finally
+        {
+            _initializationSemaphore.Release();
         }
     }
 }
