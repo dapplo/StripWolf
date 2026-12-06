@@ -204,6 +204,12 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private bool _isCanvasDetached;
 
+    /// <summary>
+    /// Shown in the main view (tablets) instead of its own window: it then has a close button
+    /// </summary>
+    [ObservableProperty]
+    private bool _isEmbedded;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustomSize))]
     private ScreenPreset _selectedScreenPreset;
@@ -451,6 +457,12 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
 
         CloseRequested?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>
+    /// Leaves the editor (the close button when it is shown in the main view), the session is kept
+    /// </summary>
+    [RelayCommand]
+    private void CloseEditor() => CloseRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
     /// Called when the editor window closes: a saved session is removed, an unsaved one is kept to be resumed
@@ -1307,6 +1319,15 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
     public Task<bool> SaveAsCopyAsync(Func<string, Task> copyTo, string fileName) =>
         SaveCoreAsync(Path.Combine(_editorService.OutputDirectory, Path.GetFileName(fileName)), copyTo);
 
+    /// <summary>
+    /// Saves the comic in the app and adds it to the library, for platforms without a save dialog
+    /// </summary>
+    public Task<bool> SaveInAppAsync()
+    {
+        AddToLibrary = true;
+        return SaveCoreAsync(Path.Combine(_editorService.OutputDirectory, SuggestedFileName), null);
+    }
+
     private async Task<bool> SaveCoreAsync(string outputPath, Func<string, Task>? copyTo)
     {
         if (Workspace is not { } workspace)
@@ -1320,6 +1341,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         try
         {
             SaveWorkspace();
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath))!);
             await _editorService.SaveAsync(workspace, outputPath, CreateSaveOptions(), new Progress<double>(value => Progress = value));
             if (copyTo is not null)
             {
@@ -1372,13 +1394,25 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
             workspace.Editor.Changed -= OnEditorChanged;
         }
 
-        PageImage = null;
-        foreach (var bitmap in _thumbnailCache.Values)
+        // The views may still render once (e.g. while the main view switches back to the library): the bitmaps are
+        // taken out of the bindings first and disposed afterwards
+        foreach (var item in Pages)
         {
-            bitmap.Dispose();
+            item.Thumbnail = null;
         }
 
+        Pages.Clear();
+        Panels.Clear();
+        PageImage = null;
+        var thumbnails = _thumbnailCache.Values.ToList();
         _thumbnailCache.Clear();
+        Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var bitmap in thumbnails)
+            {
+                bitmap.Dispose();
+            }
+        }, DispatcherPriority.Background);
         _thumbnailLock.Dispose();
     }
 }

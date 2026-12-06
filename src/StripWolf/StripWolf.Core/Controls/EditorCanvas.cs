@@ -64,10 +64,18 @@ public sealed class EditorCanvas : Control
     private readonly List<PanelPoint> _polygon = [];
     private Point? _hover;
 
+    private readonly HashSet<IPointer> _touches = [];
+    private double _pinchStartZoom = 1;
+    private bool _isPinching;
+
     public EditorCanvas()
     {
         Focusable = true;
         ClipToBounds = true;
+        // Two fingers zoom (tablets)
+        GestureRecognizers.Add(new PinchGestureRecognizer());
+        AddHandler(PinchEvent, OnPinch);
+        AddHandler(PinchEndedEvent, OnPinchEnded);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -395,7 +403,26 @@ public sealed class EditorCanvas : Control
 
         var properties = e.GetCurrentPoint(this).Properties;
         var position = e.GetPosition(this);
-        if (properties.IsRightButtonPressed || properties.IsMiddleButtonPressed)
+        if (e.Pointer.Type == PointerType.Touch)
+        {
+            _touches.Add(e.Pointer);
+            if (_touches.Count > 1)
+            {
+                // A second finger: a pinch, not a drag
+                CancelDrag();
+                return;
+            }
+        }
+
+        if (properties.IsEraser && viewModel.Tool == EditorTool.Panels)
+        {
+            // The eraser end of a pen removes the panel it touches
+            EraseAt(viewModel, ToNormalized(ImageRect(), position));
+            e.Handled = true;
+            return;
+        }
+
+        if (properties.IsRightButtonPressed || properties.IsMiddleButtonPressed || properties.IsBarrelButtonPressed)
         {
             _drag = DragMode.Pan;
             _dragStart = position;
@@ -554,6 +581,11 @@ public sealed class EditorCanvas : Control
             return;
         }
 
+        if (_isPinching || _touches.Count > 1)
+        {
+            return;
+        }
+
         if (_drag == DragMode.Pan)
         {
             _pan = _panStart + (position - _dragStart);
@@ -625,10 +657,74 @@ public sealed class EditorCanvas : Control
         InvalidateVisual();
     }
 
+    private void CancelDrag()
+    {
+        _drag = DragMode.None;
+        _dragPanel = null;
+        _dragOriginal = null;
+        _dragPanelIndex = -1;
+        _dragCropOriginal = null;
+        InvalidateVisual();
+    }
+
+    private static void EraseAt(EditorViewModel viewModel, PanelPoint point)
+    {
+        var page = viewModel.CurrentPage;
+        if (page is null)
+        {
+            return;
+        }
+
+        for (int i = page.Panels.Count - 1; i >= 0; i--)
+        {
+            if (Contains(page.Panels[i], point))
+            {
+                viewModel.SelectedPanelIndex = i;
+                viewModel.DeletePanelCommand.Execute(null);
+                return;
+            }
+        }
+    }
+
+    private void OnPinch(object? sender, PinchEventArgs e)
+    {
+        if (!_isPinching)
+        {
+            _isPinching = true;
+            _pinchStartZoom = _zoom;
+            CancelDrag();
+        }
+
+        _zoom = Math.Clamp(_pinchStartZoom * e.Scale, 1, 12);
+        if (_zoom <= 1.0001)
+        {
+            _pan = default;
+        }
+
+        InvalidateVisual();
+        e.Handled = true;
+    }
+
+    private void OnPinchEnded(object? sender, PinchEndedEventArgs e) => _isPinching = false;
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _touches.Remove(e.Pointer);
+    }
+
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        bool wasMultiTouch = _touches.Count > 1 || _isPinching;
+        _touches.Remove(e.Pointer);
         e.Pointer.Capture(null);
+        if (wasMultiTouch)
+        {
+            CancelDrag();
+            return;
+        }
+
         var viewModel = _viewModel;
         var mode = _drag;
         var panel = _dragPanel;

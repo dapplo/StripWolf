@@ -20,7 +20,10 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using StripWolf.Core.Controls;
 using StripWolf.Core.Resources;
@@ -54,9 +57,16 @@ public partial class EditorView : UserControl
     {
         base.OnAttachedToVisualTree(e);
         // "This device" preset: the screen the editor is shown on, in physical pixels
-        if (TopLevel.GetTopLevel(this) is Window window && window.Screens.ScreenFromWindow(window) is { } screen)
+        if (TopLevel.GetTopLevel(this) is { } topLevel)
         {
-            ViewModel?.SetThisDeviceSize(screen.Bounds.Width, screen.Bounds.Height);
+            if (topLevel.Screens?.ScreenFromVisual(this) is { } screen)
+            {
+                ViewModel?.SetThisDeviceSize(screen.Bounds.Width, screen.Bounds.Height);
+            }
+            else
+            {
+                ViewModel?.SetThisDeviceSize((int)(topLevel.ClientSize.Width * topLevel.RenderScaling), (int)(topLevel.ClientSize.Height * topLevel.RenderScaling));
+            }
         }
     }
 
@@ -66,6 +76,65 @@ public partial class EditorView : UserControl
         _canvasWindow?.Close();
         _canvasWindow = null;
     }
+
+    #region Layout
+
+    private bool? _isNarrow;
+
+    /// <summary>
+    /// Narrow screens (tablets upright, phones): the pages are a strip on top, the page in the middle, the side panel
+    /// below it. Wide screens: pages left, page in the middle, side panel right.
+    /// </summary>
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        bool narrow = e.NewSize.Width < 1000;
+        var sidePanelHeight = new GridLength(Math.Max(220, Math.Round(e.NewSize.Height * 0.36)));
+        if (narrow == _isNarrow)
+        {
+            if (narrow)
+            {
+                MainGrid.RowDefinitions[2].Height = sidePanelHeight;
+            }
+
+            return;
+        }
+
+        _isNarrow = narrow;
+        if (narrow)
+        {
+            MainGrid.ColumnDefinitions = new ColumnDefinitions("*");
+            MainGrid.RowDefinitions = new RowDefinitions("130,*,220");
+            MainGrid.RowDefinitions[2].Height = sidePanelHeight;
+            Place(PageList, 0, 0);
+            Place(CanvasHost, 1, 0);
+            Place(SideTabs, 2, 0);
+            PageList.ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal });
+            ScrollViewer.SetHorizontalScrollBarVisibility(PageList, ScrollBarVisibility.Auto);
+            ScrollViewer.SetVerticalScrollBarVisibility(PageList, ScrollBarVisibility.Disabled);
+            PageList.Classes.Set("strip", true);
+        }
+        else
+        {
+            MainGrid.RowDefinitions = new RowDefinitions("*");
+            MainGrid.ColumnDefinitions = new ColumnDefinitions("190,*,360");
+            Place(PageList, 0, 0);
+            Place(CanvasHost, 0, 1);
+            Place(SideTabs, 0, 2);
+            PageList.ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel());
+            ScrollViewer.SetHorizontalScrollBarVisibility(PageList, ScrollBarVisibility.Disabled);
+            ScrollViewer.SetVerticalScrollBarVisibility(PageList, ScrollBarVisibility.Auto);
+            PageList.Classes.Set("strip", false);
+        }
+    }
+
+    private static void Place(Control control, int row, int column)
+    {
+        Grid.SetRow(control, row);
+        Grid.SetColumn(control, column);
+    }
+
+    #endregion
 
     #region Keyboard
 
@@ -220,6 +289,13 @@ public partial class EditorView : UserControl
     {
         if (ViewModel is not { } viewModel || TopLevel.GetTopLevel(this) is not { } topLevel)
         {
+            return;
+        }
+
+        if (!topLevel.StorageProvider.CanSave)
+        {
+            // No save dialog on this platform: saved in the app and added to the library
+            await viewModel.SaveInAppAsync();
             return;
         }
 

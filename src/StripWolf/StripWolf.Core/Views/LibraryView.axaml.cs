@@ -77,10 +77,8 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
     public ICommand? CloseComicInfoCommand => (DataContext as LibraryViewModel)?.CloseComicInfoCommand;
 
     /// <summary>
-    /// The comic editor (edit as CBZ) is available on desktops, in its own window
+    /// The comic editor (edit as CBZ): in its own window on desktops, in the main view on tablets
     /// </summary>
-    public bool IsEditorAvailable => !OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS();
-
     private async void OnEditComicClicked(object? sender, RoutedEventArgs e)
     {
         if ((sender as Button)?.CommandParameter is not Comic comic || string.IsNullOrEmpty(comic.FilePath))
@@ -90,7 +88,19 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
         try
         {
-            await EditorWindow.OpenAsync(comic.FilePath, TopLevel.GetTopLevel(this) as Window);
+            if (TopLevel.GetTopLevel(this) is Window window)
+            {
+                await EditorWindow.OpenAsync(comic.FilePath, window);
+                return;
+            }
+
+            // Android, iOS: the editor replaces the tabs in the main view
+            if (App.Services?.GetService<MainViewModel>() is { } main)
+            {
+                var editor = EditorWindow.CreateViewModel(App.Services);
+                main.OpenEditor(editor);
+                await editor.OpenAsync(comic.FilePath);
+            }
         }
         catch (Exception ex)
         {

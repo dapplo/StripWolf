@@ -17,6 +17,13 @@
       <Setter Property="MinHeight" Value="36"/>
       <Setter Property="Padding" Value="10,4"/>
     </Style>
+    <Style Selector="Border.thumb">
+      <Setter Property="Height" Value="160"/>
+    </Style>
+    <Style Selector="ListBox.strip Border.thumb">
+      <Setter Property="Height" Value="96"/>
+      <Setter Property="Width" Value="72"/>
+    </Style>
     <Style Selector="TextBox.error">
       <Setter Property="BorderBrush" Value="#D32F2F"/>
     </Style>
@@ -40,6 +47,7 @@
     <!-- Toolbar -->
     <Border Grid.Row="0" Padding="8,6" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
       <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
+        <Button Classes="tool" Content="✕" Command="{Binding CloseEditorCommand}" IsVisible="{Binding IsEmbedded}" ToolTip.Tip="{Binding EditorBack, Source={x:Static res:Loc.Instance}}"/>
         <Button Classes="tool" Content="↶" Command="{Binding UndoCommand}" ToolTip.Tip="{Binding Undo, Source={x:Static res:Loc.Instance}}"/>
         <Button Classes="tool" Content="↷" Command="{Binding RedoCommand}" ToolTip.Tip="{Binding EditorRedo, Source={x:Static res:Loc.Instance}}"/>
         <Separator Width="12" Background="Transparent"/>
@@ -57,7 +65,7 @@
         <RadioButton GroupName="EditorTool" Content="{Binding EditorToolPolygon, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding IsPolygonTool}" ToolTip.Tip="{Binding EditorToolPolygonTip, Source={x:Static res:Loc.Instance}}"/>
         <RadioButton GroupName="EditorTool" Content="{Binding EditorToolCrop, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding IsCropTool}" ToolTip.Tip="{Binding EditorToolCropTip, Source={x:Static res:Loc.Instance}}"/>
         <Separator Width="12" Background="Transparent"/>
-        <Button Classes="tool" x:Name="DetachButton" Content="{Binding EditorDetachCanvas, Source={x:Static res:Loc.Instance}}" Click="OnDetachCanvasClicked" ToolTip.Tip="{Binding EditorDetachCanvasTip, Source={x:Static res:Loc.Instance}}"/>
+        <Button Classes="tool" x:Name="DetachButton" IsVisible="{Binding !IsEmbedded}" Content="{Binding EditorDetachCanvas, Source={x:Static res:Loc.Instance}}" Click="OnDetachCanvasClicked" ToolTip.Tip="{Binding EditorDetachCanvasTip, Source={x:Static res:Loc.Instance}}"/>
       </WrapPanel>
     </Border>
 
@@ -68,7 +76,7 @@
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:EditorPageItem">
             <Grid RowDefinitions="Auto,Auto" Margin="2">
-              <Border Grid.Row="0" Height="160" Background="#20808080" CornerRadius="4">
+              <Border Grid.Row="0" Classes="thumb" Background="#20808080" CornerRadius="4">
                 <Image Source="{Binding Thumbnail}" Stretch="Uniform"/>
               </Border>
               <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
