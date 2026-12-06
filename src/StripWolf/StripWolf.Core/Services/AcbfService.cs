@@ -160,6 +160,88 @@ public static class AcbfService
     }
 
     /// <summary>
+    /// The namespace of ACBF 1.1, used when writing
+    /// </summary>
+    public const string Namespace11 = "http://www.acbf.info/xml/acbf/1.1";
+
+    /// <summary>
+    /// Writes a minimal ACBF 1.1 document with the pages and their frames: the first page is the cover page, the
+    /// others form the body. The required metadata (author, genre) is filled with placeholders.
+    /// </summary>
+    /// <param name="stream">The stream to write to, UTF-8</param>
+    /// <param name="document">The pages, the first one is the cover</param>
+    /// <param name="title">The book title, optional</param>
+    public static void Write(Stream stream, AcbfDocument document, string? title = null)
+    {
+        if (document.Pages.Count == 0)
+        {
+            throw new ArgumentException("An ACBF document needs at least a cover page", nameof(document));
+        }
+
+        var settings = new XmlWriterSettings { Indent = true, Encoding = new System.Text.UTF8Encoding(false) };
+        using var writer = XmlWriter.Create(stream, settings);
+        writer.WriteStartDocument();
+        writer.WriteStartElement("ACBF", Namespace11);
+        writer.WriteStartElement("meta-data", Namespace11);
+        writer.WriteStartElement("book-info", Namespace11);
+        writer.WriteStartElement("author", Namespace11);
+        writer.WriteElementString("nickname", Namespace11, "Unknown");
+        writer.WriteEndElement();
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            writer.WriteElementString("book-title", Namespace11, title);
+        }
+
+        writer.WriteElementString("genre", Namespace11, "other");
+        writer.WriteStartElement("coverpage", Namespace11);
+        WritePageContent(writer, document.Pages[0]);
+        writer.WriteEndElement();
+        writer.WriteEndElement(); // book-info
+        writer.WriteStartElement("document-info", Namespace11);
+        writer.WriteStartElement("author", Namespace11);
+        writer.WriteElementString("nickname", Namespace11, "StripWolf");
+        writer.WriteEndElement();
+        writer.WriteEndElement(); // document-info
+        writer.WriteEndElement(); // meta-data
+
+        writer.WriteStartElement("body", Namespace11);
+        foreach (var page in document.Pages.Skip(1))
+        {
+            writer.WriteStartElement("page", Namespace11);
+            WritePageContent(writer, page);
+            writer.WriteEndElement();
+        }
+
+        writer.WriteEndElement(); // body
+        writer.WriteEndElement(); // ACBF
+        writer.WriteEndDocument();
+    }
+
+    private static void WritePageContent(XmlWriter writer, AcbfPage page)
+    {
+        writer.WriteStartElement("image", Namespace11);
+        writer.WriteAttributeString("href", page.ImageHref);
+        writer.WriteEndElement();
+        foreach (var frame in page.Frames)
+        {
+            writer.WriteStartElement("frame", Namespace11);
+            writer.WriteAttributeString("points", string.Join(' ', frame.Points.Select(point =>
+                string.Create(CultureInfo.InvariantCulture, $"{Math.Round(point.X):0},{Math.Round(point.Y):0}"))));
+            writer.WriteEndElement();
+        }
+    }
+
+    /// <summary>
+    /// A rectangular frame from a panel normalized to 0-1 (like <see cref="ComicPanel"/>), in pixels of the image
+    /// </summary>
+    public static AcbfFrame FrameFromBox(double x, double y, double width, double height, int imageWidth, int imageHeight)
+    {
+        double left = x * imageWidth, top = y * imageHeight;
+        double right = (x + width) * imageWidth, bottom = (y + height) * imageHeight;
+        return new AcbfFrame([(left, top), (right, top), (right, bottom), (left, bottom)]);
+    }
+
+    /// <summary>
     /// Parses the points attribute of a frame: "x1,y1 x2,y2 ...", in pixels of the page image. Malformed points are skipped.
     /// </summary>
     public static List<(double X, double Y)> ParsePoints(string? points)

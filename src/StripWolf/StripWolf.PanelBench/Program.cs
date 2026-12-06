@@ -36,6 +36,7 @@ bool debug = false;
 int maxPages = int.MaxValue;
 string? importDcm = null;
 bool overwrite = false;
+string? exportAcbf = null;
 
 for (int i = 0; i < args.Length; i++)
 {
@@ -49,6 +50,7 @@ for (int i = 0; i < args.Length; i++)
         case "--max-pages": maxPages = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
         case "--import-dcm": importDcm = args[++i]; break;
         case "--overwrite": overwrite = true; break;
+        case "--export-acbf": exportAcbf = args[++i]; break;
         case "-h" or "--help": PrintUsage(); return 0;
         default: folder = args[i]; break;
     }
@@ -68,6 +70,12 @@ if (importDcm is not null)
 }
 
 outDir ??= Path.Combine(folder, "_panelbench");
+
+if (exportAcbf is not null)
+{
+    return AcbfExport.Run(folder, outDir, exportAcbf, overwrite);
+}
+
 Directory.CreateDirectory(outDir);
 
 var detector = Detectors.Create(detectorName);
@@ -134,12 +142,18 @@ foreach (var comicPath in comics)
             }
         }
 
+        // The pixel size is needed by the label editor to save ACBF frames
+        SixLabors.ImageSharp.ImageInfo? pageSize = null;
+        try { pageSize = SixLabors.ImageSharp.Image.Identify(page.Data.AsSpan()); } catch (Exception) { /* not readable, no ACBF frames */ }
+
         var imageFile = $"{pageIndex + 1:0000}{Path.GetExtension(page.Name).ToLowerInvariant()}";
         await File.WriteAllBytesAsync(Path.Combine(pagesOut, imageFile), page.Data);
         editorPages.Add(new
         {
             name = page.Name,
             image = $"pages/{imageFile}",
+            width = pageSize?.Width ?? 0,
+            height = pageSize?.Height ?? 0,
             detected,
             label,
             score = score is null ? null : new { score.IsCorrect, score.IsCorrectInOrder, score.Expected, score.Detected, score.Found, score.MeanIou }
@@ -305,7 +319,7 @@ static double Average(IReadOnlyCollection<double> values) => values.Count == 0 ?
 static void PrintUsage()
 {
     Console.WriteLine("""
-        Usage: StripWolf.PanelBench [folder] [--out <dir>] [--detector service] [--stability] [--manga] [--max-pages <n>] [--debug]
+        Usage: StripWolf.PanelBench [folder] [--out <dir>] [--detector service] [--stability] [--manga] [--max-pages <n>] [--debug] [--export-acbf <dir>]
 
           folder        Folder with .cbz/.cbr files, defaults to %STRIPWOLF_PANEL_TESTDATA%.
                         Expected panels are read from "<comic>.panels.json" next to each comic.
@@ -315,5 +329,9 @@ static void PrintUsage()
           --import-dcm <annotations>
                         Instead of measuring: write "<comic>.panels.json" for the DCM772 comics in the folder from the
                         dataset's annotation folder (see README.md). --overwrite replaces existing label files.
+          --export-acbf <dir>
+                        Instead of measuring: write a CBZ copy of every labelled comic to <dir>, with an ACBF document
+                        holding the reviewed labels as frames. StripWolf uses these frames in guided mode instead of
+                        detecting the panels. --overwrite replaces existing copies.
         """);
 }

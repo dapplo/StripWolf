@@ -217,6 +217,30 @@ public sealed class AcbfServiceTests
         Assert.Equal([0, 2], pages.Keys.Order());
     }
 
+    [Fact]
+    public void Write_ThenRead_KeepsPagesAndFrames()
+    {
+        var document = new AcbfDocument(
+        [
+            new AcbfPage("page1.jpg", []),
+            new AcbfPage("sub/page & 2.png", [AcbfService.FrameFromBox(0, 0, 1, 0.5, 300, 450), AcbfService.FrameFromBox(0.5, 0.5, 0.5, 0.5, 300, 450)])
+        ]);
+        using var stream = new MemoryStream();
+
+        AcbfService.Write(stream, document, "The Wolf Strip");
+        stream.Position = 0;
+        var xml = Encoding.UTF8.GetString(stream.ToArray());
+        var read = Read(xml);
+
+        Assert.Contains("<coverpage>", xml);
+        Assert.Contains("points=\"150,225 300,225 300,450 150,450\"", xml);
+        Assert.Equal(["page1.jpg", "sub/page & 2.png"], read.Pages.Select(p => p.ImageHref));
+        Assert.Empty(read.Pages[0].Frames);
+        var info = AcbfService.ToPagePanelInfo(1, read.Pages[1].Frames, 300, 450);
+        Assert.Equal(2, info.Panels.Count);
+        Assert.Equal((0.5, 0.5, 0.5, 0.5), (info.Panels[1].X, info.Panels[1].Y, info.Panels[1].Width, info.Panels[1].Height));
+    }
+
     private static (string Name, byte[] Content)[] ComicEntries(string acbfName = "The Wolf Strip.acbf") =>
     [
         .. PageNames.Select(name => (name, TestFiles.PageBytes(name))),
