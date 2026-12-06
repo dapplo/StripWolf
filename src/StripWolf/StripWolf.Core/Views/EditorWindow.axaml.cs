@@ -77,9 +77,7 @@ public partial class EditorWindow : Window
     internal static EditorViewModel CreateViewModel(IServiceProvider services) =>
         new(services.GetRequiredService<ComicEditorService>(),
             services.GetService<PanelDetectionService>(),
-            services.GetService<LibraryService>(),
-            services.GetService<SettingsService>(),
-            services.GetService<KomgaApiServiceFactory>());
+            services.GetService<LibraryService>());
 
     /// <summary>
     /// Opens the editor for a comic: in its own window on desktops, in the main view on tablets and phones

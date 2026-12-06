@@ -1822,39 +1822,6 @@
   <data name="EditorChooseComic" xml:space="preserve">
     <value>Kies een strip om te bewerken</value>
   </data>
-  <data name="EditorKomgaSection" xml:space="preserve">
-    <value>Opslaan in Komga</value>
-  </data>
-  <data name="EditorKomgaHint" xml:space="preserve">
-    <value>Komga kan geen bestanden ontvangen: de strip wordt als nieuw bestand in de map van de bibliotheek opgeslagen (bijv. een netwerkshare) en Komga wordt gevraagd de bibliotheek te scannen.</value>
-  </data>
-  <data name="EditorKomgaFolder" xml:space="preserve">
-    <value>Bibliotheekmap op dit apparaat</value>
-  </data>
-  <data name="EditorKomgaChooseFolderButton" xml:space="preserve">
-    <value>Kiezen…</value>
-  </data>
-  <data name="EditorKomgaSubfolder" xml:space="preserve">
-    <value>Map in de bibliotheek (reeks)</value>
-  </data>
-  <data name="EditorKomgaSave" xml:space="preserve">
-    <value>Opslaan in Komga</value>
-  </data>
-  <data name="EditorKomgaChooseFolder" xml:space="preserve">
-    <value>Kies eerst de map van de Komga-bibliotheek.</value>
-  </data>
-  <data name="EditorKomgaFolderMissing" xml:space="preserve">
-    <value>De map {0} is niet bereikbaar.</value>
-  </data>
-  <data name="EditorKomgaFolderNoPath" xml:space="preserve">
-    <value>Deze map kan op dit apparaat niet worden gebruikt, kies een map met een bestandspad.</value>
-  </data>
-  <data name="EditorKomgaSavedScanning" xml:space="preserve">
-    <value>{0} opgeslagen in {1}, Komga scant de bibliotheek.</value>
-  </data>
-  <data name="EditorKomgaSavedNoScan" xml:space="preserve">
-    <value>{0} opgeslagen in {1}. Komga is niet gaan scannen (daarvoor is een beheerdersaccount nodig); de strip wordt bij de volgende scan gevonden.</value>
-  </data>
   <data name="SkipAdvertisementPages" xml:space="preserve">
     <value>Advertenties en previews overslaan</value>
   </data>

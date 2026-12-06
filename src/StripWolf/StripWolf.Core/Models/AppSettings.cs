@@ -43,12 +43,6 @@ public class AppSettings
     public string? ComicsDirectory { get; set; }
 
     /// <summary>
-    /// The folder of a Komga library as this device sees it (e.g. a network share), key "serverId/libraryId".
-    /// The comic editor saves into it, Komga has no upload.
-    /// </summary>
-    public Dictionary<string, string> KomgaLibraryFolders { get; set; } = new();
-
-    /// <summary>
     /// The preferred language code (e.g., "en", "de", "fr"), or null for system default
     /// </summary>
     public string? LanguageCode { get; set; }

@@ -1812,39 +1812,6 @@
   <data name="EditorChooseComic" xml:space="preserve">
     <value>Comic zum Bearbeiten wählen</value>
   </data>
-  <data name="EditorKomgaSection" xml:space="preserve">
-    <value>In Komga speichern</value>
-  </data>
-  <data name="EditorKomgaHint" xml:space="preserve">
-    <value>Komga hat keinen Upload: Der Comic wird als neue Datei im Ordner der Bibliothek gespeichert (z. B. eine Netzwerkfreigabe) und Komga wird gebeten, die Bibliothek zu scannen.</value>
-  </data>
-  <data name="EditorKomgaFolder" xml:space="preserve">
-    <value>Bibliotheksordner auf diesem Gerät</value>
-  </data>
-  <data name="EditorKomgaChooseFolderButton" xml:space="preserve">
-    <value>Wählen…</value>
-  </data>
-  <data name="EditorKomgaSubfolder" xml:space="preserve">
-    <value>Ordner in der Bibliothek (Serie)</value>
-  </data>
-  <data name="EditorKomgaSave" xml:space="preserve">
-    <value>In Komga speichern</value>
-  </data>
-  <data name="EditorKomgaChooseFolder" xml:space="preserve">
-    <value>Bitte zuerst den Ordner der Komga-Bibliothek wählen.</value>
-  </data>
-  <data name="EditorKomgaFolderMissing" xml:space="preserve">
-    <value>Der Ordner {0} ist nicht erreichbar.</value>
-  </data>
-  <data name="EditorKomgaFolderNoPath" xml:space="preserve">
-    <value>Dieser Ordner kann auf diesem Gerät nicht verwendet werden, bitte einen Ordner mit Dateipfad wählen.</value>
-  </data>
-  <data name="EditorKomgaSavedScanning" xml:space="preserve">
-    <value>{0} in {1} gespeichert, Komga scannt die Bibliothek.</value>
-  </data>
-  <data name="EditorKomgaSavedNoScan" xml:space="preserve">
-    <value>{0} in {1} gespeichert. Komga hat keinen Scan gestartet (dafür ist ein Admin-Konto nötig); der Comic wird beim nächsten Scan gefunden.</value>
-  </data>
   <data name="SkipAdvertisementPages" xml:space="preserve">
     <value>Werbung und Vorschauen überspringen</value>
   </data>

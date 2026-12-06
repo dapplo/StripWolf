@@ -32,7 +32,6 @@ using SixLabors.ImageSharp.PixelFormats;
 using StripWolf.Core.Data;
 using StripWolf.Core.Editing;
 using StripWolf.Core.Models;
-using StripWolf.Core.Models.Komga;
 using StripWolf.Core.Resources;
 using StripWolf.Core.Services;
 
@@ -58,16 +57,6 @@ public enum EditorTool
 /// </summary>
 public sealed record EditorFormatOption(EditorImageFormat Format, string Label)
 {
-    public override string ToString() => Label;
-}
-
-/// <summary>
-/// A Komga library the editor can save into
-/// </summary>
-public sealed record EditorKomgaLibraryOption(KomgaServer Server, KomgaLibrary Library, string Label)
-{
-    public string Key => $"{Server.Id}/{Library.Id}";
-
     public override string ToString() => Label;
 }
 
@@ -124,8 +113,6 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
     private readonly ComicEditorService _editorService;
     private readonly PanelDetectionService? _panelDetectionService;
     private readonly LibraryService? _libraryService;
-    private readonly SettingsService? _settingsService;
-    private readonly KomgaApiServiceFactory? _komgaApiServiceFactory;
     private readonly Dictionary<string, Bitmap> _thumbnailCache = new();
     private readonly SemaphoreSlim _thumbnailLock = new(1, 1);
     private readonly DispatcherTimer _autosaveTimer;
@@ -134,11 +121,8 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
     private bool _isSyncing;
     private bool _disposed;
 
-    public EditorViewModel(ComicEditorService editorService, PanelDetectionService? panelDetectionService, LibraryService? libraryService,
-        SettingsService? settingsService = null, KomgaApiServiceFactory? komgaApiServiceFactory = null)
+    public EditorViewModel(ComicEditorService editorService, PanelDetectionService? panelDetectionService, LibraryService? libraryService)
     {
-        _settingsService = settingsService;
-        _komgaApiServiceFactory = komgaApiServiceFactory;
         _editorService = editorService;
         _panelDetectionService = panelDetectionService;
         _libraryService = libraryService;
@@ -498,7 +482,6 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         SyncPages();
         SelectedPageIndex = Pages.Count > 0 ? 0 : -1;
         _ = RenderThumbnailsAsync();
-        _ = LoadKomgaLibrariesAsync();
     }
 
     /// <summary>
@@ -1519,160 +1502,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         }
     }
 
-    #region Komga
-
-    /// <summary>
-    /// The Komga libraries the comic can be saved into
-    /// </summary>
-    public ObservableCollection<EditorKomgaLibraryOption> KomgaLibraries { get; } = [];
-
-    public bool HasKomga => KomgaLibraries.Count > 0;
-
-    [ObservableProperty]
-    private EditorKomgaLibraryOption? _selectedKomgaLibrary;
-
-    /// <summary>
-    /// The folder of the selected library on this device (e.g. a network share), remembered per library
-    /// </summary>
-    [ObservableProperty]
-    private string? _komgaFolder;
-
-    /// <summary>
-    /// The folder inside the library (Komga makes a series of every folder)
-    /// </summary>
-    [ObservableProperty]
-    private string? _komgaSubfolder;
-
-    private async Task LoadKomgaLibrariesAsync()
-    {
-        if (_settingsService is null || _komgaApiServiceFactory is null || KomgaLibraries.Count > 0)
-        {
-            return;
-        }
-
-        try
-        {
-            var servers = _settingsService.LoadSettings().Servers;
-            foreach (var server in servers)
-            {
-                try
-                {
-                    var libraries = await _komgaApiServiceFactory.GetForServer(server).GetLibrariesAsync();
-                    foreach (var library in libraries)
-                    {
-                        KomgaLibraries.Add(new EditorKomgaLibraryOption(server, library, servers.Count > 1 ? $"{server.Name} · {library.Name}" : library.Name));
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Logger.Warning($"EditorViewModel: could not load the libraries of Komga server {server.Name}: {ex.Message}");
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Warning($"EditorViewModel: could not load the Komga libraries: {ex.Message}");
-        }
-
-        OnPropertyChanged(nameof(HasKomga));
-        var komga = Workspace?.Project.Komga;
-        SelectedKomgaLibrary = KomgaLibraries.FirstOrDefault(o => komga is not null && o.Server.Id == komga.ServerId && o.Library.Id == komga.LibraryId)
-                               ?? KomgaLibraries.FirstOrDefault();
-    }
-
-    partial void OnSelectedKomgaLibraryChanged(EditorKomgaLibraryOption? value)
-    {
-        if (value is null)
-        {
-            return;
-        }
-
-        KomgaFolder = _settingsService?.LoadSettings().KomgaLibraryFolders.GetValueOrDefault(value.Key);
-        var komga = Workspace?.Project.Komga;
-        KomgaSubfolder = komga is not null && komga.ServerId == value.Server.Id && komga.LibraryId == value.Library.Id
-            ? komga.RelativeFolder.Replace('/', Path.DirectorySeparatorChar)
-            : Workspace?.Project.ComicInfo.Series ?? string.Empty;
-    }
-
-    /// <summary>
-    /// Remembers the folder of the selected library
-    /// </summary>
-    public async Task SetKomgaFolderAsync(string folder)
-    {
-        KomgaFolder = folder;
-        if (SelectedKomgaLibrary is { } library && _settingsService is not null)
-        {
-            await _settingsService.UpdateSettingsAsync(settings => settings.KomgaLibraryFolders[library.Key] = folder);
-        }
-    }
-
-    /// <summary>
-    /// Saves the comic as a new file in the folder of the Komga library and asks Komga to scan the library.
-    /// Komga has no upload: its library folder has to be reachable from this device (e.g. a network share).
-    /// </summary>
-    [RelayCommand]
-    private async Task SaveToKomgaAsync()
-    {
-        if (SelectedKomgaLibrary is not { } target || string.IsNullOrWhiteSpace(KomgaFolder))
-        {
-            ErrorMessage = Loc.Instance.EditorKomgaChooseFolder;
-            return;
-        }
-
-        if (!Directory.Exists(KomgaFolder))
-        {
-            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Loc.Instance.EditorKomgaFolderMissing, KomgaFolder);
-            return;
-        }
-
-        var subfolder = string.Join(Path.DirectorySeparatorChar, (KomgaSubfolder ?? string.Empty)
-            .Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries)
-            .Where(part => part != "." && part != "..")
-            .Select(SafeName));
-        var folder = Path.Combine(KomgaFolder, subfolder);
-        var path = UniquePath(Path.Combine(folder, SuggestedFileName));
-        if (!await SaveCoreAsync(path, null))
-        {
-            return;
-        }
-
-        bool scanned = false;
-        try
-        {
-            scanned = await _komgaApiServiceFactory!.GetForServer(target.Server).ScanLibraryAsync(target.Library.Id);
-        }
-        catch (Exception ex)
-        {
-            Logger.Warning($"EditorViewModel: could not start the scan of the Komga library {target.Library.Name}: {ex.Message}");
-        }
-
-        StatusMessage = string.Format(CultureInfo.CurrentCulture,
-            scanned ? Loc.Instance.EditorKomgaSavedScanning : Loc.Instance.EditorKomgaSavedNoScan,
-            Path.GetFileName(path), target.Library.Name);
-    }
-
-    /// <summary>
-    /// A file name that doesn't exist yet: the original comic (and anything else) is never overwritten
-    /// </summary>
-    private static string UniquePath(string path)
-    {
-        if (!File.Exists(path))
-        {
-            return path;
-        }
-
-        var folder = Path.GetDirectoryName(path)!;
-        var name = Path.GetFileNameWithoutExtension(path);
-        var extension = Path.GetExtension(path);
-        for (int i = 2; ; i++)
-        {
-            var candidate = Path.Combine(folder, $"{name} {i}{extension}");
-            if (!File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-    }
+    #region File names
 
     private static string SafeName(string name)
     {

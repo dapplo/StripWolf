@@ -272,41 +272,6 @@ public partial class EditorView : UserControl
 
     #region Save as
 
-    private async void OnChooseKomgaFolderClicked(object? sender, RoutedEventArgs e)
-    {
-        try
-        {
-            if (ViewModel is not { } viewModel || TopLevel.GetTopLevel(this) is not { } topLevel)
-            {
-                return;
-            }
-
-            var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-            {
-                Title = Loc.Instance.EditorKomgaFolder,
-                AllowMultiple = false
-            });
-            if (folders.Count == 0)
-            {
-                return;
-            }
-
-            var path = folders[0].TryGetLocalPath();
-            if (path is null)
-            {
-                // Android/iOS document folders have no path, files can't be written there with a path
-                viewModel.ErrorMessage = Loc.Instance.EditorKomgaFolderNoPath;
-                return;
-            }
-
-            await viewModel.SetKomgaFolderAsync(path);
-        }
-        catch (Exception ex)
-        {
-            Logger.Error("EditorView: could not choose the Komga folder", ex);
-        }
-    }
-
     private async void OnSaveAsClicked(object? sender, RoutedEventArgs e)
     {
         try

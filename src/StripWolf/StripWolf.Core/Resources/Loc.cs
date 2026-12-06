@@ -623,17 +623,6 @@ public class Loc : INotifyPropertyChanged
     public string EditorAllChecked => GetString();
     public string EditorContinueSession => GetString();
     public string EditorChooseComicItem => GetString();
-    public string EditorKomgaSection => GetString();
-    public string EditorKomgaHint => GetString();
-    public string EditorKomgaFolder => GetString();
-    public string EditorKomgaChooseFolderButton => GetString();
-    public string EditorKomgaSubfolder => GetString();
-    public string EditorKomgaSave => GetString();
-    public string EditorKomgaChooseFolder => GetString();
-    public string EditorKomgaFolderMissing => GetString();
-    public string EditorKomgaFolderNoPath => GetString();
-    public string EditorKomgaSavedScanning => GetString();
-    public string EditorKomgaSavedNoScan => GetString();
 
     /// <summary>
     /// The label of a ComicInfo.xml field in the editor (resource "Meta_" + element name), the element name when there is none

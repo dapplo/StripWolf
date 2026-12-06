@@ -1812,39 +1812,6 @@
   <data name="EditorChooseComic" xml:space="preserve">
     <value>Elige un cómic para editar</value>
   </data>
-  <data name="EditorKomgaSection" xml:space="preserve">
-    <value>Guardar en Komga</value>
-  </data>
-  <data name="EditorKomgaHint" xml:space="preserve">
-    <value>Komga no permite subir archivos: el cómic se guarda como un archivo nuevo en la carpeta de la biblioteca (p. ej. una carpeta de red) y se pide a Komga que la escanee.</value>
-  </data>
-  <data name="EditorKomgaFolder" xml:space="preserve">
-    <value>Carpeta de la biblioteca en este dispositivo</value>
-  </data>
-  <data name="EditorKomgaChooseFolderButton" xml:space="preserve">
-    <value>Elegir…</value>
-  </data>
-  <data name="EditorKomgaSubfolder" xml:space="preserve">
-    <value>Carpeta en la biblioteca (serie)</value>
-  </data>
-  <data name="EditorKomgaSave" xml:space="preserve">
-    <value>Guardar en Komga</value>
-  </data>
-  <data name="EditorKomgaChooseFolder" xml:space="preserve">
-    <value>Elige primero la carpeta de la biblioteca de Komga.</value>
-  </data>
-  <data name="EditorKomgaFolderMissing" xml:space="preserve">
-    <value>No se puede acceder a la carpeta {0}.</value>
-  </data>
-  <data name="EditorKomgaFolderNoPath" xml:space="preserve">
-    <value>Esta carpeta no se puede usar en este dispositivo, elige una carpeta con una ruta de archivos.</value>
-  </data>
-  <data name="EditorKomgaSavedScanning" xml:space="preserve">
-    <value>{0} guardado en {1}, Komga está escaneando la biblioteca.</value>
-  </data>
-  <data name="EditorKomgaSavedNoScan" xml:space="preserve">
-    <value>{0} guardado en {1}. Komga no inició un escaneo (requiere una cuenta de administrador); encontrará el cómic en el próximo escaneo.</value>
-  </data>
   <data name="SkipAdvertisementPages" xml:space="preserve">
     <value>Omitir anuncios y avances</value>
   </data>
