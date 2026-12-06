@@ -1857,4 +1857,10 @@
   <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
     <value>Al pasar página se omiten las páginas que el cómic (ComicInfo.xml) marca como anuncio o avance. Las páginas marcadas como eliminadas se omiten siempre. Las portadas, los anuncios y otras páginas fuera de la historia se muestran completas en el modo guiado.</value>
   </data>
+  <data name="EditorContinueSession" xml:space="preserve">
+    <value>Seguir editando: {0} ({1})</value>
+  </data>
+  <data name="EditorChooseComicItem" xml:space="preserve">
+    <value>Elegir un archivo de cómic…</value>
+  </data>
 </root>

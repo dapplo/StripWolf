@@ -1867,4 +1867,10 @@
   <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
     <value>Bij het omslaan worden pagina's overgeslagen die de strip (ComicInfo.xml) als advertentie of preview markeert. Pagina's die als verwijderd zijn gemarkeerd worden altijd overgeslagen. Covers, advertenties en andere pagina's buiten het verhaal worden in de geleide modus in hun geheel getoond.</value>
   </data>
+  <data name="EditorContinueSession" xml:space="preserve">
+    <value>Verder bewerken: {0} ({1})</value>
+  </data>
+  <data name="EditorChooseComicItem" xml:space="preserve">
+    <value>Stripbestand kiezen…</value>
+  </data>
 </root>

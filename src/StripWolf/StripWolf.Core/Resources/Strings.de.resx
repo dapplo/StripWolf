@@ -1857,4 +1857,10 @@
   <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
     <value>Beim Umblättern werden Seiten übersprungen, die der Comic (ComicInfo.xml) als Werbung oder Vorschau kennzeichnet. Als gelöscht markierte Seiten werden immer übersprungen. Cover, Werbung und andere Seiten außerhalb der Geschichte werden im geführten Modus ganz gezeigt.</value>
   </data>
+  <data name="EditorContinueSession" xml:space="preserve">
+    <value>Weiter bearbeiten: {0} ({1})</value>
+  </data>
+  <data name="EditorChooseComicItem" xml:space="preserve">
+    <value>Comic-Datei auswählen…</value>
+  </data>
 </root>

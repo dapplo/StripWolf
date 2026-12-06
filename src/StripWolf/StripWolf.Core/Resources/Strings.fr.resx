@@ -1857,4 +1857,10 @@
   <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
     <value>En tournant les pages, les pages que la BD (ComicInfo.xml) marque comme publicité ou aperçu sont ignorées. Les pages marquées comme supprimées sont toujours ignorées. Les couvertures, publicités et autres pages hors histoire sont affichées en entier en mode guidé.</value>
   </data>
+  <data name="EditorContinueSession" xml:space="preserve">
+    <value>Continuer la modification : {0} ({1})</value>
+  </data>
+  <data name="EditorChooseComicItem" xml:space="preserve">
+    <value>Choisir un fichier de BD…</value>
+  </data>
 </root>

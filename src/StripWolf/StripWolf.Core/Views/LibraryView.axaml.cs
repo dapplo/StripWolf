@@ -18,6 +18,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -26,6 +27,7 @@ using StripWolf.Core.Services;
 using StripWolf.Core.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using StripWolf.Core.Models;
@@ -81,6 +83,57 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
     /// importing it first
     /// </summary>
     private async void OnEditComicFileClicked(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            // Unfinished editor sessions are offered first, then a file can be chosen
+            var editorService = App.Services?.GetService<StripWolf.Core.Editing.ComicEditorService>();
+            var sessions = editorService is null
+                ? []
+                : await Task.Run(() => editorService.FindWorkspaces());
+            if (sessions.Count > 0 && sender is Control anchor)
+            {
+                var flyout = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+                foreach (var session in sessions.Take(10))
+                {
+                    var sourcePath = session.Project.SourcePath;
+                    var komga = session.Project.Komga;
+                    var item = new MenuItem
+                    {
+                        Header = string.Format(CultureInfo.CurrentCulture, Loc.Instance.EditorContinueSession,
+                            Path.GetFileNameWithoutExtension(sourcePath), session.LastChanged.ToString("g", CultureInfo.CurrentCulture))
+                    };
+                    item.Click += async (_, _) =>
+                    {
+                        try
+                        {
+                            await EditorWindow.OpenFromAsync(this, sourcePath, komga);
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.Error("LibraryView: could not continue an editor session", ex);
+                        }
+                    };
+                    flyout.Items.Add(item);
+                }
+
+                flyout.Items.Add(new Separator());
+                var choose = new MenuItem { Header = Loc.Instance.EditorChooseComicItem };
+                choose.Click += async (_, _) => await ChooseComicToEditAsync();
+                flyout.Items.Add(choose);
+                flyout.ShowAt(anchor);
+                return;
+            }
+
+            await ChooseComicToEditAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("LibraryView: could not open a comic in the editor", ex);
+        }
+    }
+
+    private async Task ChooseComicToEditAsync()
     {
         try
         {

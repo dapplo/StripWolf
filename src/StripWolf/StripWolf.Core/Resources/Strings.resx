@@ -1867,4 +1867,10 @@
   <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
     <value>Page turning skips pages that the comic (ComicInfo.xml) marks as advertisement or preview. Pages marked as deleted are always skipped. Covers, ads and other non-story pages are shown whole in guided mode.</value>
   </data>
+  <data name="EditorContinueSession" xml:space="preserve">
+    <value>Continue editing: {0} ({1})</value>
+  </data>
+  <data name="EditorChooseComicItem" xml:space="preserve">
+    <value>Choose a comic file…</value>
+  </data>
 </root>
