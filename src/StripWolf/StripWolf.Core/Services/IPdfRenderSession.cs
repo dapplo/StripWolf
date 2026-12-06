@@ -38,4 +38,14 @@ public interface IPdfRenderSession : IDisposable
     /// Renders the specified zero-based page index directly into the supplied JPEG output stream.
     /// </summary>
     Task RenderPageToJpegAsync(int pageIndex, Stream outputStream);
+
+    /// <summary>
+    /// The page in the best quality for the comic editor, written to the stream as JPEG: by default the normal
+    /// (reading quality) render. Returns the file extension of what was written.
+    /// </summary>
+    async Task<string> RenderPageForEditingAsync(int pageIndex, Stream outputStream)
+    {
+        await RenderPageToJpegAsync(pageIndex, outputStream);
+        return ".jpg";
+    }
 }

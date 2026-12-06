@@ -173,10 +173,25 @@ public sealed class ComicEditorService
                 SourcePageNames = pageNames
             };
 
+            // PDF pages: the embedded page images or a high resolution render, not the reading quality of the reader
+            using var pdfSession = ComicReaderService.GetComicFormat(comicPath) == ComicFormat.Pdf
+                ? await _pdfConverterService.CreateRenderSessionAsync(comicPath)
+                : null;
             for (int index = 0; index < pageNames.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                byte[] data = await _comicReaderService.GetPageWithoutCacheAsync(comicPath, index);
+                byte[] data;
+                if (pdfSession is not null)
+                {
+                    using var pageStream = new MemoryStream();
+                    await pdfSession.RenderPageForEditingAsync(index, pageStream);
+                    data = pageStream.ToArray();
+                }
+                else
+                {
+                    data = await _comicReaderService.GetPageWithoutCacheAsync(comicPath, index);
+                }
+
                 var (extension, width, height) = Identify(data, pageNames[index]);
                 var fileName = (index + 1).ToString("D4", CultureInfo.InvariantCulture) + extension;
                 await File.WriteAllBytesAsync(Path.Combine(sourcesDirectory, fileName), data, cancellationToken);
