@@ -1845,4 +1845,16 @@
   <data name="EditorKomgaSavedNoScan" xml:space="preserve">
     <value>{0} guardado en {1}. Komga no inició un escaneo (requiere una cuenta de administrador); encontrará el cómic en el próximo escaneo.</value>
   </data>
+  <data name="SkipAdvertisementPages" xml:space="preserve">
+    <value>Omitir anuncios y avances</value>
+  </data>
+  <data name="SkipAdvertisementPagesEnabled" xml:space="preserve">
+    <value>Omitir</value>
+  </data>
+  <data name="SkipAdvertisementPagesDisabled" xml:space="preserve">
+    <value>Mostrar</value>
+  </data>
+  <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
+    <value>Al pasar página se omiten las páginas que el cómic (ComicInfo.xml) marca como anuncio o avance. Las páginas marcadas como eliminadas se omiten siempre. Las portadas, los anuncios y otras páginas fuera de la historia se muestran completas en el modo guiado.</value>
+  </data>
 </root>

@@ -1855,4 +1855,16 @@
   <data name="EditorKomgaSavedNoScan" xml:space="preserve">
     <value>{0} opgeslagen in {1}. Komga is niet gaan scannen (daarvoor is een beheerdersaccount nodig); de strip wordt bij de volgende scan gevonden.</value>
   </data>
+  <data name="SkipAdvertisementPages" xml:space="preserve">
+    <value>Advertenties en previews overslaan</value>
+  </data>
+  <data name="SkipAdvertisementPagesEnabled" xml:space="preserve">
+    <value>Overslaan</value>
+  </data>
+  <data name="SkipAdvertisementPagesDisabled" xml:space="preserve">
+    <value>Tonen</value>
+  </data>
+  <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
+    <value>Bij het omslaan worden pagina's overgeslagen die de strip (ComicInfo.xml) als advertentie of preview markeert. Pagina's die als verwijderd zijn gemarkeerd worden altijd overgeslagen. Covers, advertenties en andere pagina's buiten het verhaal worden in de geleide modus in hun geheel getoond.</value>
+  </data>
 </root>

@@ -444,6 +444,17 @@
               <Separator/>
 
               <StackPanel Spacing="8">
+                <TextBlock Text="{Binding SkipAdvertisementPages, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold"/>
+                <ToggleSwitch IsChecked="{Binding SkipAdvertisementPages}"
+                              OnContent="{Binding SkipAdvertisementPagesEnabled, Source={x:Static res:Loc.Instance}}"
+                              OffContent="{Binding SkipAdvertisementPagesDisabled, Source={x:Static res:Loc.Instance}}"/>
+                <TextBlock Text="{Binding SkipAdvertisementPagesDescription, Source={x:Static res:Loc.Instance}}"
+                           Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
+              </StackPanel>
+
+              <Separator/>
+
+              <StackPanel Spacing="8">
                 <TextBlock Text="{Binding ReaderImageQuality, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold"/>
                 <ComboBox ItemsSource="{Binding AvailableReaderImageQualities}"
                           SelectedItem="{Binding SelectedReaderImageQualityOption}"

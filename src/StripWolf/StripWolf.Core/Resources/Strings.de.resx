@@ -1845,4 +1845,16 @@
   <data name="EditorKomgaSavedNoScan" xml:space="preserve">
     <value>{0} in {1} gespeichert. Komga hat keinen Scan gestartet (dafür ist ein Admin-Konto nötig); der Comic wird beim nächsten Scan gefunden.</value>
   </data>
+  <data name="SkipAdvertisementPages" xml:space="preserve">
+    <value>Werbung und Vorschauen überspringen</value>
+  </data>
+  <data name="SkipAdvertisementPagesEnabled" xml:space="preserve">
+    <value>Überspringen</value>
+  </data>
+  <data name="SkipAdvertisementPagesDisabled" xml:space="preserve">
+    <value>Anzeigen</value>
+  </data>
+  <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
+    <value>Beim Umblättern werden Seiten übersprungen, die der Comic (ComicInfo.xml) als Werbung oder Vorschau kennzeichnet. Als gelöscht markierte Seiten werden immer übersprungen. Cover, Werbung und andere Seiten außerhalb der Geschichte werden im geführten Modus ganz gezeigt.</value>
+  </data>
 </root>

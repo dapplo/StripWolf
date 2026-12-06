@@ -1855,4 +1855,16 @@
   <data name="EditorKomgaSavedNoScan" xml:space="preserve">
     <value>Saved {0} in {1}. Komga didn't start a scan (that needs an admin account); it finds the comic at its next scan.</value>
   </data>
+  <data name="SkipAdvertisementPages" xml:space="preserve">
+    <value>Skip advertisements and previews</value>
+  </data>
+  <data name="SkipAdvertisementPagesEnabled" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="SkipAdvertisementPagesDisabled" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
+    <value>Page turning skips pages that the comic (ComicInfo.xml) marks as advertisement or preview. Pages marked as deleted are always skipped. Covers, ads and other non-story pages are shown whole in guided mode.</value>
+  </data>
 </root>

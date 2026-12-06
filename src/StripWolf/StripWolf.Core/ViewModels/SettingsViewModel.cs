@@ -236,6 +236,9 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _dimOutsidePanel;
 
     [ObservableProperty]
+    private bool _skipAdvertisementPages;
+
+    [ObservableProperty]
     private AppThemeOption? _selectedAppThemeOption;
 
     [ObservableProperty]
@@ -657,6 +660,7 @@ public partial class SettingsViewModel : ViewModelBase
         SelectedStartupBehaviorOption = AvailableStartupBehaviors.FirstOrDefault(o => o.Value == _appSettings.StartupBehavior) ?? AvailableStartupBehaviors[0];
         UseFullScreenWhenReading = _appSettings.UseFullScreenWhenReading;
         DimOutsidePanel = _appSettings.DimOutsidePanel;
+        SkipAdvertisementPages = _appSettings.SkipAdvertisementPages;
         SelectedEpubConversionThemeOption = AvailableEpubConversionThemes.FirstOrDefault(o => o.Value == _appSettings.EpubConversionTheme) ?? AvailableEpubConversionThemes[0];
         SelectedEpubOutputResolutionOption = AvailableEpubOutputResolutions.FirstOrDefault(o => o.Value == _appSettings.EpubOutputResolution) ?? AvailableEpubOutputResolutions[0];
         SelectedReaderImageQualityOption = AvailableReaderImageQualities.FirstOrDefault(o => o.Value == _appSettings.ReaderImageQuality) ?? AvailableReaderImageQualities[0];
@@ -721,6 +725,14 @@ public partial class SettingsViewModel : ViewModelBase
         if (_appSettings is not null)
         {
             UpdateSetting(s => s.UseFullScreenWhenReading = value);
+        }
+    }
+
+    partial void OnSkipAdvertisementPagesChanged(bool value)
+    {
+        if (_appSettings is not null)
+        {
+            UpdateSetting(s => s.SkipAdvertisementPages = value);
         }
     }
 

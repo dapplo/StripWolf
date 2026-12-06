@@ -1845,4 +1845,16 @@
   <data name="EditorKomgaSavedNoScan" xml:space="preserve">
     <value>{0} enregistré dans {1}. Komga n'a pas lancé d'analyse (il faut un compte administrateur) ; la BD sera trouvée à la prochaine analyse.</value>
   </data>
+  <data name="SkipAdvertisementPages" xml:space="preserve">
+    <value>Ignorer les publicités et les aperçus</value>
+  </data>
+  <data name="SkipAdvertisementPagesEnabled" xml:space="preserve">
+    <value>Ignorer</value>
+  </data>
+  <data name="SkipAdvertisementPagesDisabled" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
+    <value>En tournant les pages, les pages que la BD (ComicInfo.xml) marque comme publicité ou aperçu sont ignorées. Les pages marquées comme supprimées sont toujours ignorées. Les couvertures, publicités et autres pages hors histoire sont affichées en entier en mode guidé.</value>
+  </data>
 </root>

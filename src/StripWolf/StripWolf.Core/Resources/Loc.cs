@@ -144,6 +144,10 @@ public class Loc : INotifyPropertyChanged
     public string HandednessDescription => GetString();
     public string UseFullScreenWhenReadingDescription => GetString();
     public string DimOutsidePanelDescription => GetString();
+    public string SkipAdvertisementPages => GetString();
+    public string SkipAdvertisementPagesEnabled => GetString();
+    public string SkipAdvertisementPagesDisabled => GetString();
+    public string SkipAdvertisementPagesDescription => GetString();
     public string AppThemeDescription => GetString();
     public string EpubConversionThemeDescription => GetString();
     public string EpubOutputResolutionDescription => GetString();

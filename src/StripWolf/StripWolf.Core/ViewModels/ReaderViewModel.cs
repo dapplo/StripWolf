@@ -188,6 +188,10 @@ public partial class ReaderViewModel : ViewModelBase
     // Image quality setting, read when a comic is opened
     private ReaderImageQuality _imageQuality = ReaderImageQuality.High;
 
+    // The page types from ComicInfo.xml (by page index) and the pages page turning skips, set when a comic is opened
+    private Dictionary<int, ComicPageType> _pageTypes = [];
+    private HashSet<int> _skippedPages = [];
+
     public bool HasPreviousPage => CanMoveWithinBounds(-GetNavigationDirectionSign());
     public bool HasNextPage =>
         CanMoveWithinBounds(GetNavigationDirectionSign()) ||
@@ -615,7 +619,9 @@ public partial class ReaderViewModel : ViewModelBase
             return 0;
         }
 
-        return StartsAtBack() ? Comic.PageCount - 1 : 0;
+        var start = StartsAtBack() ? Comic.PageCount - 1 : 0;
+        var visible = SkipHiddenPages(start, StartsAtBack() ? -1 : 1);
+        return visible >= 0 ? visible : start;
     }
 
     private int GetReadingEndPageIndex()
@@ -625,8 +631,78 @@ public partial class ReaderViewModel : ViewModelBase
             return 0;
         }
 
-        return StartsAtBack() ? 0 : Comic.PageCount - 1;
+        var end = StartsAtBack() ? 0 : Comic.PageCount - 1;
+        var visible = SkipHiddenPages(end, StartsAtBack() ? 1 : -1);
+        return visible >= 0 ? visible : end;
     }
+
+    /// <summary>
+    /// The first page from pageIndex on (in the direction of step) that page turning doesn't skip, -1 when there is none
+    /// </summary>
+    private int SkipHiddenPages(int pageIndex, int step)
+    {
+        if (Comic is null)
+        {
+            return -1;
+        }
+
+        while (pageIndex >= 0 && pageIndex < Comic.PageCount && _skippedPages.Contains(pageIndex))
+        {
+            pageIndex += step;
+        }
+
+        return pageIndex >= 0 && pageIndex < Comic.PageCount ? pageIndex : -1;
+    }
+
+    /// <summary>
+    /// Reads the page types of ComicInfo.xml: deleted pages (and ads/previews when the setting says so) are skipped
+    /// by page turning, covers and other pages outside the story are one panel in guided mode
+    /// </summary>
+    private async Task LoadPageTypesAsync(bool skipAdvertisements)
+    {
+        _pageTypes = [];
+        _skippedPages = [];
+        if (Comic is null || Comic.Format is ComicFormat.Pdf or ComicFormat.Epub)
+        {
+            return;
+        }
+
+        try
+        {
+            ComicInfo ??= await _libraryService.GetComicInfoAsync(Comic.FilePath);
+        }
+        catch
+        {
+            // Metadata is optional
+            return;
+        }
+
+        var types = new Dictionary<int, ComicPageType>();
+        var skipped = new HashSet<int>();
+        foreach (var page in ComicInfo?.Pages ?? [])
+        {
+            if (page.Type is not { } type || page.Image < 0 || page.Image >= Comic.PageCount)
+            {
+                continue;
+            }
+
+            types[page.Image] = type;
+            if (type == ComicPageType.Deleted || (skipAdvertisements && type is ComicPageType.Advertisement or ComicPageType.Preview))
+            {
+                skipped.Add(page.Image);
+            }
+        }
+
+        _pageTypes = types;
+        // Never skip everything
+        _skippedPages = skipped.Count < Comic.PageCount ? skipped : [];
+    }
+
+    /// <summary>
+    /// Pages outside the story are shown whole in guided mode instead of detecting panels on them
+    /// </summary>
+    private static bool IsWholePageType(ComicPageType type) => type is ComicPageType.FrontCover or ComicPageType.InnerCover or
+        ComicPageType.BackCover or ComicPageType.Advertisement or ComicPageType.Preview or ComicPageType.Roundup or ComicPageType.Deleted;
 
     private bool CanMoveWithinBounds(int delta)
     {
@@ -636,7 +712,7 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         var target = CurrentPage + delta;
-        return target >= 0 && target < Comic.PageCount;
+        return target >= 0 && target < Comic.PageCount && SkipHiddenPages(target, Math.Sign(delta)) >= 0;
     }
 
     private int ToDisplayPageNumber(int pageIndex)
@@ -1045,6 +1121,8 @@ public partial class ReaderViewModel : ViewModelBase
             IsEndOfComicOptionsVisible = false;
             NextSeriesComic = null;
             ComicInfo = null;
+            _pageTypes = [];
+            _skippedPages = [];
             Title = "Reader";
             ReaderStatusMessage = null;
             ClearKomgaSyncPrompt();
@@ -1142,6 +1220,7 @@ public partial class ReaderViewModel : ViewModelBase
                 Title = Comic.Title;
                 await RefreshSeriesNavigationTargetsAsync();
                 await ResolveAutomaticReadingDirectionAsync();
+                await LoadPageTypesAsync(settings.SkipAdvertisementPages);
 
                 if (Comic.PageCount <= 0)
                 {
@@ -1161,6 +1240,12 @@ public partial class ReaderViewModel : ViewModelBase
                 else
                 {
                     _currentPage = Comic.PageCount > 0 ? validPage : 0;
+                }
+
+                if (_skippedPages.Contains(_currentPage))
+                {
+                    var visible = SkipHiddenPages(_currentPage, GetNavigationDirectionSign());
+                    _currentPage = visible >= 0 ? visible : GetReadingEndPageIndex();
                 }
                 OnPropertyChanged(nameof(CurrentPage));
                 OnPropertyChanged(nameof(HasPreviousPage));
@@ -1567,8 +1652,8 @@ public partial class ReaderViewModel : ViewModelBase
 
         var step = IsTwoPageMode ? 2 : 1;
         var delta = -GetNavigationDirectionSign() * step;
-        var targetPage = Math.Max(0, Math.Min(Comic!.PageCount - 1, CurrentPage + delta));
-        if (targetPage == CurrentPage)
+        var targetPage = SkipHiddenPages(Math.Max(0, Math.Min(Comic!.PageCount - 1, CurrentPage + delta)), Math.Sign(delta));
+        if (targetPage < 0 || targetPage == CurrentPage)
         {
             return Task.CompletedTask;
         }
@@ -1607,8 +1692,8 @@ public partial class ReaderViewModel : ViewModelBase
             return;
         }
 
-        var targetPage = Math.Max(0, Math.Min(Comic.PageCount - 1, CurrentPage + delta));
-        if (targetPage == CurrentPage)
+        var targetPage = SkipHiddenPages(Math.Max(0, Math.Min(Comic.PageCount - 1, CurrentPage + delta)), Math.Sign(delta));
+        if (targetPage < 0 || targetPage == CurrentPage)
         {
             if (IsLastPage)
             {
@@ -2104,6 +2189,19 @@ public partial class ReaderViewModel : ViewModelBase
         if (fromComic is not null)
         {
             return fromComic;
+        }
+
+        if (_pageTypes.TryGetValue(pageIndex, out var pageType) && IsWholePageType(pageType))
+        {
+            // A cover, ad, preview etc.: one panel, the whole page (counts as panel data, so no reliability check)
+            return new PagePanelInfo
+            {
+                PageIndex = pageIndex,
+                Panels = [new ComicPanel { PageIndex = pageIndex, PanelIndex = 0, X = 0, Y = 0, Width = 1, Height = 1, Confidence = 1.0 }],
+                DetectionSuccessful = true,
+                IsSplashPage = true,
+                IsFromComicPanelData = true
+            };
         }
 
         return await _panelDetectionService.DetectPanelsAsync(readPath, pageIndex, pageData, IsMangaReadingDirection());
