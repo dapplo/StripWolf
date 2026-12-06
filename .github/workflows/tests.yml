@@ -63,6 +63,17 @@ jobs:
         run: |
           find TestResults -name 'Sequence_*.xml' -print -exec tail -c 4000 {} \; || true
 
+      - name: Show the managed stacks of a crash dump
+        # The threads at the time of the crash, so a crash can be diagnosed from the log (the dump is also uploaded)
+        if: failure()
+        shell: bash
+        run: |
+          dump=$(find TestResults -name '*.dmp' | head -1)
+          if [ -z "$dump" ]; then exit 0; fi
+          dotnet tool install -g dotnet-dump || exit 0
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          dotnet-dump analyze "$dump" -c "setsymbolserver -ms" -c "clrthreads" -c "pe -nested" -c "clrstack -all" -c "exit" || true
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v5

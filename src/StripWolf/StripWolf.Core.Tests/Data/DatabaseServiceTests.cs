@@ -386,6 +386,22 @@ public sealed class DatabaseServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DisposeAsync_WhileWritesAreRunning_ClosesWithoutCrashing()
+    {
+        // The usage counters are written by event handlers which are not awaited, so writes can still be running
+        // when the database is closed. Closing the native connection under a running statement crashed the test host.
+        await _database.IncrementUsageAsync("PagesRead");
+        var writes = Enumerable.Range(0, 200).Select(_ => Task.Run(() => _database.IncrementUsageAsync("PagesRead"))).ToList();
+
+        await _database.DisposeAsync();
+        await Task.WhenAll(writes);
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => _database.GetComicsAsync());
+        // A second dispose (the one of the test class) does nothing
+        await _database.DisposeAsync();
+    }
+
+    [Fact]
     public async Task UsageCounters_ConcurrentIncrements_AreAllCounted()
     {
         await Task.WhenAll(Enumerable.Range(0, 50).Select(_ => Task.Run(() => _database.IncrementUsageAsync("LocalImport"))));
