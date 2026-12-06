@@ -1448,13 +1448,43 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Saves the comic in the app and adds it to the library, for platforms without a save dialog
     /// </summary>
-    public Task<bool> SaveInAppAsync()
+    public Task<bool> SaveInAppAsync() => SaveToLibraryAsync();
+
+    /// <summary>
+    /// Saves the comic as a new CBZ in the library folder (next to the other comics, never over a file) and adds it
+    /// to the library
+    /// </summary>
+    [RelayCommand]
+    private Task<bool> SaveToLibraryAsync()
     {
-        AddToLibrary = true;
-        return SaveCoreAsync(Path.Combine(_editorService.OutputDirectory, SuggestedFileName), null);
+        var directory = _libraryService?.ComicsDirectory is { Length: > 0 } comics ? comics : _editorService.OutputDirectory;
+        return SaveCoreAsync(UniquePath(Path.Combine(directory, SuggestedFileName)), null, addToLibrary: true);
     }
 
-    private async Task<bool> SaveCoreAsync(string outputPath, Func<string, Task>? copyTo)
+    /// <summary>
+    /// The path, or with " (2)", " (3)"... when a file with that name exists
+    /// </summary>
+    private static string UniquePath(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return path;
+        }
+
+        var directory = Path.GetDirectoryName(path) ?? string.Empty;
+        var name = Path.GetFileNameWithoutExtension(path);
+        var extension = Path.GetExtension(path);
+        for (int number = 2; ; number++)
+        {
+            var candidate = Path.Combine(directory, $"{name} ({number}){extension}");
+            if (!File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+    }
+
+    private async Task<bool> SaveCoreAsync(string outputPath, Func<string, Task>? copyTo, bool? addToLibrary = null)
     {
         if (Workspace is not { } workspace)
         {
@@ -1475,7 +1505,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
             }
 
             HasUnsavedChanges = false;
-            if (AddToLibrary && _libraryService is not null)
+            if ((addToLibrary ?? AddToLibrary) && _libraryService is not null)
             {
                 await _libraryService.ImportLocalComicAsync(outputPath);
             }

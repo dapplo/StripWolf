@@ -1869,4 +1869,10 @@
   <data name="PdfPageQualityDescription" xml:space="preserve">
     <value>Wie PDF-Seiten beim Lesen und Importieren zu Bildern werden. „Qualität beibehalten“ verwendet die im PDF gespeicherten Seitenbilder unverändert (auf Desktops), andere Seiten werden in der Auflösung ihrer Bilder gerendert. Der Comic-Editor behält immer die Qualität.</value>
   </data>
+  <data name="EditorSaveToLibrary" xml:space="preserve">
+    <value>In Bibliothek speichern</value>
+  </data>
+  <data name="EditorSaveToLibraryTip" xml:space="preserve">
+    <value>Speichert ein neues CBZ im Bibliotheksordner und fügt es der Bibliothek hinzu</value>
+  </data>
 </root>

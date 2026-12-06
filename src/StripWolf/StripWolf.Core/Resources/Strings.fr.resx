@@ -1869,4 +1869,10 @@
   <data name="PdfPageQualityDescription" xml:space="preserve">
     <value>Comment les pages PDF deviennent des images à la lecture et à l'importation. « Conserver la qualité » utilise telles quelles les images de page stockées dans le PDF (sur ordinateur), les autres pages sont rendues à la résolution de leurs images. L'éditeur de BD conserve toujours la qualité.</value>
   </data>
+  <data name="EditorSaveToLibrary" xml:space="preserve">
+    <value>Enregistrer dans la bibliothèque</value>
+  </data>
+  <data name="EditorSaveToLibraryTip" xml:space="preserve">
+    <value>Enregistre un nouveau CBZ dans le dossier de la bibliothèque et l'ajoute à la bibliothèque</value>
+  </data>
 </root>

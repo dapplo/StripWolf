@@ -613,6 +613,8 @@ public class Loc : INotifyPropertyChanged
     public string EditorEditComicButton => GetString();
     public string EditorEditComicTip => GetString();
     public string EditorChooseComic => GetString();
+    public string EditorSaveToLibrary => GetString();
+    public string EditorSaveToLibraryTip => GetString();
     public string EditorShowInFolderFailed => GetString();
     public string EditorOriginalFile => GetString();
     public string EditorShowInFolder => GetString();

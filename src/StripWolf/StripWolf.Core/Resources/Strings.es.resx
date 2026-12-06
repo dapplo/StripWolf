@@ -1869,4 +1869,10 @@
   <data name="PdfPageQualityDescription" xml:space="preserve">
     <value>Cómo se convierten las páginas PDF en imágenes al leer e importar. «Mantener la calidad» usa sin cambios las imágenes de página guardadas en el PDF (en escritorio); las demás páginas se renderizan a la resolución de sus imágenes. El editor de cómics siempre mantiene la calidad.</value>
   </data>
+  <data name="EditorSaveToLibrary" xml:space="preserve">
+    <value>Guardar en la biblioteca</value>
+  </data>
+  <data name="EditorSaveToLibraryTip" xml:space="preserve">
+    <value>Guarda un nuevo CBZ en la carpeta de la biblioteca y lo añade a la biblioteca</value>
+  </data>
 </root>

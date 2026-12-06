@@ -1879,4 +1879,10 @@
   <data name="PdfPageQualityDescription" xml:space="preserve">
     <value>Hoe PDF-pagina's afbeeldingen worden bij lezen en importeren. "Kwaliteit behouden" gebruikt de pagina-afbeeldingen uit de PDF ongewijzigd (op desktops), andere pagina's worden op de resolutie van hun afbeeldingen weergegeven. De stripeditor behoudt altijd de kwaliteit.</value>
   </data>
+  <data name="EditorSaveToLibrary" xml:space="preserve">
+    <value>Opslaan in bibliotheek</value>
+  </data>
+  <data name="EditorSaveToLibraryTip" xml:space="preserve">
+    <value>Slaat een nieuwe CBZ op in de bibliotheekmap en voegt hem toe aan de bibliotheek</value>
+  </data>
 </root>

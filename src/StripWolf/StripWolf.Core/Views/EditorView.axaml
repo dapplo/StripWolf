@@ -221,8 +221,13 @@
 
               <CheckBox Content="{Binding EditorWriteAcbf, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding WriteAcbf}"/>
               <CheckBox Content="{Binding EditorAddToLibrary, Source={x:Static res:Loc.Instance}}" IsChecked="{Binding AddToLibrary}"/>
-              <Button Content="{Binding EditorSaveAs, Source={x:Static res:Loc.Instance}}" Click="OnSaveAsClicked" HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Center" Padding="16,10" Classes="accent" IsEnabled="{Binding IsNotBusy}"/>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                <Button Grid.Column="0" Content="{Binding EditorSaveAs, Source={x:Static res:Loc.Instance}}" Click="OnSaveAsClicked" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" Padding="16,10" Classes="accent" IsEnabled="{Binding IsNotBusy}"/>
+                <Button Grid.Column="1" Content="{Binding EditorSaveToLibrary, Source={x:Static res:Loc.Instance}}" Command="{Binding SaveToLibraryCommand}"
+                        ToolTip.Tip="{Binding EditorSaveToLibraryTip, Source={x:Static res:Loc.Instance}}" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" Padding="16,10" IsEnabled="{Binding IsNotBusy}"/>
+              </Grid>
               <TextBlock Classes="hint" Text="{Binding EditorSaveAsHint, Source={x:Static res:Loc.Instance}}"/>
 
               <TextBlock Classes="section" Text="{Binding EditorOriginalFile, Source={x:Static res:Loc.Instance}}"/>
