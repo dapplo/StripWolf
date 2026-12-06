@@ -20,6 +20,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -28,6 +29,7 @@ using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Bmp;
 using SixLabors.ImageSharp.Formats.Png;
 using SixLabors.ImageSharp.PixelFormats;
+using StripWolf.Core.Data;
 using StripWolf.Core.Editing;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
@@ -992,13 +994,18 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         }
 
         IsBusy = true;
+        int applied = 0;
         try
         {
-            var results = new List<(int PageIndex, List<EditorPanel> Panels)>();
             for (int n = 0; n < pageIndices.Count; n++)
             {
                 StatusMessage = string.Format(CultureInfo.CurrentCulture, Loc.Instance.EditorDetectingPanels, n + 1, pageIndices.Count);
                 Progress = n / (double)pageIndices.Count;
+                if (pageIndices[n] >= workspace.Project.Pages.Count)
+                {
+                    continue;
+                }
+
                 var page = workspace.Project.Pages[pageIndices[n]].Clone();
                 var key = $"{workspace.DirectoryPath}|editor|{Guid.NewGuid():N}";
                 var data = await Task.Run(() =>
@@ -1013,23 +1020,22 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
                 var panels = info.IsSplashPage
                     ? []
                     : info.Panels.Select(p => EditorPanel.FromRect(p.X, p.Y, p.Width, p.Height)).ToList();
-                results.Add((pageIndices[n], panels));
+
+                // Each page is shown (and can be edited) as soon as it is detected. The page is looked up again, as
+                // pages may have been moved, changed or undone meanwhile: a page the user already edited is left alone
+                int target = FindUnchangedPage(page, pageIndices[n], overwriteReviewed);
+                if (target >= 0)
+                {
+                    Editor!.Change(() =>
+                    {
+                        Editor.Pages[target].Panels = panels;
+                        Editor.Pages[target].PanelsReviewed = false;
+                    });
+                    applied++;
+                }
             }
 
-            // One undo step for all pages
-            Editor!.Change(() =>
-            {
-                foreach (var (pageIndex, panels) in results)
-                {
-                    var target = Editor.Pages[pageIndex];
-                    if (overwriteReviewed || !target.PanelsReviewed)
-                    {
-                        target.Panels = panels;
-                        target.PanelsReviewed = false;
-                    }
-                }
-            });
-            StatusMessage = string.Format(CultureInfo.CurrentCulture, Loc.Instance.EditorPanelsDetected, results.Count);
+            StatusMessage = string.Format(CultureInfo.CurrentCulture, Loc.Instance.EditorPanelsDetected, applied);
         }
         catch (Exception ex)
         {
@@ -1042,6 +1048,42 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
             Progress = 0;
         }
     }
+
+    /// <summary>
+    /// The index of the page that was detected, when it still looks the same (layout and panels), preferring its old place
+    /// </summary>
+    private int FindUnchangedPage(EditorPage detected, int preferredIndex, bool overwriteReviewed)
+    {
+        if (Editor is not { } editor)
+        {
+            return -1;
+        }
+
+        var layout = LayoutSignature(detected);
+        var panels = PanelSignature(detected);
+        bool Matches(EditorPage page) => (overwriteReviewed || !page.PanelsReviewed) && page.PanelsReviewed == detected.PanelsReviewed &&
+                                         LayoutSignature(page) == layout && PanelSignature(page) == panels;
+
+        if (preferredIndex < editor.Pages.Count && Matches(editor.Pages[preferredIndex]))
+        {
+            return preferredIndex;
+        }
+
+        return editor.Pages.FindIndex(Matches);
+    }
+
+    private static string LayoutSignature(EditorPage page)
+    {
+        var layout = page.Clone();
+        layout.Panels = [];
+        layout.PanelsReviewed = false;
+        layout.Type = null;
+        layout.Bookmark = null;
+        return JsonSerializer.Serialize(layout, StripWolfJsonContext.Default.EditorPage);
+    }
+
+    private static string PanelSignature(EditorPage page) =>
+        JsonSerializer.Serialize(new EditorPage { Panels = page.Panels }, StripWolfJsonContext.Default.EditorPage);
 
     /// <summary>
     /// A panel drawn on the canvas, it follows the selected panel in the reading order (or goes to the end)

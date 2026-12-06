@@ -425,6 +425,7 @@ public sealed class EditorCanvas : Control
         if (properties.IsRightButtonPressed || properties.IsMiddleButtonPressed || properties.IsBarrelButtonPressed)
         {
             _drag = DragMode.Pan;
+            Cursor = MoveCursor;
             _dragStart = position;
             _panStart = _pan;
             e.Pointer.Capture(this);
@@ -612,6 +613,11 @@ public sealed class EditorCanvas : Control
 
         if (_drag == DragMode.None)
         {
+            if (e.Pointer.Type != PointerType.Touch)
+            {
+                UpdateHoverCursor(viewModel, rect, position, Tolerance(e), e.KeyModifiers);
+            }
+
             return;
         }
 
@@ -766,6 +772,11 @@ public sealed class EditorCanvas : Control
     {
         base.OnPointerExited(e);
         _hover = null;
+        if (_drag == DragMode.None)
+        {
+            Cursor = null;
+        }
+
         if (_polygon.Count > 0)
         {
             InvalidateVisual();
@@ -789,6 +800,92 @@ public sealed class EditorCanvas : Control
         double t = Math.Clamp(((p.X - a.X) * (b.X - a.X) + (p.Y - a.Y) * (b.Y - a.Y)) / length, 0, 1);
         return Distance(p, new Point(a.X + t * (b.X - a.X), a.Y + t * (b.Y - a.Y)));
     }
+
+    #region Cursors
+
+    private static readonly Cursor MoveCursor = new(StandardCursorType.SizeAll);
+    private static readonly Cursor DrawCursor = new(StandardCursorType.Cross);
+    private static readonly Cursor VertexCursor = new(StandardCursorType.Hand);
+    private static readonly Cursor TopLeftCursor = new(StandardCursorType.TopLeftCorner);
+    private static readonly Cursor TopRightCursor = new(StandardCursorType.TopRightCorner);
+    private static readonly Cursor BottomRightCursor = new(StandardCursorType.BottomRightCorner);
+    private static readonly Cursor BottomLeftCursor = new(StandardCursorType.BottomLeftCorner);
+
+    private static Cursor CornerCursor(int corner) => corner switch
+    {
+        0 => TopLeftCursor,
+        1 => TopRightCursor,
+        2 => BottomRightCursor,
+        _ => BottomLeftCursor
+    };
+
+    /// <summary>
+    /// Shows what a press would do: resize arrows on a corner, a hand on a polygon point, the move cursor on a panel
+    /// (or the crop area) and a cross where a new panel can be drawn
+    /// </summary>
+    private void UpdateHoverCursor(EditorViewModel viewModel, Rect rect, Point position, double tolerance, KeyModifiers modifiers)
+    {
+        Cursor = HoverCursor(viewModel, rect, position, tolerance, modifiers);
+    }
+
+    private Cursor? HoverCursor(EditorViewModel viewModel, Rect rect, Point position, double tolerance, KeyModifiers modifiers)
+    {
+        if (viewModel.PageImage is null)
+        {
+            return null;
+        }
+
+        var point = ToNormalized(rect, position);
+        switch (viewModel.Tool)
+        {
+            case EditorTool.Polygon:
+                return DrawCursor;
+
+            case EditorTool.Crop:
+                var crop = viewModel.CropRect ?? NormalizedRect.Full;
+                int cropHandle = IndexOfHandle(rect, RectangleHandles(crop.X, crop.Y, crop.Width, crop.Height), position, tolerance);
+                if (cropHandle >= 0)
+                {
+                    return CornerCursor(cropHandle);
+                }
+
+                return ToScreen(rect, crop).Contains(position) ? MoveCursor : DrawCursor;
+        }
+
+        var page = viewModel.CurrentPage;
+        if (page is null)
+        {
+            return null;
+        }
+
+        int selected = viewModel.SelectedPanelIndex;
+        if (selected >= 0 && selected < page.Panels.Count)
+        {
+            var panel = page.Panels[selected];
+            int handle = IndexOfHandle(rect, Handles(panel), position, tolerance);
+            if (handle >= 0)
+            {
+                return panel.IsPolygon ? VertexCursor : CornerCursor(handle);
+            }
+        }
+
+        if (modifiers.HasFlag(KeyModifiers.Shift))
+        {
+            return DrawCursor;
+        }
+
+        foreach (var panel in page.Panels)
+        {
+            if (Contains(panel, point))
+            {
+                return MoveCursor;
+            }
+        }
+
+        return rect.Contains(position) ? DrawCursor : null;
+    }
+
+    #endregion
 
     private static int IndexOfHandle(Rect rect, IReadOnlyList<PanelPoint> handles, Point position, double tolerance)
     {
