@@ -1943,13 +1943,13 @@ public partial class KomgaViewModel : ViewModelBase
         {
             var seriesId = seriesDisplay.Id;
             fetch = ct => KomgaThumbnailCache.GetOrFetchAsync(serverId, "series", seriesId,
-                token => komgaApiService.GetSeriesThumbnailAsync(seriesId, token), ct);
+                (eTag, token) => komgaApiService.GetSeriesThumbnailAsync(seriesId, eTag, token), ct);
         }
         else if (display is KomgaBookDisplay bookDisplay)
         {
             var bookId = bookDisplay.Id;
             fetch = ct => KomgaThumbnailCache.GetOrFetchAsync(serverId, "books", bookId,
-                token => komgaApiService.GetBookThumbnailAsync(bookId, token), ct);
+                (eTag, token) => komgaApiService.GetBookThumbnailAsync(bookId, eTag, token), ct);
         }
         else if (display is KomgaReadListDisplay readListDisplay)
         {

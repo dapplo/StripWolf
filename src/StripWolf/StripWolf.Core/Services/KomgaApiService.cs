@@ -32,6 +32,14 @@ public sealed record KomgaDownloadResult(bool Success, string? ErrorMessage = nu
 public sealed record KomgaDownloadProgress(long DownloadedBytes, long? TotalBytes);
 
 /// <summary>
+/// The answer to a (conditional) thumbnail request
+/// </summary>
+/// <param name="NotModified">304: the thumbnail with the ETag that was sent is still current</param>
+/// <param name="Bytes">The thumbnail (200), null for 304 or an error</param>
+/// <param name="ETag">The validator of the returned thumbnail, null when the server sent none</param>
+public sealed record KomgaThumbnailResponse(bool NotModified, byte[]? Bytes, string? ETag);
+
+/// <summary>
 /// What StripWolf found out about a Komga server.
 /// </summary>
 /// <param name="SupportsSearchListApi">true when the server has POST api/v1/series/list and api/v1/books/list (Komga 1.19.0 and newer)</param>
@@ -388,6 +396,14 @@ public class KomgaApiService : IDisposable
     }
 
     /// <summary>
+    /// Gets the series thumbnail, conditionally: with an ETag the server answers 304 when the thumbnail didn't change
+    /// </summary>
+    public Task<KomgaThumbnailResponse> GetSeriesThumbnailAsync(string seriesId, string? eTag, CancellationToken cancellationToken = default)
+    {
+        return GetThumbnailAsync($"api/v1/series/{seriesId}/thumbnail", eTag, cancellationToken);
+    }
+
+    /// <summary>
     /// Gets series thumbnail
     /// </summary>
     public async Task<byte[]?> GetSeriesThumbnailAsync(string seriesId, CancellationToken cancellationToken = default)
@@ -499,6 +515,91 @@ public class KomgaApiService : IDisposable
         
         using var stream = await response.Content.ReadAsStreamAsync();
         return await JsonSerializer.DeserializeAsync(stream, StripWolfJsonContext.Default.KomgaBook);
+    }
+
+    /// <summary>
+    /// How many series one POST api/v1/books/list of <see cref="GetBooksOfSeriesAsync"/> asks for
+    /// </summary>
+    internal const int SeriesPerBooksListRequest = 20;
+
+    /// <summary>
+    /// Gets the books of several series with POST api/v1/books/list (anyOf seriesId), a few requests instead of one
+    /// GET api/v1/books/{id} per book. Komga has no condition for book ids, so the series of the wanted books are used.
+    /// </summary>
+    /// <returns>The books by id, null when the server is older than Komga 1.19.0 and has no list API</returns>
+    public async Task<Dictionary<string, KomgaBook>?> GetBooksOfSeriesAsync(IReadOnlyCollection<string> seriesIds, int pageSize = 200, CancellationToken cancellationToken = default)
+    {
+        EnsureConfigured();
+
+        var books = new Dictionary<string, KomgaBook>(StringComparer.Ordinal);
+        foreach (var chunk in seriesIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).Chunk(SeriesPerBooksListRequest))
+        {
+            var body = BuildSearchBody(writer => WriteConditions(writer,
+                [w => WriteAnyOf(w, chunk.Select(seriesId => (Action<Utf8JsonWriter>)(c => WriteCondition(c, "seriesId", "is", seriesId))))]));
+            for (var page = 0; ; page++)
+            {
+                using var response = await TrySendListRequestAsync(
+                    $"api/v1/books/list?page={page}&size={pageSize}&sort=metadata.numberSort,asc", body, cancellationToken);
+                if (response is null)
+                {
+                    return null;
+                }
+                response.EnsureSuccessStatusCode();
+
+                await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+                var result = await JsonSerializer.DeserializeAsync(stream, StripWolfJsonContext.Default.KomgaPageKomgaBook, cancellationToken);
+                if (result is null)
+                {
+                    break;
+                }
+
+                foreach (var book in result.Content)
+                {
+                    books[book.Id] = book;
+                }
+
+                if (result.Last || result.Content.Count == 0)
+                {
+                    break;
+                }
+            }
+        }
+
+        return books;
+    }
+
+    /// <summary>
+    /// Gets the book thumbnail, conditionally: with an ETag the server answers 304 when the thumbnail didn't change
+    /// </summary>
+    public Task<KomgaThumbnailResponse> GetBookThumbnailAsync(string bookId, string? eTag, CancellationToken cancellationToken = default)
+    {
+        return GetThumbnailAsync($"api/v1/books/{bookId}/thumbnail", eTag, cancellationToken);
+    }
+
+    private async Task<KomgaThumbnailResponse> GetThumbnailAsync(string url, string? eTag, CancellationToken cancellationToken)
+    {
+        EnsureConfigured();
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*"));
+        if (!string.IsNullOrEmpty(eTag) && EntityTagHeaderValue.TryParse(eTag, out var entityTag))
+        {
+            request.Headers.IfNoneMatch.Add(entityTag);
+        }
+
+        using var response = await _httpClient!.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotModified)
+        {
+            return new KomgaThumbnailResponse(true, null, response.Headers.ETag?.ToString() ?? eTag);
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return new KomgaThumbnailResponse(false, null, null);
+        }
+
+        var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        return new KomgaThumbnailResponse(false, bytes, response.Headers.ETag?.ToString());
     }
 
     /// <summary>
@@ -1339,6 +1440,15 @@ public class KomgaApiService : IDisposable
     /// </summary>
     private async Task<HttpResponseMessage> SendListRequestAsync(string listUrl, string jsonBody, string legacyUrl, CancellationToken cancellationToken = default)
     {
+        return await TrySendListRequestAsync(listUrl, jsonBody, cancellationToken)
+            ?? await _httpClient!.GetAsync(legacyUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends a POST .../list search, null when the server is older than Komga 1.19.0 and doesn't have it
+    /// </summary>
+    private async Task<HttpResponseMessage?> TrySendListRequestAsync(string listUrl, string jsonBody, CancellationToken cancellationToken)
+    {
         var state = Volatile.Read(ref _listApiState);
         if (state != ListApiUnsupported)
         {
@@ -1363,7 +1473,7 @@ public class KomgaApiService : IDisposable
             Logger.Warning($"Komga server has no {listUrl.Split('?')[0]} (Komga older than {KomgaServerCompatibility.MinimumRecommendedVersion}), using the deprecated API");
         }
 
-        return await _httpClient!.GetAsync(legacyUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        return null;
     }
 
     private static HttpRequestMessage CreateListRequest(string listUrl, string jsonBody)

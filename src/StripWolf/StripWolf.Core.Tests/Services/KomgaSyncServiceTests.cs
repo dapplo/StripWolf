@@ -60,6 +60,16 @@ public sealed class KomgaSyncServiceTests
         /// </summary>
         public int? BookStatus { get; set; }
 
+        /// <summary>
+        /// Whether POST api/v1/books/list returns <see cref="BookJson"/> (false: an empty page)
+        /// </summary>
+        public bool ListBooks { get; set; } = true;
+
+        /// <summary>
+        /// When set, POST api/v1/books/list answers with this status code (404: Komga older than 1.19)
+        /// </summary>
+        public int? ListStatus { get; set; }
+
         public IEnumerable<LoopbackRequest> ReadProgressRequests => Server.Requests.Where(request => request.Method == "PATCH");
 
         public static async Task<Context> CreateAsync(bool syncReadProgress = true, bool configureServer = true)
@@ -98,6 +108,19 @@ public sealed class KomgaSyncServiceTests
                 return BookJson is null ? LoopbackResponse.Status(404) : LoopbackResponse.Json(BookJson);
             }
 
+            if (request.Method == "POST" && path == "/api/v1/books/list")
+            {
+                if (ListStatus is { } listStatus)
+                {
+                    return LoopbackResponse.Status(listStatus);
+                }
+
+                var content = ListBooks && BookJson is not null ? BookJson : string.Empty;
+                return LoopbackResponse.Json($$"""
+                    { "content": [ {{content}} ], "totalElements": 1, "totalPages": 1, "last": true, "size": 200, "number": 0, "first": true, "empty": false }
+                    """);
+            }
+
             if (request.Method == "PATCH" && path == $"/api/v1/books/{BookId}/read-progress")
             {
                 return LoopbackResponse.Status(ReadProgressStatus);
@@ -106,7 +129,15 @@ public sealed class KomgaSyncServiceTests
             return LoopbackResponse.Status(404);
         }
 
-        public async Task<Comic> AddKomgaComicAsync(int currentPage, DateTime? readProgressLastModified, bool isCompleted = false, string fileName = "book.cbz")
+        /// <summary>
+        /// Syncs the comic as stored in the database (like the full sync does)
+        /// </summary>
+        public async Task SyncFromDatabaseAsync(Comic comic)
+        {
+            await Sync.SyncComicReadProgressAsync((await Host.Database.GetComicAsync(comic.Id))!);
+        }
+
+        public async Task<Comic> AddKomgaComicAsync(int currentPage, DateTime? readProgressLastModified, bool isCompleted = false, string fileName = "book.cbz", Action<Comic>? configure = null)
         {
             var comic = new Comic
             {
@@ -121,6 +152,7 @@ public sealed class KomgaSyncServiceTests
                 IsCompleted = isCompleted,
                 ReadProgressLastModified = readProgressLastModified
             };
+            configure?.Invoke(comic);
             await Host.Database.SaveComicAsync(comic);
             return comic;
         }
@@ -371,5 +403,150 @@ public sealed class KomgaSyncServiceTests
 
         Assert.Single(context.Server.Requests, request => request.Method == "GET");
         Assert.NotNull(await context.Host.Database.GetComicAsync(first.Id));
+    }
+
+    private static readonly DateTime BookFileLastModified = new(2024, 5, 17, 11, 0, 0, DateTimeKind.Utc);
+
+    private static string BookWithoutHash(string? readProgress = null)
+    {
+        return KomgaJson.Book(BookId, readProgress).Replace("\"fileHash\": \"abc123\"", "\"fileHash\": \"\"", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReplacedFile_ByHash_IsFlagged_AndTheProgressIsNotSynced()
+    {
+        await using var context = await Context.CreateAsync();
+        // Komga reset the progress of the new file
+        context.BookJson = KomgaJson.Book(BookId);
+        var comic = await context.AddKomgaComicAsync(currentPage: 9, readProgressLastModified: DateTime.UtcNow.AddMinutes(-5),
+            configure: c => c.KomgaHash = "old-hash");
+
+        await context.Sync.SyncComicReadProgressAsync(comic);
+        await context.Sync.PushProgressToKomgaAsync(comic);
+
+        Assert.True(comic.KomgaFileReplaced);
+        Assert.Empty(context.ReadProgressRequests);
+        var stored = await context.Host.Database.GetComicAsync(comic.Id);
+        Assert.True(stored!.KomgaFileReplaced);
+        Assert.Equal("old-hash", stored.KomgaHash);
+        Assert.Equal(9, stored.CurrentPage);
+    }
+
+    [Fact]
+    public async Task SameHash_SyncsTheProgress_AndStoresTheFileState()
+    {
+        await using var context = await Context.CreateAsync();
+        var comic = await context.AddKomgaComicAsync(currentPage: 9, readProgressLastModified: DateTime.UtcNow.AddMinutes(-5),
+            configure: c => c.KomgaHash = "abc123");
+
+        await context.Sync.SyncComicReadProgressAsync(comic);
+
+        Assert.False(comic.KomgaFileReplaced);
+        Assert.Single(context.ReadProgressRequests);
+        var stored = await context.Host.Database.GetComicAsync(comic.Id);
+        Assert.Equal(15105, stored!.KomgaFileSize);
+        Assert.Equal(BookFileLastModified, DateTime.SpecifyKind(stored.KomgaFileLastModified!.Value, DateTimeKind.Utc));
+    }
+
+    [Fact]
+    public async Task NoHashStored_TakesTheHashFromKomga()
+    {
+        await using var context = await Context.CreateAsync();
+        var comic = await context.AddKomgaComicAsync(currentPage: 0, readProgressLastModified: null);
+
+        await context.Sync.SyncComicReadProgressAsync(comic);
+
+        Assert.False(comic.KomgaFileReplaced);
+        Assert.Equal("abc123", (await context.Host.Database.GetComicAsync(comic.Id))!.KomgaHash);
+    }
+
+    [Theory]
+    [InlineData(15105L, 0, false)]
+    [InlineData(20000L, 0, true)]
+    [InlineData(15105L, 60, true)]
+    public async Task NoHashOnKomga_ComparesSizeAndFileTime(long downloadedSize, int downloadedSecondsEarlier, bool replaced)
+    {
+        await using var context = await Context.CreateAsync();
+        context.BookJson = BookWithoutHash();
+        var comic = await context.AddKomgaComicAsync(currentPage: 3, readProgressLastModified: DateTime.UtcNow.AddMinutes(-5),
+            configure: c =>
+            {
+                c.KomgaHash = "abc123";
+                c.KomgaFileSize = downloadedSize;
+                c.KomgaFileLastModified = BookFileLastModified.AddSeconds(-downloadedSecondsEarlier);
+            });
+
+        await context.SyncFromDatabaseAsync(comic);
+
+        var stored = await context.Host.Database.GetComicAsync(comic.Id);
+        Assert.Equal(replaced, stored!.KomgaFileReplaced);
+        Assert.Equal(replaced ? 0 : 1, context.ReadProgressRequests.Count());
+    }
+
+    [Fact]
+    public async Task ReplacedFileRestored_ClearsTheFlag()
+    {
+        await using var context = await Context.CreateAsync();
+        var comic = await context.AddKomgaComicAsync(currentPage: 3, readProgressLastModified: DateTime.UtcNow.AddMinutes(-5),
+            configure: c =>
+            {
+                c.KomgaHash = "abc123";
+                c.KomgaFileReplaced = true;
+            });
+
+        await context.Sync.SyncComicReadProgressAsync(comic);
+
+        Assert.False((await context.Host.Database.GetComicAsync(comic.Id))!.KomgaFileReplaced);
+        Assert.Single(context.ReadProgressRequests);
+    }
+
+    [Fact]
+    public async Task SyncAllComicsAsync_ListsTheBooksBySeries_InsteadOfOneRequestPerComic()
+    {
+        await using var context = await Context.CreateAsync();
+        context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
+        var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
+            configure: c => c.KomgaSeriesId = "0SER1");
+
+        await context.Sync.SyncAllComicsAsync();
+
+        var stored = await context.Host.Database.GetComicAsync(comic.Id);
+        Assert.Equal(19, stored!.CurrentPage);
+        var request = Assert.Single(context.Server.Requests);
+        Assert.Equal("POST", request.Method);
+        Assert.Equal("/api/v1/books/list", request.PathAndQuery.Split('?')[0]);
+        using var body = JsonDocument.Parse(request.Body);
+        var seriesCondition = body.RootElement.GetProperty("condition").GetProperty("anyOf")[0].GetProperty("seriesId");
+        Assert.Equal("0SER1", seriesCondition.GetProperty("value").GetString());
+    }
+
+    [Fact]
+    public async Task SyncAllComicsAsync_BookNotInTheList_IsRequestedOnItsOwn()
+    {
+        await using var context = await Context.CreateAsync();
+        context.ListBooks = false;
+        context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
+        var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
+            configure: c => c.KomgaSeriesId = "0SER1");
+
+        await context.Sync.SyncAllComicsAsync();
+
+        Assert.Equal(19, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
+        Assert.Equal(new[] { "POST", "GET" }, context.Server.Requests.Select(request => request.Method));
+    }
+
+    [Fact]
+    public async Task SyncAllComicsAsync_OldKomga_RequestsEachBook()
+    {
+        await using var context = await Context.CreateAsync();
+        context.ListStatus = 404;
+        context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
+        var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
+            configure: c => c.KomgaSeriesId = "0SER1");
+
+        await context.Sync.SyncAllComicsAsync();
+
+        Assert.Equal(19, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
+        Assert.Equal(new[] { "POST", "GET" }, context.Server.Requests.Select(request => request.Method));
     }
 }

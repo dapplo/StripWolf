@@ -1255,6 +1255,9 @@
   <data name="KomgaSyncFailed" xml:space="preserve">
     <value>Sync failed</value>
   </data>
+  <data name="KomgaFileReplaced" xml:space="preserve">
+    <value>Changed on Komga, download it again for the new version (reading progress is not synced until then)</value>
+  </data>
   <data name="ReaderImageQuality" xml:space="preserve">
     <value>Image quality</value>
   </data>

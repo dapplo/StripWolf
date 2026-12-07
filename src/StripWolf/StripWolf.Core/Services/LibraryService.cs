@@ -730,6 +730,8 @@ public class LibraryService
             {
                 KomgaId = downloadedFile.Book.Id,
                 KomgaHash = downloadedFile.Book.FileHash,
+                KomgaFileSize = downloadedFile.Book.SizeBytes > 0 ? downloadedFile.Book.SizeBytes : null,
+                KomgaFileLastModified = KomgaFileChange.NormalizeFileLastModified(downloadedFile.Book.FileLastModified),
                 KomgaSeriesId = downloadedFile.Book.SeriesId,
                 Title = downloadedFile.Book.Metadata?.Title ?? downloadedFile.Book.Name,
                 SeriesName = downloadedFile.Book.SeriesTitle,

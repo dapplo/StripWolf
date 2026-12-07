@@ -200,6 +200,7 @@ public sealed class LibraryServiceTests
             Password = "secret"
         }));
         var book = CreateKomgaBook("application/x-7z-compressed", archive.Length);
+        book.FileLastModified = new DateTime(2024, 5, 17, 11, 0, 0, DateTimeKind.Utc);
 
         var comic = await host.Library.DownloadFromKomgaAsync(book, serverId: 9, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -211,6 +212,10 @@ public sealed class LibraryServiceTests
         Assert.Equal("0BOOK1", comic.KomgaId);
         Assert.Equal(9, comic.KomgaServerId);
         Assert.Equal(4, comic.PageCount);
+        // The server's file as downloaded, to detect a replaced file later (the local file was converted)
+        Assert.Equal(archive.Length, comic.KomgaFileSize);
+        Assert.Equal(book.FileLastModified, comic.KomgaFileLastModified);
+        Assert.False(comic.KomgaFileReplaced);
         Assert.NotNull(comic.CoverPath);
         Assert.Equal(TestFiles.ExpectedPageNames, await host.Reader.GetPageNamesAsync(comic.FilePath));
         // Only the converted CBZ is left: no downloaded .cb7, .partial or .partial.validator

@@ -538,6 +538,8 @@ public partial class LibraryViewModel : ViewModelBase
                     existing.KomgaId = newItem.KomgaId;
                     existing.KomgaSeriesId = newItem.KomgaSeriesId;
                     existing.KomgaServerId = newItem.KomgaServerId;
+                    existing.KomgaHash = newItem.KomgaHash;
+                    existing.KomgaFileReplaced = newItem.KomgaFileReplaced;
                 }
                 
                 // Move to correct position if needed (usually it already is, then no IndexOf is needed)

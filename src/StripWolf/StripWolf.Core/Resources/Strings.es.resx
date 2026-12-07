@@ -1131,6 +1131,9 @@
   <data name="KomgaSyncFailed" xml:space="preserve">
     <value>Error de sincronización</value>
   </data>
+  <data name="KomgaFileReplaced" xml:space="preserve">
+    <value>Cambiado en Komga, descárgalo de nuevo para obtener la nueva versión (el progreso de lectura no se sincroniza hasta entonces)</value>
+  </data>
   <data name="ReaderImageQuality" xml:space="preserve">
     <value>Calidad de imagen</value>
   </data>

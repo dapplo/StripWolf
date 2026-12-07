@@ -63,6 +63,26 @@ public partial class Comic : ObservableObject
     private int? _komgaServerId;
 
     /// <summary>
+    /// The size of the book file on the Komga server when it was downloaded (Komga's sizeBytes, the local file can be
+    /// converted). With <see cref="KomgaFileLastModified"/> it detects a replaced file when Komga has no file hash.
+    /// </summary>
+    [ObservableProperty]
+    private long? _komgaFileSize;
+
+    /// <summary>
+    /// The modification time of the book file on the Komga server when it was downloaded (Komga's fileLastModified, UTC).
+    /// Not the book's lastModified, that also changes with metadata edits.
+    /// </summary>
+    [ObservableProperty]
+    private DateTime? _komgaFileLastModified;
+
+    /// <summary>
+    /// The book file on the Komga server was replaced after the download, the local copy is outdated
+    /// </summary>
+    [ObservableProperty]
+    private bool _komgaFileReplaced;
+
+    /// <summary>
     /// Title of the comic
     /// </summary>
     [ObservableProperty]
