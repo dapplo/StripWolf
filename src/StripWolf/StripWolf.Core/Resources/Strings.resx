@@ -1234,6 +1234,9 @@
   <data name="ImportFailed" xml:space="preserve">
     <value>Import failed: {0}</value>
   </data>
+  <data name="NotAComicFile" xml:space="preserve">
+    <value>'{0}' is not a comic file StripWolf can open</value>
+  </data>
   <data name="KomgaSyncPending" xml:space="preserve">
     <value>Pending sync</value>
   </data>

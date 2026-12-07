@@ -334,6 +334,21 @@ public class CloudLibraryService : ICloudLibraryService
                 await tempStream.FlushAsync();
             }
 
+            // A content URI can have a display name without (comic) extension, e.g. an id from the Downloads app:
+            // recognize the comic by its content, without an extension it would never be imported or opened.
+            if (!ComicConstants.IsSupportedComicFile(sanitizedName))
+            {
+                string? detectedExtension;
+                await using (var detectStream = File.OpenRead(tempPath))
+                {
+                    detectedExtension = ComicConstants.DetectComicExtension(detectStream);
+                }
+                if (detectedExtension is not null)
+                {
+                    sanitizedName = ComicConstants.WithComicExtension(sanitizedName, detectedExtension);
+                }
+            }
+
             // Handle file collision by appending _1, _2 etc. The same file opened again (e.g. "open with" on Android,
             // which always hands over a content URI) used to be copied again under a new name, and imported as
             // another comic every time: reuse the earlier copy when it has the same content.

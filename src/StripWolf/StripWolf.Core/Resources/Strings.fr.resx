@@ -1110,6 +1110,9 @@
   <data name="ImportFailed" xml:space="preserve">
     <value>Échec de l'importation : {0}</value>
   </data>
+  <data name="NotAComicFile" xml:space="preserve">
+    <value>'{0}' n'est pas un fichier de bande dessinée que StripWolf peut ouvrir</value>
+  </data>
   <data name="KomgaSyncPending" xml:space="preserve">
     <value>Synchronisation en attente</value>
   </data>

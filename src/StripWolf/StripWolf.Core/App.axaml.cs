@@ -208,12 +208,22 @@ public partial class App : Application
             };
         }
 
-        if (ApplicationLifetime is IActivatableLifetime activatable)
+        // IActivatableLifetime is a platform feature, not something the application lifetime implements: on Android
+        // (Avalonia 12 IActivityApplicationLifetime) "ApplicationLifetime is IActivatableLifetime" was always false, so
+        // "Open with" brought StripWolf to the front but the file was never opened, and resuming never synced.
+        if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
         {
             activatable.Activated += async (s, e) =>
             {
                 if (e.Kind == ActivationKind.Background)
                 {
+                    // Desktop never got this event before (macOS raises it whenever the app becomes active again),
+                    // keep the resume sync to the mobile platforms where the app is really suspended.
+                    if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime)
+                    {
+                        return;
+                    }
+
                     // async void handler: an exception must not crash the app when it is resumed
                     try
                     {
@@ -242,7 +252,8 @@ public partial class App : Application
                                 }
                                 catch (Exception ex)
                                 {
-                                    System.Diagnostics.Debug.WriteLine($"App: Failed to open activated file: {ex.Message}");
+                                    // Console ends up in logcat on Android, Debug output doesn't in a release build
+                                    Console.WriteLine($"App: Failed to open activated file: {ex}");
                                 }
                             });
                         }

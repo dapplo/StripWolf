@@ -927,8 +927,15 @@ public partial class MainViewModel : ViewModelBase
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(filePath) || !ComicConstants.IsSupportedComicFile(filePath))
+            if (string.IsNullOrWhiteSpace(filePath))
             {
+                return;
+            }
+            if (!ComicConstants.IsSupportedComicFile(filePath))
+            {
+                // Opened by a double-click or "open with": say why nothing happens
+                _libraryViewModel.ErrorMessage = string.Format(Resources.Loc.Instance.ImportFailed,
+                    string.Format(Resources.Loc.Instance.NotAComicFile, Path.GetFileName(filePath)));
                 return;
             }
 
@@ -967,22 +974,41 @@ public partial class MainViewModel : ViewModelBase
             }
 
             var localPath = file.TryGetLocalPath();
+            var copied = false;
             if (string.IsNullOrEmpty(localPath) || !File.Exists(localPath))
             {
                 // Copy/stream to the local comics directory
                 localPath = await _cloudLibraryService.CopyToLocalDirectoryAsync(file, _libraryService.ComicsDirectory);
+                copied = true;
             }
 
             if (string.IsNullOrEmpty(localPath) || !File.Exists(localPath))
             {
+                // E.g. the content URI couldn't be read: without a message nothing happened at all
+                _libraryViewModel.ErrorMessage = string.Format(Resources.Loc.Instance.ImportFailed, file.Name);
                 return;
+            }
+
+            if (copied && !ComicConstants.IsSupportedComicFile(localPath))
+            {
+                // Not a comic (not even by its content): don't leave the copy in the comics directory
+                try
+                {
+                    File.Delete(localPath);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Failed to delete '{localPath}': {ex.Message}");
+                }
             }
 
             await OpenFileAsync(localPath);
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Failed to open storage file: {ex.Message}");
+            // Console ends up in logcat on Android, Debug output doesn't in a release build
+            Console.WriteLine($"Failed to open storage file: {ex}");
+            _libraryViewModel.ErrorMessage = string.Format(Resources.Loc.Instance.ImportFailed, ex.Message);
         }
     }
 }

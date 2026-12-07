@@ -1120,6 +1120,9 @@
   <data name="ImportFailed" xml:space="preserve">
     <value>Importeren mislukt: {0}</value>
   </data>
+  <data name="NotAComicFile" xml:space="preserve">
+    <value>'{0}' is geen stripbestand dat StripWolf kan openen</value>
+  </data>
   <data name="KomgaSyncPending" xml:space="preserve">
     <value>Synchronisatie in afwachting</value>
   </data>
