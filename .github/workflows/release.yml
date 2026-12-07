@@ -21,6 +21,7 @@ jobs:
       hash: ${{ steps.version.outputs.hash }}
       android_version_code: ${{ steps.version.outputs.android_version_code }}
       display_version: ${{ steps.version.outputs.display_version }}
+      android_matrix: ${{ steps.android.outputs.matrix }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -53,6 +54,22 @@ jobs:
           MINOR="${{ steps.gitversion.outputs.minor }}"
           PATCH="${{ steps.gitversion.outputs.patch }}"
           echo "android_version_code=$(( MAJOR * 1000000 + MINOR * 1000 + PATCH ))" >> $GITHUB_OUTPUT
+
+      - name: Choose the Android packages
+        id: android
+        # The Play Store bundle is only built when it can be uploaded: with the PLAY_SERVICE_ACCOUNT_KEY secret.
+        # A secret can't be used in a job's if or matrix, so the matrix of build-android is decided here.
+        run: |
+          APK_ARM='{"name":"arm64 APK","publish_args":"-r android-arm64 -p:RuntimeIdentifier=android-arm64","find":"*-Signed.apk","asset":"StripWolf-Android-arm64","extension":"apk"}'
+          APK_X64='{"name":"x64 APK","publish_args":"-r android-x64 -p:RuntimeIdentifier=android-x64","find":"*-Signed.apk","asset":"StripWolf-Android-x86_64","extension":"apk"}'
+          AAB='{"name":"App Bundle (Play Store)","publish_args":"-p:AndroidPackageFormat=aab -p:AndroidCreatePackagePerAbi=false -p:IsPlayStoreBuild=true","find":"*-Signed.aab","asset":"StripWolf-Android","extension":"aab"}'
+          if [ -n "$PLAY_SERVICE_ACCOUNT_KEY" ]; then
+            echo "matrix=[$APK_ARM,$APK_X64,$AAB]" >> $GITHUB_OUTPUT
+          else
+            echo "matrix=[$APK_ARM,$APK_X64]" >> $GITHUB_OUTPUT
+          fi
+        env:
+          PLAY_SERVICE_ACCOUNT_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_KEY }}
 
       - name: Generate release notes
         id: release_notes
@@ -222,30 +239,11 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     # Each package compiles and trims the whole app, one after the other that took ~10 minutes:
-    # build them in parallel jobs.
+    # build them in parallel jobs. The packages (the Play Store bundle only with its upload key) come from prepare.
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - name: arm64 APK
-            publish_args: -r android-arm64 -p:RuntimeIdentifier=android-arm64
-            find: "*-Signed.apk"
-            asset: StripWolf-Android-arm64
-            extension: apk
-          - name: x64 APK
-            publish_args: -r android-x64 -p:RuntimeIdentifier=android-x64
-            find: "*-Signed.apk"
-            asset: StripWolf-Android-x86_64
-            extension: apk
-          # The Play Store bundle isn't built while StripWolf isn't published there (android.yml still checks it
-          # compiles on pull requests). To publish, add this entry back and set the PLAY_SERVICE_ACCOUNT_KEY secret:
-          # - name: App Bundle (Play Store)
-          #   publish_args: >-
-          #     -p:AndroidPackageFormat=aab -p:AndroidCreatePackagePerAbi=false -p:IsPlayStoreBuild=true
-          #     -p:RuntimeIdentifiers='"android-arm64;android-x64"'
-          #   find: "*-Signed.aab"
-          #   asset: StripWolf-Android
-          #   extension: aab
+        include: ${{ fromJSON(needs.prepare.outputs.android_matrix) }}
     name: build-android (${{ matrix.name }})
     env:
       # Job level: a step's own env isn't available yet in its if condition, so the Google Play upload was always skipped
@@ -290,9 +288,14 @@ jobs:
 
       - name: Build Android ${{ matrix.name }}
         run: |
+          # The bundle holds both ABIs (the quotes keep MSBuild from splitting the list at the semicolon)
+          RIDS=()
+          if [ "${{ matrix.extension }}" = "aab" ]; then
+            RIDS=(-p:RuntimeIdentifiers='"android-arm64;android-x64"')
+          fi
           dotnet publish src/StripWolf/StripWolf.Android/StripWolf.Android.csproj -c Release -o publish/android \
             -p:DebugType=none -p:DebugSymbols=false -p:AllowedReferenceRelatedFileExtensions=none \
-            ${{ matrix.publish_args }} \
+            ${{ matrix.publish_args }} "${RIDS[@]}" \
             -p:ApplicationVersion=${{ needs.prepare.outputs.android_version_code }} \
             -p:ApplicationDisplayVersion=${{ needs.prepare.outputs.display_version }}
         env:
