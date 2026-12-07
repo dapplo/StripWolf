@@ -41,6 +41,12 @@ public class KomgaSyncService
     /// interval after the last one those requests are skipped.
     /// </summary>
     internal static readonly TimeSpan SyncAllMinimumInterval = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// After the connection came back the books are listed again (see <see cref="SyncAfterReconnectAsync"/>), unless the
+    /// last full sync was less than this ago: a connection which drops and returns repeatedly doesn't list them each time.
+    /// </summary>
+    internal static readonly TimeSpan ReconnectSyncMinimumInterval = TimeSpan.FromMinutes(1);
     private DateTime _lastSyncAllUtc = DateTime.MinValue;
     private int _readerComicId;
 
@@ -143,6 +149,14 @@ public class KomgaSyncService
             // was deleted and "Synced to Komga" was shown even for a 401/403/500 response.
             comic.KomgaSyncState = KomgaSyncState.Failed;
             return false;
+        }
+
+        // The reader may have queued a newer page while the request was running: keep that one for the next push
+        var stillPending = await _databaseService.GetPendingKomgaReadProgressAsync(comic.Id);
+        if (stillPending is not null && (stillPending.Page != pendingReadProgress.Page || stillPending.IsCompleted != pendingReadProgress.IsCompleted))
+        {
+            comic.KomgaSyncState = KomgaSyncState.Pending;
+            return true;
         }
 
         await _databaseService.DeletePendingKomgaReadProgressAsync(comic.Id);
@@ -504,6 +518,97 @@ public class KomgaSyncService
         {
             semaphore.Release();
         }
+    }
+
+    /// <summary>
+    /// Sends the queued reading progress of all comics to Komga, one request per comic (Komga has no bulk call for the
+    /// read progress). Nothing is listed or pulled, when nothing is queued no request is made.
+    /// The comic open in the reader is skipped: the reader syncs it itself.
+    /// </summary>
+    /// <returns>The number of comics whose progress was sent</returns>
+    public async Task<int> FlushPendingReadProgressAsync()
+    {
+        var settings = _settingsService.LoadSettings();
+        if (!settings.SyncReadProgress)
+        {
+            return 0;
+        }
+
+        var pushedCount = 0;
+        var pendingByServer = (await _databaseService.GetAllPendingKomgaReadProgressAsync())
+            .Where(pendingReadProgress => pendingReadProgress.ComicId != ReaderComicId)
+            .GroupBy(pendingReadProgress => pendingReadProgress.ServerId);
+        foreach (var serverGroup in pendingByServer)
+        {
+            var server = settings.Servers.FirstOrDefault(s => s.Id == serverGroup.Key);
+            if (server is null)
+            {
+                continue;
+            }
+
+            var komgaApiService = _komgaApiServiceFactory.GetForServer(server);
+            foreach (var pendingReadProgress in serverGroup)
+            {
+                var comic = await _libraryService.GetComicAsync(pendingReadProgress.ComicId);
+                if (comic is null || comic.Source != ComicSource.Komga || comic.KomgaFileReplaced)
+                {
+                    // A replaced file: the queued progress belongs to the old version, it stays queued
+                    continue;
+                }
+
+                var semaphore = GetComicSemaphore(comic.Id);
+                await semaphore.WaitAsync();
+                try
+                {
+                    if (!await TryPushPendingReadProgressAsync(comic, server, komgaApiService))
+                    {
+                        // The server refuses or doesn't answer: the other comics would fail the same way
+                        Logger.Info($"Komga: sending the queued reading progress to server '{server.Name}' stopped after a failed request");
+                        break;
+                    }
+                    pushedCount++;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+                {
+                    Logger.Info($"Komga: sending the queued reading progress to server '{server.Name}' stopped after a connection error: {ex.Message}");
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error($"Komga: sending the queued reading progress of '{comic.Title}' (Komga ID: {comic.KomgaId}) failed", ex);
+                }
+                finally
+                {
+                    semaphore.Release();
+                }
+            }
+        }
+
+        if (pushedCount > 0)
+        {
+            Logger.Info($"Komga: sent the queued reading progress of {pushedCount} comic(s)");
+        }
+        return pushedCount;
+    }
+
+    /// <summary>
+    /// The internet connection came back: first the queued reading progress is sent (it waited for the connection),
+    /// then the books are listed by series to pick up what was read on other devices meanwhile. The listing is skipped
+    /// when the last full sync was less than <see cref="ReconnectSyncMinimumInterval"/> ago.
+    /// </summary>
+    public async Task SyncAfterReconnectAsync()
+    {
+        try
+        {
+            await FlushPendingReadProgressAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Komga: sending the queued reading progress after the connection came back failed", ex);
+        }
+
+        var force = DateTime.UtcNow - _lastSyncAllUtc >= ReconnectSyncMinimumInterval;
+        await SyncAllComicsAsync(force);
     }
 
     /// <summary>

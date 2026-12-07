@@ -549,4 +549,90 @@ public sealed class KomgaSyncServiceTests
         Assert.Equal(19, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
         Assert.Equal(new[] { "POST", "GET" }, context.Server.Requests.Select(request => request.Method));
     }
+
+    private static Task QueueProgressAsync(Context context, Comic comic, int page)
+    {
+        return context.Host.Database.SavePendingKomgaReadProgressAsync(comic.Id, BookId, ServerId, page, false, DateTime.UtcNow);
+    }
+
+    [Fact]
+    public async Task FlushPendingReadProgressAsync_SendsTheQueue_AndSkipsTheOpenComic()
+    {
+        await using var context = await Context.CreateAsync();
+        var queued = await context.AddKomgaComicAsync(currentPage: 4, readProgressLastModified: DateTime.UtcNow);
+        var open = await context.AddKomgaComicAsync(currentPage: 9, readProgressLastModified: DateTime.UtcNow, fileName: "second.cbz");
+        await QueueProgressAsync(context, queued, 4);
+        await QueueProgressAsync(context, open, 9);
+        context.Sync.ReaderComicId = open.Id;
+
+        var pushed = await context.Sync.FlushPendingReadProgressAsync();
+
+        Assert.Equal(1, pushed);
+        // Only the queued page is sent: nothing is listed or requested
+        var request = Assert.Single(context.Server.Requests);
+        Assert.Equal((5, false), ParseProgress(request));
+        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(queued.Id));
+        Assert.NotNull(await context.Host.Database.GetPendingKomgaReadProgressAsync(open.Id));
+    }
+
+    [Fact]
+    public async Task FlushPendingReadProgressAsync_NothingQueued_MakesNoRequest()
+    {
+        await using var context = await Context.CreateAsync();
+        await context.AddKomgaComicAsync(currentPage: 4, readProgressLastModified: DateTime.UtcNow);
+
+        Assert.Equal(0, await context.Sync.FlushPendingReadProgressAsync());
+        Assert.Empty(context.Server.Requests);
+    }
+
+    [Fact]
+    public async Task FlushPendingReadProgressAsync_ServerFails_StopsAndKeepsTheQueue()
+    {
+        await using var context = await Context.CreateAsync();
+        context.ReadProgressStatus = 500;
+        var first = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow);
+        var second = await context.AddKomgaComicAsync(currentPage: 2, readProgressLastModified: DateTime.UtcNow, fileName: "second.cbz");
+        await QueueProgressAsync(context, first, 1);
+        await QueueProgressAsync(context, second, 2);
+
+        Assert.Equal(0, await context.Sync.FlushPendingReadProgressAsync());
+
+        Assert.Single(context.ReadProgressRequests);
+        Assert.NotNull(await context.Host.Database.GetPendingKomgaReadProgressAsync(first.Id));
+        Assert.NotNull(await context.Host.Database.GetPendingKomgaReadProgressAsync(second.Id));
+    }
+
+    [Fact]
+    public async Task SyncAfterReconnectAsync_SendsTheQueueFirst_ThenListsTheBooks()
+    {
+        await using var context = await Context.CreateAsync();
+        var modified = DateTime.UtcNow.AddMinutes(-10);
+        context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 7, completed: false, modified));
+        var comic = await context.AddKomgaComicAsync(currentPage: 6, readProgressLastModified: modified,
+            configure: c => c.KomgaSeriesId = "0SER1");
+        await QueueProgressAsync(context, comic, 6);
+
+        await context.Sync.SyncAfterReconnectAsync();
+
+        Assert.Equal(new[] { "PATCH", "POST" }, context.Server.Requests.Select(request => request.Method));
+        Assert.Equal((7, false), ParseProgress(context.ReadProgressRequests.Single()));
+        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+    }
+
+    [Fact]
+    public async Task SyncAfterReconnectAsync_RightAfterAFullSync_OnlySendsTheQueue()
+    {
+        await using var context = await Context.CreateAsync();
+        var modified = DateTime.UtcNow.AddMinutes(-10);
+        context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 2, completed: false, modified));
+        var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: modified,
+            configure: c => c.KomgaSeriesId = "0SER1");
+        await context.Sync.SyncAllComicsAsync();
+        await QueueProgressAsync(context, comic, 6);
+
+        await context.Sync.SyncAfterReconnectAsync();
+
+        Assert.Equal(new[] { "POST", "PATCH" }, context.Server.Requests.Select(request => request.Method));
+        Assert.Equal((7, false), ParseProgress(context.ReadProgressRequests.Single()));
+    }
 }

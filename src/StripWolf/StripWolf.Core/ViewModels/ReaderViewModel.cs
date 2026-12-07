@@ -44,6 +44,13 @@ public partial class ReaderViewModel : ViewModelBase
     private readonly SettingsService _settingsService;
     private readonly EpubShadowConversionService _epubShadowConversionService;
     private readonly DispatcherTimer _periodicSyncTimer;
+
+    /// <summary>
+    /// Sends the page to Komga once the reader stopped turning pages for <see cref="IdlePushDelay"/>, so another
+    /// device sees where the reader is without waiting for the periodic sync or the reader to close
+    /// </summary>
+    private readonly DispatcherTimer _idlePushTimer;
+    internal static readonly TimeSpan IdlePushDelay = TimeSpan.FromSeconds(30);
     private string? _readerFilePath;
     private CancellationTokenSource? _saveProgressCts;
 
@@ -900,7 +907,52 @@ public partial class ReaderViewModel : ViewModelBase
             }
         };
 
+        _idlePushTimer = new DispatcherTimer
+        {
+            Interval = IdlePushDelay
+        };
+        _idlePushTimer.Tick += async (_, _) =>
+        {
+            _idlePushTimer.Stop();
+            if (!_isComicOpen)
+            {
+                return;
+            }
+
+            // async void event handler: an exception here would otherwise crash the application
+            try
+            {
+                await SyncProgressWithKomgaAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ReaderViewModel: Komga push after reading stopped failed: {ex.Message}");
+            }
+        };
+
         Title = "Reader";
+    }
+
+    /// <summary>
+    /// A page turn was saved: (re)start the wait before the page is sent to Komga
+    /// </summary>
+    private void RestartIdlePushTimer(Comic comic)
+    {
+        if (comic.Source != ComicSource.Komga || string.IsNullOrEmpty(comic.KomgaId))
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_isComicOpen || !ReferenceEquals(Comic, comic))
+            {
+                return;
+            }
+
+            _idlePushTimer.Stop();
+            _idlePushTimer.Start();
+        });
     }
 
     private void ReleaseReaderResources()
@@ -908,6 +960,7 @@ public partial class ReaderViewModel : ViewModelBase
         _isComicOpen = false;
         _komgaSyncService.ReaderComicId = null;
         _periodicSyncTimer.Stop();
+        _idlePushTimer.Stop();
         ClearKomgaSyncPrompt();
         if (Comic is not null && HasPendingEpubConversion)
         {
@@ -1932,6 +1985,10 @@ public partial class ReaderViewModel : ViewModelBase
 
             await _libraryService.UpdateReadingProgressAsync(comic, currentPage, notifyLibraryChanged: false);
             OnPropertyChanged(nameof(KomgaSyncStatus));
+            if (!forceImmediate)
+            {
+                RestartIdlePushTimer(comic);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -3066,12 +3123,13 @@ public partial class ReaderViewModel : ViewModelBase
         // A comic which was blocked (trial limit) or failed to load has no progress: saving it marked it as started
         if (_isComicOpen)
         {
-            // Fire and forget the Komga sync in the background so it doesn't delay UI closing
-            _ = SyncProgressWithKomgaAsync();
-
             // Await the (fast, local) progress save: the reader saves without raising LibraryChanged, the library
-            // refresh that follows must see the final position.
+            // refresh that follows must see the final position. It also has to finish before the push to Komga,
+            // which sends the page of the comic as saved: started first, it could send the page before the last one.
             await SaveProgressAsync(forceImmediate: true);
+
+            // Fire and forget the Komga push in the background so it doesn't delay UI closing
+            _ = SyncProgressWithKomgaAsync();
         }
         ReleaseReaderResources();
     }
