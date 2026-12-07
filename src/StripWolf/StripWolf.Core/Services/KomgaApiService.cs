@@ -32,6 +32,40 @@ public sealed record KomgaDownloadResult(bool Success, string? ErrorMessage = nu
 public sealed record KomgaDownloadProgress(long DownloadedBytes, long? TotalBytes);
 
 /// <summary>
+/// What StripWolf found out about a Komga server.
+/// </summary>
+/// <param name="SupportsSearchListApi">true when the server has POST api/v1/series/list and api/v1/books/list (Komga 1.19.0 and newer)</param>
+/// <param name="ServerVersion">The Komga version, only available when the user is an administrator (actuator/info), otherwise null</param>
+public sealed record KomgaServerCompatibility(bool SupportsSearchListApi, string? ServerVersion)
+{
+    /// <summary>
+    /// The first Komga version with the POST .../list endpoints, the GET endpoints StripWolf used before were deprecated then
+    /// and will be removed in Komga 2.0.0 (https://github.com/gotson/komga/issues/2534).
+    /// </summary>
+    public const string MinimumRecommendedVersion = "1.19.0";
+
+    /// <summary>
+    /// The server works, but only through the deprecated API: the user should update Komga.
+    /// </summary>
+    public bool NeedsUpdate => !SupportsSearchListApi;
+
+    /// <summary>
+    /// The localized "please update Komga" text, or null when the server is recent enough.
+    /// </summary>
+    public string? GetUpdateHint()
+    {
+        if (!NeedsUpdate)
+        {
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(ServerVersion)
+            ? string.Format(Resources.Loc.Instance.KomgaServerNeedsUpdate, MinimumRecommendedVersion)
+            : string.Format(Resources.Loc.Instance.KomgaServerNeedsUpdateWithVersion, ServerVersion, MinimumRecommendedVersion);
+    }
+}
+
+/// <summary>
 /// Service for interacting with Komga API
 /// </summary>
 public class KomgaApiService : IDisposable
@@ -41,6 +75,13 @@ public class KomgaApiService : IDisposable
     private static readonly TimeSpan ConnectionTestTimeout = TimeSpan.FromSeconds(8);
 
     private readonly Func<HttpMessageHandler>? _handlerFactory;
+
+    // Whether the server has the POST .../list search endpoints (Komga >= 1.19.0).
+    // Unknown until the first list call or CheckServerCompatibilityAsync, reset by Configure.
+    private const int ListApiUnknown = 0;
+    private const int ListApiSupported = 1;
+    private const int ListApiUnsupported = 2;
+    private int _listApiState = ListApiUnknown;
 
     public KomgaApiService()
     {
@@ -92,6 +133,7 @@ public class KomgaApiService : IDisposable
     public void Configure(KomgaServer server)
     {
         _currentServer = server;
+        Volatile.Write(ref _listApiState, ListApiUnknown);
         
         HttpMessageHandler messageHandler;
         if (_handlerFactory is not null)
@@ -236,7 +278,32 @@ public class KomgaApiService : IDisposable
     {
         EnsureConfigured();
         
-        var url = $"api/v1/series?page={page}&size={size}&sort=metadata.titleSort,asc";
+        var paging = $"page={page}&size={size}&sort=metadata.titleSort,asc";
+        var body = BuildSearchBody(writer =>
+        {
+            var conditions = new List<Action<Utf8JsonWriter>>();
+            if (!string.IsNullOrEmpty(libraryId))
+            {
+                string library = libraryId;
+                conditions.Add(w => WriteCondition(w, "libraryId", "is", library));
+            }
+            if (!string.IsNullOrEmpty(searchPrefix))
+            {
+                string prefix = searchPrefix;
+                if (prefix == "0-9")
+                {
+                    conditions.Add(w => WriteAnyOf(w, Enumerable.Range(0, 10)
+                        .Select(digit => (Action<Utf8JsonWriter>)(d => WriteCondition(d, "title", "beginsWith", digit.ToString(System.Globalization.CultureInfo.InvariantCulture))))));
+                }
+                else
+                {
+                    conditions.Add(w => WriteCondition(w, "title", "beginsWith", prefix));
+                }
+            }
+            WriteConditions(writer, conditions);
+        });
+
+        var url = $"api/v1/series?{paging}";
         if (!string.IsNullOrEmpty(libraryId))
         {
             url += $"&library_id={libraryId}";
@@ -258,7 +325,7 @@ public class KomgaApiService : IDisposable
             url += $"&search_regex={Uri.EscapeDataString(regex + ",TITLE")}";
         }
         
-        using var response = await _httpClient!.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        using var response = await SendListRequestAsync($"api/v1/series/list?{paging}", body, url);
         response.EnsureSuccessStatusCode();
         
         using var stream = await response.Content.ReadAsStreamAsync();
@@ -274,8 +341,9 @@ public class KomgaApiService : IDisposable
         
         var encodedQuery = Uri.EscapeDataString(searchQuery);
         var url = $"api/v1/series?page={page}&size={size}&search={encodedQuery}";
+        var body = BuildSearchBody(writer => writer.WriteString("fullTextSearch", searchQuery));
         
-        using var response = await _httpClient!.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        using var response = await SendListRequestAsync($"api/v1/series/list?page={page}&size={size}", body, url);
         response.EnsureSuccessStatusCode();
         
         using var stream = await response.Content.ReadAsStreamAsync();
@@ -291,8 +359,9 @@ public class KomgaApiService : IDisposable
         
         var encodedQuery = Uri.EscapeDataString(searchQuery);
         var url = $"api/v1/books?page={page}&size={size}&search={encodedQuery}";
+        var body = BuildSearchBody(writer => writer.WriteString("fullTextSearch", searchQuery));
         
-        using var response = await _httpClient!.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        using var response = await SendListRequestAsync($"api/v1/books/list?page={page}&size={size}", body, url);
         response.EnsureSuccessStatusCode();
         
         using var stream = await response.Content.ReadAsStreamAsync();
@@ -347,7 +416,12 @@ public class KomgaApiService : IDisposable
     {
         EnsureConfigured();
         
-        using var response = await _httpClient!.GetAsync($"api/v1/series/{seriesId}/books?page={page}&size={size}", HttpCompletionOption.ResponseHeadersRead);
+        // The deprecated endpoint sorted by number by default, the list endpoint needs it explicitly
+        var body = BuildSearchBody(writer => WriteConditions(writer, [w => WriteCondition(w, "seriesId", "is", seriesId)]));
+        using var response = await SendListRequestAsync(
+            $"api/v1/books/list?page={page}&size={size}&sort=metadata.numberSort,asc",
+            body,
+            $"api/v1/series/{seriesId}/books?page={page}&size={size}");
         response.EnsureSuccessStatusCode();
         
         using var stream = await response.Content.ReadAsStreamAsync();
@@ -392,8 +466,16 @@ public class KomgaApiService : IDisposable
         {
             url += $"&library_id={libraryId}";
         }
+        var body = BuildSearchBody(writer =>
+        {
+            if (!string.IsNullOrEmpty(libraryId))
+            {
+                string library = libraryId;
+                WriteConditions(writer, [w => WriteCondition(w, "libraryId", "is", library)]);
+            }
+        });
         
-        using var response = await _httpClient!.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        using var response = await SendListRequestAsync($"api/v1/books/list?page={page}&size={size}", body, url);
         response.EnsureSuccessStatusCode();
         
         using var stream = await response.Content.ReadAsStreamAsync();
@@ -1087,8 +1169,12 @@ public class KomgaApiService : IDisposable
         EnsureConfigured();
         
         var url = $"api/v1/books?page={page}&size={size}&read_status=IN_PROGRESS&sort=readProgress.lastModified,desc";
+        var body = BuildSearchBody(writer => WriteConditions(writer, [w => WriteCondition(w, "readStatus", "is", "IN_PROGRESS")]));
         
-        using var response = await _httpClient!.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        using var response = await SendListRequestAsync(
+            $"api/v1/books/list?page={page}&size={size}&sort=readProgress.lastModified,desc",
+            body,
+            url);
         response.EnsureSuccessStatusCode();
         
         using var stream = await response.Content.ReadAsStreamAsync();
@@ -1152,6 +1238,215 @@ public class KomgaApiService : IDisposable
             throw new InvalidOperationException("Komga API service is not configured. Call Configure() first.");
         }
     }
+
+    #region Search list API (Komga >= 1.19.0) with fallback
+
+    /// <summary>
+    /// Whether the server has the POST .../list endpoints, null while that is not known yet.
+    /// </summary>
+    public bool? SupportsSearchListApi => Volatile.Read(ref _listApiState) switch
+    {
+        ListApiSupported => true,
+        ListApiUnsupported => false,
+        _ => null
+    };
+
+    /// <summary>
+    /// Finds out whether the server has the current search API (Komga 1.19.0+) and, when the user may see it, its version.
+    /// Returns null when the server could not be asked (offline, authentication failed, ...).
+    /// </summary>
+    public async Task<KomgaServerCompatibility?> CheckServerCompatibilityAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsConfigured)
+        {
+            return null;
+        }
+
+        try
+        {
+            bool supportsListApi;
+            using (var request = CreateListRequest("api/v1/series/list?page=0&size=1", "{}"))
+            using (var response = await _httpClient!.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken))
+            {
+                if (response.IsSuccessStatusCode)
+                {
+                    supportsListApi = true;
+                }
+                else if (IsMissingEndpoint(response.StatusCode))
+                {
+                    supportsListApi = false;
+                }
+                else
+                {
+                    return null;
+                }
+            }
+
+            Volatile.Write(ref _listApiState, supportsListApi ? ListApiSupported : ListApiUnsupported);
+            var version = await GetServerVersionAsync(cancellationToken);
+            return new KomgaServerCompatibility(supportsListApi, version);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning($"Komga server compatibility check failed: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The Komga version from actuator/info, Komga only allows this for administrators, so null for normal users.
+    /// </summary>
+    private async Task<string?> GetServerVersionAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await _httpClient!.GetAsync("api/v1/actuator/info", HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            if (document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("build", out var build) &&
+                build.ValueKind == JsonValueKind.Object &&
+                build.TryGetProperty("version", out var version) &&
+                version.ValueKind == JsonValueKind.String)
+            {
+                return version.GetString();
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
+        {
+            Logger.Warning($"Komga server version could not be read: {ex.Message}");
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Sends a POST .../list search, or the deprecated GET when the server is older than Komga 1.19.0.
+    /// An old server answers the POST with 404 or 405, after that only the GET is used for this server.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendListRequestAsync(string listUrl, string jsonBody, string legacyUrl, CancellationToken cancellationToken = default)
+    {
+        var state = Volatile.Read(ref _listApiState);
+        if (state != ListApiUnsupported)
+        {
+            HttpResponseMessage response;
+            using (var request = CreateListRequest(listUrl, jsonBody))
+            {
+                response = await _httpClient!.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            }
+
+            // Once the list API is known to work, a 404 is a real "not found" and is returned as such
+            if (state == ListApiSupported || !IsMissingEndpoint(response.StatusCode))
+            {
+                if (response.IsSuccessStatusCode && state == ListApiUnknown)
+                {
+                    Volatile.Write(ref _listApiState, ListApiSupported);
+                }
+                return response;
+            }
+
+            response.Dispose();
+            Volatile.Write(ref _listApiState, ListApiUnsupported);
+            Logger.Warning($"Komga server has no {listUrl.Split('?')[0]} (Komga older than {KomgaServerCompatibility.MinimumRecommendedVersion}), using the deprecated API");
+        }
+
+        return await _httpClient!.GetAsync(legacyUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+    }
+
+    private static HttpRequestMessage CreateListRequest(string listUrl, string jsonBody)
+    {
+        return new HttpRequestMessage(HttpMethod.Post, listUrl)
+        {
+            Content = new StringContent(jsonBody, Encoding.UTF8, "application/json")
+        };
+    }
+
+    private static bool IsMissingEndpoint(HttpStatusCode statusCode)
+    {
+        return statusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed;
+    }
+
+    /// <summary>
+    /// Writes the SeriesSearch / BookSearch JSON object, written by hand to stay trimming/AOT friendly.
+    /// </summary>
+    private static string BuildSearchBody(Action<Utf8JsonWriter> writeProperties)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartObject();
+            writeProperties(writer);
+            writer.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    /// <summary>
+    /// Writes "condition": nothing for no conditions, the condition itself for one, an allOf for more.
+    /// </summary>
+    private static void WriteConditions(Utf8JsonWriter writer, IReadOnlyList<Action<Utf8JsonWriter>> conditions)
+    {
+        if (conditions.Count == 0)
+        {
+            return;
+        }
+
+        writer.WritePropertyName("condition");
+        if (conditions.Count == 1)
+        {
+            conditions[0](writer);
+            return;
+        }
+
+        writer.WriteStartObject();
+        writer.WriteStartArray("allOf");
+        foreach (var condition in conditions)
+        {
+            condition(writer);
+        }
+        writer.WriteEndArray();
+        writer.WriteEndObject();
+    }
+
+    private static void WriteAnyOf(Utf8JsonWriter writer, IEnumerable<Action<Utf8JsonWriter>> conditions)
+    {
+        writer.WriteStartObject();
+        writer.WriteStartArray("anyOf");
+        foreach (var condition in conditions)
+        {
+            condition(writer);
+        }
+        writer.WriteEndArray();
+        writer.WriteEndObject();
+    }
+
+    /// <summary>
+    /// Writes e.g. {"libraryId":{"operator":"is","value":"0LIB1"}}
+    /// </summary>
+    private static void WriteCondition(Utf8JsonWriter writer, string field, string op, string value)
+    {
+        writer.WriteStartObject();
+        writer.WriteStartObject(field);
+        writer.WriteString("operator", op);
+        writer.WriteString("value", value);
+        writer.WriteEndObject();
+        writer.WriteEndObject();
+    }
+
+    #endregion
 
     private string GetAbsoluteApiUrl(string relativePath)
     {

@@ -1374,6 +1374,12 @@
   <data name="ConnectionTestTimedOut" xml:space="preserve">
     <value>Verbindungstest nach {0} Sekunden abgebrochen</value>
   </data>
+  <data name="KomgaServerNeedsUpdate" xml:space="preserve">
+    <value>Dieser Komga-Server ist älter als Version {0}. StripWolf funktioniert noch über eine ältere Schnittstelle, die Komga auslaufen lässt. Bitte Komga aktualisieren.</value>
+  </data>
+  <data name="KomgaServerNeedsUpdateWithVersion" xml:space="preserve">
+    <value>Dieser Komga-Server läuft mit Version {0}, die älter als {1} ist. StripWolf funktioniert noch über eine ältere Schnittstelle, die Komga auslaufen lässt. Bitte Komga aktualisieren.</value>
+  </data>
   <data name="KomgaDownloadHttpError" xml:space="preserve">
     <value>Komga antwortete mit {0} ({1}).</value>
   </data>
