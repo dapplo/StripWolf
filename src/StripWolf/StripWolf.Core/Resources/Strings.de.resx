@@ -1131,6 +1131,24 @@
   <data name="KomgaSyncFailed" xml:space="preserve">
     <value>Synchronisierung fehlgeschlagen</value>
   </data>
+  <data name="KomgaFileReplaced" xml:space="preserve">
+    <value>Auf Komga geändert, erneut herunterladen für die neue Version (der Lesefortschritt wird bis dahin nicht synchronisiert)</value>
+  </data>
+  <data name="KomgaFileReplacedShort" xml:space="preserve">
+    <value>Dieser Comic wurde auf dem Komga-Server geändert.</value>
+  </data>
+  <data name="UpdateFromKomga" xml:space="preserve">
+    <value>Von Komga aktualisieren</value>
+  </data>
+  <data name="UpdatingFromKomga" xml:space="preserve">
+    <value>Wird von Komga aktualisiert…</value>
+  </data>
+  <data name="UpdateFromKomgaFailed" xml:space="preserve">
+    <value>'{0}' konnte nicht von Komga aktualisiert werden: {1}</value>
+  </data>
+  <data name="KomgaBookNotOnServer" xml:space="preserve">
+    <value>Dieses Buch ist nicht mehr auf dem Komga-Server.</value>
+  </data>
   <data name="ReaderImageQuality" xml:space="preserve">
     <value>Bildqualität</value>
   </data>

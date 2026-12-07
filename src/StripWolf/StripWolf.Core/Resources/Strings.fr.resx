@@ -1131,6 +1131,24 @@
   <data name="KomgaSyncFailed" xml:space="preserve">
     <value>Échec de la synchronisation</value>
   </data>
+  <data name="KomgaFileReplaced" xml:space="preserve">
+    <value>Modifié sur Komga, téléchargez-le à nouveau pour obtenir la nouvelle version (la progression de lecture n’est pas synchronisée d’ici là)</value>
+  </data>
+  <data name="KomgaFileReplacedShort" xml:space="preserve">
+    <value>Cette BD a été modifiée sur le serveur Komga.</value>
+  </data>
+  <data name="UpdateFromKomga" xml:space="preserve">
+    <value>Mettre à jour depuis Komga</value>
+  </data>
+  <data name="UpdatingFromKomga" xml:space="preserve">
+    <value>Mise à jour depuis Komga…</value>
+  </data>
+  <data name="UpdateFromKomgaFailed" xml:space="preserve">
+    <value>Impossible de mettre à jour '{0}' depuis Komga : {1}</value>
+  </data>
+  <data name="KomgaBookNotOnServer" xml:space="preserve">
+    <value>Ce livre n’est plus sur le serveur Komga.</value>
+  </data>
   <data name="ReaderImageQuality" xml:space="preserve">
     <value>Qualité d'image</value>
   </data>

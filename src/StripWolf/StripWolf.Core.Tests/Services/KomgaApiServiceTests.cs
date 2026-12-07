@@ -517,6 +517,94 @@ public sealed class KomgaApiServiceTests
     }
 
     [Fact]
+    public async Task ConditionalThumbnail_SendsIfNoneMatch_AndReportsNotModified()
+    {
+        var thumbnail = TestFiles.PageBytes("page1.jpg");
+        var (service, komga) = Create(Routes(
+            ("/api/v1/books/0BOOK1/thumbnail", request =>
+            {
+                if (request.Header("If-None-Match") == "\"v1\"")
+                {
+                    return FakeKomgaServer.Status(HttpStatusCode.NotModified);
+                }
+
+                var response = FakeKomgaServer.Bytes(thumbnail);
+                response.Headers.ETag = new EntityTagHeaderValue("\"v2\"");
+                return response;
+            }),
+            ("/api/v1/series/0SER1/thumbnail", _ => FakeKomgaServer.Status(HttpStatusCode.InternalServerError))));
+        using var serviceLifetime = service;
+
+        var notModified = await service.GetBookThumbnailAsync("0BOOK1", "\"v1\"", TestContext.Current.CancellationToken);
+        var changed = await service.GetBookThumbnailAsync("0BOOK1", "\"v0\"", TestContext.Current.CancellationToken);
+        var unconditional = await service.GetBookThumbnailAsync("0BOOK1", null, TestContext.Current.CancellationToken);
+        var failed = await service.GetSeriesThumbnailAsync("0SER1", "\"v1\"", TestContext.Current.CancellationToken);
+
+        Assert.True(notModified.NotModified);
+        Assert.Null(notModified.Bytes);
+        Assert.False(changed.NotModified);
+        Assert.Equal(thumbnail, changed.Bytes);
+        Assert.Equal("\"v2\"", changed.ETag);
+        Assert.Equal(thumbnail, unconditional.Bytes);
+        Assert.Null(komga.Requests[2].Header("If-None-Match"));
+        Assert.False(failed.NotModified);
+        Assert.Null(failed.Bytes);
+    }
+
+    [Fact]
+    public async Task GetBooksOfSeriesAsync_ListsTheBooksOfAllSeriesInOneSearch()
+    {
+        var (service, komga) = Create(Routes(("/api/v1/books/list", request =>
+            request.Query.Contains("page=0", StringComparison.Ordinal)
+                ? FakeKomgaServer.Json(KomgaJson.BooksPage(0, false, "0BOOK1", "0BOOK2"))
+                : FakeKomgaServer.Json(KomgaJson.BooksPage(1, true, "0BOOK3")))));
+        using var serviceLifetime = service;
+
+        var books = await service.GetBooksOfSeriesAsync(["0SER1", "0SER2", "0SER1"], pageSize: 2, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(books);
+        Assert.Equal(new[] { "0BOOK1", "0BOOK2", "0BOOK3" }, books.Keys.Order());
+        Assert.Equal(2, komga.Requests.Count);
+        Assert.All(komga.Requests, request =>
+        {
+            Assert.Equal(HttpMethod.Post, request.Method);
+            using var body = JsonDocument.Parse(request.Body!);
+            var anyOf = body.RootElement.GetProperty("condition").GetProperty("anyOf");
+            Assert.Equal(new[] { "0SER1", "0SER2" }, anyOf.EnumerateArray()
+                .Select(condition => condition.GetProperty("seriesId").GetProperty("value").GetString()));
+            Assert.All(anyOf.EnumerateArray(), condition => Assert.Equal("is", condition.GetProperty("seriesId").GetProperty("operator").GetString()));
+        });
+    }
+
+    [Fact]
+    public async Task GetBooksOfSeriesAsync_ManySeries_AreSplitOverRequests()
+    {
+        var (service, komga) = Create(Routes(("/api/v1/books/list", _ => FakeKomgaServer.Json(KomgaJson.BooksPage(0, true, "0BOOK1")))));
+        using var serviceLifetime = service;
+        var seriesIds = Enumerable.Range(0, KomgaApiService.SeriesPerBooksListRequest + 1).Select(index => $"0SER{index}").ToList();
+
+        var books = await service.GetBooksOfSeriesAsync(seriesIds, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.NotNull(books);
+        Assert.Equal(2, komga.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.MethodNotAllowed)]
+    public async Task GetBooksOfSeriesAsync_OldKomga_ReturnsNull(HttpStatusCode listStatus)
+    {
+        var (service, komga) = Create(_ => FakeKomgaServer.Status(listStatus));
+        using var serviceLifetime = service;
+
+        Assert.Null(await service.GetBooksOfSeriesAsync(["0SER1"], cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Null(await service.GetBooksOfSeriesAsync(["0SER1"], cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.False(service.SupportsSearchListApi);
+        Assert.Single(komga.Requests);
+    }
+
+    [Fact]
     public async Task GetAllBooksForSeriesAsync_ReadsAllPages()
     {
         var (service, komga) = Create(Routes(("/api/v1/books/list", request =>

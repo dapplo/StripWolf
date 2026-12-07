@@ -339,6 +339,18 @@ public class DatabaseService : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Stores what is known about the file of a downloaded Komga book on the server, without touching the rest of the
+    /// comic (the reader may be saving the reading progress at the same time)
+    /// </summary>
+    public async Task UpdateKomgaFileStateAsync(Comic comic)
+    {
+        var db = await GetDatabaseAsync();
+        await db.ExecuteAsync(
+            "UPDATE Comic SET KomgaHash = ?, KomgaFileSize = ?, KomgaFileLastModified = ?, KomgaFileReplaced = ? WHERE Id = ?",
+            comic.KomgaHash, comic.KomgaFileSize, comic.KomgaFileLastModified, comic.KomgaFileReplaced, comic.Id);
+    }
+
     public async Task SetGuidedReadingHintAnsweredAsync(int comicId)
     {
         var comic = await GetComicAsync(comicId);

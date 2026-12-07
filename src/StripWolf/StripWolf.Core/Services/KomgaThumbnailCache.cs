@@ -21,18 +21,26 @@
 namespace StripWolf.Core.Services;
 
 /// <summary>
-/// The disk cache of Komga series and book thumbnails: thumbnails/{serverId}/{type}/{id}.jpg in the app data directory.
-/// Entries are refreshed after <see cref="MaxAge"/> (a cover changed on the server showed the old one forever),
-/// written atomically (a write cut off by a kill left a truncated file which never decoded again),
+/// The disk cache of Komga series and book thumbnails: thumbnails/{serverId}/{type}/{id}.jpg in the app data directory,
+/// with the ETag of the thumbnail in {id}.jpg.etag.
+/// Entries with an ETag are revalidated after <see cref="RevalidateAfter"/> (If-None-Match: a 304 costs no download and
+/// a changed cover shows up within the hour), entries without one are fetched again after <see cref="MaxAge"/>.
+/// Entries are written atomically (a write cut off by a kill left a truncated file which never decoded again),
 /// and the cache is kept below <see cref="MaxCacheBytes"/>.
 /// </summary>
 public static class KomgaThumbnailCache
 {
     /// <summary>
-    /// After this the thumbnail is requested from the server again (the cached one is used when that fails)
+    /// After this a thumbnail without ETag is requested from the server again (the cached one is used when that fails)
     /// </summary>
     public static readonly TimeSpan MaxAge = TimeSpan.FromDays(14);
 
+    /// <summary>
+    /// After this a thumbnail with an ETag is revalidated with the server (If-None-Match)
+    /// </summary>
+    public static readonly TimeSpan RevalidateAfter = TimeSpan.FromHours(1);
+
+    private const string ETagExtension = ".etag";
     private const long MaxCacheBytes = 200L * 1024 * 1024;
     private const long PruneTargetBytes = 150L * 1024 * 1024;
 
@@ -57,14 +65,21 @@ public static class KomgaThumbnailCache
 
     /// <summary>
     /// Returns the thumbnail bytes from the disk cache, or fetches (and caches) them from the server when they are
-    /// missing or older than <see cref="MaxAge"/>.
+    /// missing or due for revalidation.
     /// </summary>
+    /// <param name="fetch">Requests the thumbnail, with the cached ETag (null when there is none) for If-None-Match</param>
     /// <returns>The bytes, and the cache file they are stored in (null when they couldn't be cached)</returns>
-    public static async Task<(byte[]? Bytes, string? CachePath)> GetOrFetchAsync(int serverId, string type, string itemId,
-        Func<CancellationToken, Task<byte[]?>> fetch, CancellationToken ct)
+    public static Task<(byte[]? Bytes, string? CachePath)> GetOrFetchAsync(int serverId, string type, string itemId,
+        Func<string?, CancellationToken, Task<KomgaThumbnailResponse>> fetch, CancellationToken ct)
     {
-        var cachePath = GetPath(serverId, type, itemId);
+        return GetOrFetchAsync(GetPath(serverId, type, itemId), fetch, ct);
+    }
+
+    internal static async Task<(byte[]? Bytes, string? CachePath)> GetOrFetchAsync(string cachePath,
+        Func<string?, CancellationToken, Task<KomgaThumbnailResponse>> fetch, CancellationToken ct)
+    {
         byte[]? cachedBytes = null;
+        string? cachedETag = null;
         var cacheFile = new FileInfo(cachePath);
         if (cacheFile.Exists)
         {
@@ -78,16 +93,21 @@ public static class KomgaThumbnailCache
             }
             TouchLastAccess(cachePath);
 
-            if (cachedBytes is { Length: > 0 } && DateTime.UtcNow - cacheFile.LastWriteTimeUtc < MaxAge)
+            if (cachedBytes is { Length: > 0 })
             {
-                return (cachedBytes, cachePath);
+                cachedETag = ReadETag(cachePath);
+                var age = DateTime.UtcNow - cacheFile.LastWriteTimeUtc;
+                if (age < (cachedETag is null ? MaxAge : RevalidateAfter))
+                {
+                    return (cachedBytes, cachePath);
+                }
             }
         }
 
-        byte[]? bytes;
+        KomgaThumbnailResponse response;
         try
         {
-            bytes = await fetch(ct);
+            response = await fetch(cachedETag, ct);
         }
         catch (Exception) when (cachedBytes is { Length: > 0 } && !ct.IsCancellationRequested)
         {
@@ -95,16 +115,77 @@ public static class KomgaThumbnailCache
             return (cachedBytes, cachePath);
         }
 
-        if (bytes is not { Length: > 0 })
+        if (response.NotModified && cachedBytes is { Length: > 0 })
+        {
+            // Unchanged: keep the file, the next revalidation is due after RevalidateAfter again
+            TouchLastWrite(cachePath);
+            return (cachedBytes, cachePath);
+        }
+
+        if (response.Bytes is not { Length: > 0 } bytes)
         {
             return (cachedBytes, cachedBytes is null ? null : cachePath);
         }
 
-        if (!ct.IsCancellationRequested)
+        if (!ct.IsCancellationRequested && await WriteAtomicallyAsync(cachePath, bytes))
         {
-            await WriteAtomicallyAsync(cachePath, bytes);
+            WriteETag(cachePath, response.ETag);
         }
         return (bytes, cachePath);
+    }
+
+    private static string GetETagPath(string cachePath) => cachePath + ETagExtension;
+
+    private static string? ReadETag(string cachePath)
+    {
+        try
+        {
+            var eTagPath = GetETagPath(cachePath);
+            if (!File.Exists(eTagPath))
+            {
+                return null;
+            }
+
+            var eTag = File.ReadAllText(eTagPath).Trim();
+            return eTag.Length == 0 ? null : eTag;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static void WriteETag(string cachePath, string? eTag)
+    {
+        var eTagPath = GetETagPath(cachePath);
+        try
+        {
+            if (string.IsNullOrEmpty(eTag))
+            {
+                // A stale ETag of the previous thumbnail would let the server confirm the wrong file
+                File.Delete(eTagPath);
+            }
+            else
+            {
+                File.WriteAllText(eTagPath, eTag);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"KomgaThumbnailCache: Failed to store the ETag of '{cachePath}': {ex.Message}");
+        }
+    }
+
+    private static void TouchLastWrite(string path)
+    {
+        try
+        {
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Revalidated again next time, harmless
+        }
     }
 
     /// <summary>
@@ -136,6 +217,7 @@ public static class KomgaThumbnailCache
         try
         {
             File.Delete(cachePath);
+            File.Delete(GetETagPath(cachePath));
         }
         catch (Exception ex)
         {
@@ -195,8 +277,10 @@ public static class KomgaThumbnailCache
             return;
         }
 
-        var files = new DirectoryInfo(rootDirectory).EnumerateFiles("*", SearchOption.AllDirectories).ToList();
-        var totalBytes = files.Sum(file => file.Length);
+        var allFiles = new DirectoryInfo(rootDirectory).EnumerateFiles("*", SearchOption.AllDirectories).ToList();
+        var totalBytes = allFiles.Sum(file => file.Length);
+        // The ETag files are removed together with their thumbnail
+        var files = allFiles.Where(file => !file.Name.EndsWith(ETagExtension, StringComparison.OrdinalIgnoreCase)).ToList();
         if (totalBytes <= maxBytes)
         {
             return;
@@ -214,6 +298,12 @@ public static class KomgaThumbnailCache
                 var length = file.Length;
                 file.Delete();
                 totalBytes -= length;
+                var eTagFile = new FileInfo(GetETagPath(file.FullName));
+                if (eTagFile.Exists)
+                {
+                    totalBytes -= eTagFile.Length;
+                    eTagFile.Delete();
+                }
             }
             catch (IOException)
             {
@@ -225,7 +315,7 @@ public static class KomgaThumbnailCache
         }
     }
 
-    private static async Task WriteAtomicallyAsync(string path, byte[] bytes)
+    private static async Task<bool> WriteAtomicallyAsync(string path, byte[] bytes)
     {
         // A unique temporary name: the same thumbnail can be loaded twice at the same time (two home sections)
         var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
@@ -233,6 +323,7 @@ public static class KomgaThumbnailCache
         {
             await File.WriteAllBytesAsync(tempPath, bytes);
             File.Move(tempPath, path, overwrite: true);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -246,6 +337,7 @@ public static class KomgaThumbnailCache
             {
                 // Best effort
             }
+            return false;
         }
     }
 }

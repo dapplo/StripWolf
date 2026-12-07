@@ -200,6 +200,7 @@ public sealed class LibraryServiceTests
             Password = "secret"
         }));
         var book = CreateKomgaBook("application/x-7z-compressed", archive.Length);
+        book.FileLastModified = new DateTime(2024, 5, 17, 11, 0, 0, DateTimeKind.Utc);
 
         var comic = await host.Library.DownloadFromKomgaAsync(book, serverId: 9, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -211,11 +212,103 @@ public sealed class LibraryServiceTests
         Assert.Equal("0BOOK1", comic.KomgaId);
         Assert.Equal(9, comic.KomgaServerId);
         Assert.Equal(4, comic.PageCount);
+        // The server's file as downloaded, to detect a replaced file later (the local file was converted)
+        Assert.Equal(archive.Length, comic.KomgaFileSize);
+        Assert.Equal(book.FileLastModified, comic.KomgaFileLastModified);
+        Assert.False(comic.KomgaFileReplaced);
         Assert.NotNull(comic.CoverPath);
         Assert.Equal(TestFiles.ExpectedPageNames, await host.Reader.GetPageNamesAsync(comic.FilePath));
         // Only the converted CBZ is left: no downloaded .cb7, .partial or .partial.validator
         Assert.Equal(new[] { Path.GetFileName(expectedPath) }, Directory.GetFiles(host.Library.ComicsDirectory).Select(file => Path.GetFileName(file)));
         Assert.Contains(komga.Requests, request => request.PathAndQuery.StartsWith("/api/v1/books/0BOOK1/file", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task UpdateKomgaComicAsync_ReplacesTheFile_AndKeepsTheLibraryEntry()
+    {
+        var version1 = await File.ReadAllBytesAsync(TestFiles.Get(TestFiles.CbzWithoutComicInfo), TestContext.Current.CancellationToken);
+        var version2 = await File.ReadAllBytesAsync(TestFiles.Get(TestFiles.CbzWithComicInfo), TestContext.Current.CancellationToken);
+        var served = version1;
+        await using var komga = new LoopbackHttpServer(request =>
+        {
+            var path = request.PathAndQuery.Split('?')[0];
+            if (request.Method == "GET" && path == "/api/v1/books/0BOOK1/file")
+            {
+                return LoopbackResponse.Binary(served, "application/zip");
+            }
+            return request.Method == "GET" && path == "/api/v1/books/0BOOK1"
+                ? LoopbackResponse.Json(KomgaJson.Book("0BOOK1"))
+                : LoopbackResponse.Status(404);
+        });
+        await using var host = await TestServiceHost.CreateAsync(settings => settings.Servers.Add(new KomgaServer
+        {
+            Id = 9,
+            Name = "Loopback",
+            BaseUrl = komga.BaseUrl,
+            Username = "reader",
+            Password = "secret"
+        }));
+        var book = CreateKomgaBook("application/zip", version1.Length);
+        book.FileHash = "old-hash";
+        var comic = await host.Library.DownloadFromKomgaAsync(book, serverId: 9, cancellationToken: TestContext.Current.CancellationToken);
+        comic.IsFavorite = true;
+        comic.CurrentPage = 2;
+        comic.KomgaFileReplaced = true;
+        await host.Database.SaveComicAsync(comic);
+        Assert.True(comic.CanUpdateFromKomga);
+
+        served = version2;
+        var updated = await host.Library.UpdateKomgaComicAsync(comic, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Same(comic, updated);
+        var stored = Assert.Single(await host.Database.GetComicsAsync());
+        Assert.Equal(comic.Id, stored.Id);
+        Assert.True(stored.IsFavorite);
+        // Same page count: the reading progress still fits
+        Assert.Equal(2, stored.CurrentPage);
+        Assert.Equal("abc123", stored.KomgaHash);
+        Assert.Equal(15105, stored.KomgaFileSize);
+        Assert.False(stored.KomgaFileReplaced);
+        Assert.Equal(version2, await File.ReadAllBytesAsync(stored.FilePath, TestContext.Current.CancellationToken));
+        Assert.DoesNotContain(Directory.GetFiles(host.Library.ComicsDirectory), file => file.EndsWith(".update-backup", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task UpdateKomgaComicAsync_DownloadFails_RestoresTheOldFile()
+    {
+        var version1 = await File.ReadAllBytesAsync(TestFiles.Get(TestFiles.CbzWithoutComicInfo), TestContext.Current.CancellationToken);
+        var fileStatus = 200;
+        await using var komga = new LoopbackHttpServer(request =>
+        {
+            var path = request.PathAndQuery.Split('?')[0];
+            if (request.Method == "GET" && path == "/api/v1/books/0BOOK1/file")
+            {
+                return fileStatus == 200 ? LoopbackResponse.Binary(version1, "application/zip") : LoopbackResponse.Status(fileStatus);
+            }
+            return request.Method == "GET" && path == "/api/v1/books/0BOOK1"
+                ? LoopbackResponse.Json(KomgaJson.Book("0BOOK1"))
+                : LoopbackResponse.Status(404);
+        });
+        await using var host = await TestServiceHost.CreateAsync(settings => settings.Servers.Add(new KomgaServer
+        {
+            Id = 9,
+            Name = "Loopback",
+            BaseUrl = komga.BaseUrl,
+            Username = "reader",
+            Password = "secret"
+        }));
+        var comic = await host.Library.DownloadFromKomgaAsync(CreateKomgaBook("application/zip", version1.Length), serverId: 9,
+            cancellationToken: TestContext.Current.CancellationToken);
+        comic.KomgaFileReplaced = true;
+        await host.Database.SaveComicAsync(comic);
+
+        fileStatus = 403;
+        await Assert.ThrowsAnyAsync<Exception>(() => host.Library.UpdateKomgaComicAsync(comic, cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal(version1, await File.ReadAllBytesAsync(comic.FilePath, TestContext.Current.CancellationToken));
+        var stored = Assert.Single(await host.Database.GetComicsAsync());
+        Assert.True(stored.KomgaFileReplaced);
+        Assert.DoesNotContain(Directory.GetFiles(host.Library.ComicsDirectory), file => file.EndsWith(".update-backup", StringComparison.Ordinal));
     }
 
     [Fact]

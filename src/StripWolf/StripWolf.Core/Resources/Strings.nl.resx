@@ -1141,6 +1141,24 @@
   <data name="KomgaSyncFailed" xml:space="preserve">
     <value>Synchronisatie mislukt</value>
   </data>
+  <data name="KomgaFileReplaced" xml:space="preserve">
+    <value>Gewijzigd op Komga, download het opnieuw voor de nieuwe versie (de leesvoortgang wordt tot dan niet gesynchroniseerd)</value>
+  </data>
+  <data name="KomgaFileReplacedShort" xml:space="preserve">
+    <value>Deze strip is gewijzigd op de Komga-server.</value>
+  </data>
+  <data name="UpdateFromKomga" xml:space="preserve">
+    <value>Bijwerken vanaf Komga</value>
+  </data>
+  <data name="UpdatingFromKomga" xml:space="preserve">
+    <value>Bijwerken vanaf Komga…</value>
+  </data>
+  <data name="UpdateFromKomgaFailed" xml:space="preserve">
+    <value>'{0}' kon niet worden bijgewerkt vanaf Komga: {1}</value>
+  </data>
+  <data name="KomgaBookNotOnServer" xml:space="preserve">
+    <value>Dit boek staat niet meer op de Komga-server.</value>
+  </data>
   <data name="ReaderImageQuality" xml:space="preserve">
     <value>Beeldkwaliteit</value>
   </data>

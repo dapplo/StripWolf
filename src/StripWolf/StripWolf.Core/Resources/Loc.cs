@@ -435,6 +435,12 @@ public class Loc : INotifyPropertyChanged
     public string KomgaSyncServerNotFound => GetString();
     public string KomgaSyncNetworkError => GetString();
     public string KomgaSyncFailed => GetString();
+    public string KomgaFileReplaced => GetString();
+    public string KomgaFileReplacedShort => GetString();
+    public string UpdateFromKomga => GetString();
+    public string UpdatingFromKomga => GetString();
+    public string UpdateFromKomgaFailed => GetString();
+    public string KomgaBookNotOnServer => GetString();
 
     /// <summary>
     /// The text shown for a Komga sync state, null when the comic was never synced

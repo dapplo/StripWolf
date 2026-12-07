@@ -538,6 +538,8 @@ public partial class LibraryViewModel : ViewModelBase
                     existing.KomgaId = newItem.KomgaId;
                     existing.KomgaSeriesId = newItem.KomgaSeriesId;
                     existing.KomgaServerId = newItem.KomgaServerId;
+                    existing.KomgaHash = newItem.KomgaHash;
+                    existing.KomgaFileReplaced = newItem.KomgaFileReplaced;
                 }
                 
                 // Move to correct position if needed (usually it already is, then no IndexOf is needed)
@@ -1269,6 +1271,34 @@ public partial class LibraryViewModel : ViewModelBase
         finally
         {
             comic.IsConverting = false;
+        }
+    }
+
+    /// <summary>
+    /// Replaces the local copy of a comic whose file was replaced on the Komga server with the new version
+    /// </summary>
+    [RelayCommand]
+    private async Task UpdateFromKomgaAsync(Comic? comic)
+    {
+        if (comic is null || !comic.CanUpdateFromKomga)
+        {
+            return;
+        }
+
+        try
+        {
+            comic.IsUpdatingFromKomga = true;
+            ErrorMessage = null;
+            await _libraryService.UpdateKomgaComicAsync(comic);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"Updating '{comic.Title}' from Komga failed", ex);
+            ErrorMessage = string.Format(Resources.Loc.Instance.UpdateFromKomgaFailed, comic.Title, ex.Message);
+        }
+        finally
+        {
+            comic.IsUpdatingFromKomga = false;
         }
     }
 

@@ -71,7 +71,11 @@ public partial class ReaderViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ComicFormatDisplay))]
     private Comic? _comic;
 
-    public string? KomgaSyncStatus => Comic is null ? null : Resources.Loc.Instance.GetKomgaSyncStateText(Comic.KomgaSyncState);
+    public string? KomgaSyncStatus => Comic is null
+        ? null
+        : Comic.KomgaFileReplaced
+            ? Resources.Loc.Instance.KomgaFileReplaced
+            : Resources.Loc.Instance.GetKomgaSyncStateText(Comic.KomgaSyncState);
 
     private int _currentPage;
 

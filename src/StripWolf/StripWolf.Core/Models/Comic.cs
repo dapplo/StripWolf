@@ -63,6 +63,27 @@ public partial class Comic : ObservableObject
     private int? _komgaServerId;
 
     /// <summary>
+    /// The size of the book file on the Komga server when it was downloaded (Komga's sizeBytes, the local file can be
+    /// converted). With <see cref="KomgaFileLastModified"/> it detects a replaced file when Komga has no file hash.
+    /// </summary>
+    [ObservableProperty]
+    private long? _komgaFileSize;
+
+    /// <summary>
+    /// The modification time of the book file on the Komga server when it was downloaded (Komga's fileLastModified, UTC).
+    /// Not the book's lastModified, that also changes with metadata edits.
+    /// </summary>
+    [ObservableProperty]
+    private DateTime? _komgaFileLastModified;
+
+    /// <summary>
+    /// The book file on the Komga server was replaced after the download, the local copy is outdated
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanUpdateFromKomga))]
+    private bool _komgaFileReplaced;
+
+    /// <summary>
     /// Title of the comic
     /// </summary>
     [ObservableProperty]
@@ -252,8 +273,23 @@ public partial class Comic : ObservableObject
         Format == ComicFormat.Epub &&
         Path.GetExtension(FilePath).Equals(".epub", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// The new version of the book is being downloaded from Komga
+    /// </summary>
+    [property: SQLite.Ignore]
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanOpen))]
+    [NotifyPropertyChangedFor(nameof(CanUpdateFromKomga))]
+    private bool _isUpdatingFromKomga;
+
     [SQLite.Ignore]
-    public bool CanOpen => !IsDeleting && !IsConverting;
+    public bool CanOpen => !IsDeleting && !IsConverting && !IsUpdatingFromKomga;
+
+    /// <summary>
+    /// The file was replaced on the Komga server and the new version can be downloaded
+    /// </summary>
+    [SQLite.Ignore]
+    public bool CanUpdateFromKomga => KomgaFileReplaced && !IsUpdatingFromKomga && !IsDeleting && !IsConverting;
 
     [SQLite.Ignore]
     public bool CanConvertNow => IsPendingEpubConversion && !IsConverting;
