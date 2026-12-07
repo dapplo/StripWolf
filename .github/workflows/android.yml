@@ -29,7 +29,20 @@ env:
 
 jobs:
   android:
-    name: Android
+    # Both packages compile and trim the whole app: build them in parallel instead of one after the other
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: apk
+            name: ARM64 APK (GitHub release flavor)
+            publish_args: -r android-arm64 -p:RuntimeIdentifier=android-arm64
+          - flavor: aab
+            name: App Bundle (Play Store flavor)
+            publish_args: >-
+              -p:AndroidPackageFormat=aab -p:AndroidCreatePackagePerAbi=false -p:IsPlayStoreBuild=true
+              -p:RuntimeIdentifiers='"android-arm64;android-x64"'
+    name: Android ${{ matrix.name }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -60,49 +73,42 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
 
-      - name: Build ARM64 APK (GitHub release flavor)
-        run: dotnet publish src/StripWolf/StripWolf.Android/StripWolf.Android.csproj $BUILD_ARGS -r android-arm64 -p:RuntimeIdentifier=android-arm64 -o publish/android-arm64
+      - name: Build ${{ matrix.name }}
+        run: dotnet publish src/StripWolf/StripWolf.Android/StripWolf.Android.csproj $BUILD_ARGS ${{ matrix.publish_args }} -o publish/android
         env:
           ANDROID_SIGNING_KEY_PASS: ${{ secrets.ANDROID_SIGNING_KEY_PASS || 'android' }}
           ANDROID_SIGNING_STORE_PASS: ${{ secrets.ANDROID_SIGNING_STORE_PASS || 'android' }}
 
-      - name: Build App Bundle (Play Store flavor)
-        run: >-
-          dotnet publish src/StripWolf/StripWolf.Android/StripWolf.Android.csproj $BUILD_ARGS -o publish/android-aab
-          -p:AndroidPackageFormat=aab -p:AndroidCreatePackagePerAbi=false -p:IsPlayStoreBuild=true
-          -p:RuntimeIdentifiers='"android-arm64;android-x64"'
-        env:
-          ANDROID_SIGNING_KEY_PASS: ${{ secrets.ANDROID_SIGNING_KEY_PASS || 'android' }}
-          ANDROID_SIGNING_STORE_PASS: ${{ secrets.ANDROID_SIGNING_STORE_PASS || 'android' }}
-
-      - name: Check the permissions of both flavors
-        # Only the GitHub flavor may ask to install packages, Google Play rejects apps with that permission
+      - name: Check the permissions and OpenCV of the APK
+        # Only the GitHub flavor may ask to install packages. Without libOpenCvSharpExtern.so guided (panel) reading is
+        # hidden on Android, this went unnoticed with .NET 11.
+        if: matrix.flavor == 'apk'
         run: |
-          APK=$(find publish/android-arm64 -name "*-Signed.apk" | head -1)
-          AAB=$(find publish/android-aab -name "*-Signed.aab" | head -1)
+          APK=$(find publish/android -name "*-Signed.apk" | head -1)
           AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort | tail -1)
           "$AAPT2" dump permissions "$APK" | tee apk-permissions.txt
           grep -q "android.permission.REQUEST_INSTALL_PACKAGES" apk-permissions.txt
+          unzip -l "$APK" | tee apk-files.txt | grep "lib/arm64-v8a/libOpenCvSharpExtern.so" || { echo "::error::The APK has no lib/arm64-v8a/libOpenCvSharpExtern.so"; exit 1; }
+
+      - name: Check the permissions and OpenCV of the bundle
+        # Google Play rejects apps with REQUEST_INSTALL_PACKAGES
+        if: matrix.flavor == 'aab'
+        run: |
+          AAB=$(find publish/android -name "*-Signed.aab" | head -1)
           unzip -p "$AAB" base/manifest/AndroidManifest.xml > aab-manifest.pb
           if grep -q "REQUEST_INSTALL_PACKAGES" aab-manifest.pb; then
             echo "::error::The Play Store bundle requests REQUEST_INSTALL_PACKAGES"
             exit 1
           fi
-
-      - name: Check OpenCV is packaged in both flavors
-        # Without libOpenCvSharpExtern.so guided (panel) reading is hidden on Android, this went unnoticed with .NET 11
-        run: |
-          APK=$(find publish/android-arm64 -name "*-Signed.apk" | head -1)
-          AAB=$(find publish/android-aab -name "*-Signed.aab" | head -1)
-          unzip -l "$APK" | tee apk-files.txt | grep "lib/arm64-v8a/libOpenCvSharpExtern.so" || { echo "::error::The APK has no lib/arm64-v8a/libOpenCvSharpExtern.so"; exit 1; }
           unzip -l "$AAB" > aab-files.txt
           for ABI in arm64-v8a x86_64; do
             grep "base/lib/$ABI/libOpenCvSharpExtern.so" aab-files.txt || { echo "::error::The bundle has no base/lib/$ABI/libOpenCvSharpExtern.so"; exit 1; }
           done
 
       - name: Upload APK
+        if: matrix.flavor == 'apk'
         uses: actions/upload-artifact@v4
         with:
           name: StripWolf-Android-arm64-pr
-          path: publish/android-arm64/*-Signed.apk
+          path: publish/android/*-Signed.apk
           retention-days: 14

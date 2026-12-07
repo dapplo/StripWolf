@@ -21,6 +21,7 @@ jobs:
       hash: ${{ steps.version.outputs.hash }}
       android_version_code: ${{ steps.version.outputs.android_version_code }}
       display_version: ${{ steps.version.outputs.display_version }}
+      android_matrix: ${{ steps.android.outputs.matrix }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -53,6 +54,22 @@ jobs:
           MINOR="${{ steps.gitversion.outputs.minor }}"
           PATCH="${{ steps.gitversion.outputs.patch }}"
           echo "android_version_code=$(( MAJOR * 1000000 + MINOR * 1000 + PATCH ))" >> $GITHUB_OUTPUT
+
+      - name: Choose the Android packages
+        id: android
+        # The Play Store bundle is only built when it can be uploaded: with the PLAY_SERVICE_ACCOUNT_KEY secret.
+        # A secret can't be used in a job's if or matrix, so the matrix of build-android is decided here.
+        run: |
+          APK_ARM='{"name":"arm64 APK","publish_args":"-r android-arm64 -p:RuntimeIdentifier=android-arm64","find":"*-Signed.apk","asset":"StripWolf-Android-arm64","extension":"apk"}'
+          APK_X64='{"name":"x64 APK","publish_args":"-r android-x64 -p:RuntimeIdentifier=android-x64","find":"*-Signed.apk","asset":"StripWolf-Android-x86_64","extension":"apk"}'
+          AAB='{"name":"App Bundle (Play Store)","publish_args":"-p:AndroidPackageFormat=aab -p:AndroidCreatePackagePerAbi=false -p:IsPlayStoreBuild=true","find":"*-Signed.aab","asset":"StripWolf-Android","extension":"aab"}'
+          if [ -n "$PLAY_SERVICE_ACCOUNT_KEY" ]; then
+            echo "matrix=[$APK_ARM,$APK_X64,$AAB]" >> $GITHUB_OUTPUT
+          else
+            echo "matrix=[$APK_ARM,$APK_X64]" >> $GITHUB_OUTPUT
+          fi
+        env:
+          PLAY_SERVICE_ACCOUNT_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_KEY }}
 
       - name: Generate release notes
         id: release_notes
@@ -221,6 +238,13 @@ jobs:
   build-android:
     needs: prepare
     runs-on: ubuntu-latest
+    # Each package compiles and trims the whole app, one after the other that took ~10 minutes:
+    # build them in parallel jobs. The packages (the Play Store bundle only with its upload key) come from prepare.
+    strategy:
+      fail-fast: true
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.android_matrix) }}
+    name: build-android (${{ matrix.name }})
     env:
       # Job level: a step's own env isn't available yet in its if condition, so the Google Play upload was always skipped
       PLAY_SERVICE_ACCOUNT_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_KEY }}
@@ -262,78 +286,44 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
 
-      - name: Build Android ARM64 APK
+      - name: Build Android ${{ matrix.name }}
         run: |
-          dotnet publish src/StripWolf/StripWolf.Android/StripWolf.Android.csproj -c Release -r android-arm64 -o publish/android-arm64 \
+          # The bundle holds both ABIs (the quotes keep MSBuild from splitting the list at the semicolon)
+          RIDS=()
+          if [ "${{ matrix.extension }}" = "aab" ]; then
+            RIDS=(-p:RuntimeIdentifiers='"android-arm64;android-x64"')
+          fi
+          dotnet publish src/StripWolf/StripWolf.Android/StripWolf.Android.csproj -c Release -o publish/android \
             -p:DebugType=none -p:DebugSymbols=false -p:AllowedReferenceRelatedFileExtensions=none \
-            -p:RuntimeIdentifier=android-arm64 \
+            ${{ matrix.publish_args }} "${RIDS[@]}" \
             -p:ApplicationVersion=${{ needs.prepare.outputs.android_version_code }} \
             -p:ApplicationDisplayVersion=${{ needs.prepare.outputs.display_version }}
         env:
           ANDROID_SIGNING_KEY_PASS: ${{ secrets.ANDROID_SIGNING_KEY_PASS || 'android' }}
           ANDROID_SIGNING_STORE_PASS: ${{ secrets.ANDROID_SIGNING_STORE_PASS || 'android' }}
 
-      - name: Build Android x64 APK
-        run: |
-          dotnet publish src/StripWolf/StripWolf.Android/StripWolf.Android.csproj -c Release -r android-x64 -o publish/android-x64 \
-            -p:DebugType=none -p:DebugSymbols=false -p:AllowedReferenceRelatedFileExtensions=none \
-            -p:RuntimeIdentifier=android-x64 \
-            -p:ApplicationVersion=${{ needs.prepare.outputs.android_version_code }} \
-            -p:ApplicationDisplayVersion=${{ needs.prepare.outputs.display_version }}
-        env:
-          ANDROID_SIGNING_KEY_PASS: ${{ secrets.ANDROID_SIGNING_KEY_PASS || 'android' }}
-          ANDROID_SIGNING_STORE_PASS: ${{ secrets.ANDROID_SIGNING_STORE_PASS || 'android' }}
-
-      - name: Build Android App Bundle (AAB)
-        run: |
-          dotnet publish src/StripWolf/StripWolf.Android/StripWolf.Android.csproj -c Release -o publish/android-aab \
-            -p:DebugType=none -p:DebugSymbols=false -p:AllowedReferenceRelatedFileExtensions=none \
-            -p:AndroidPackageFormat=aab \
-            -p:AndroidCreatePackagePerAbi=false \
-            -p:IsPlayStoreBuild=true \
-            -p:RuntimeIdentifiers='"android-arm64;android-x64"' \
-            -p:ApplicationVersion=${{ needs.prepare.outputs.android_version_code }} \
-            -p:ApplicationDisplayVersion=${{ needs.prepare.outputs.display_version }}
-        env:
-          ANDROID_SIGNING_KEY_PASS: ${{ secrets.ANDROID_SIGNING_KEY_PASS || 'android' }}
-          ANDROID_SIGNING_STORE_PASS: ${{ secrets.ANDROID_SIGNING_STORE_PASS || 'android' }}
-
-      - name: Find and rename Android Artifacts
+      - name: Find and rename Android Artifact
         run: |
           mkdir -p release-artifacts
-          
-          # Process ARM64 APK
-          APK_ARM=$(find publish/android-arm64 -name "*-Signed.apk" | head -1)
-          if [ -n "$APK_ARM" ]; then
-            cp "$APK_ARM" "release-artifacts/StripWolf-Android-arm64-${{ needs.prepare.outputs.version }}-g${{ needs.prepare.outputs.hash }}.apk"
+          FILE=$(find publish/android -name "${{ matrix.find }}" | head -1)
+          if [ -z "$FILE" ]; then
+            echo "::error::No ${{ matrix.find }} was built"
+            exit 1
           fi
-
-          # Process x64 APK
-          APK_X64=$(find publish/android-x64 -name "*-Signed.apk" | head -1)
-          if [ -n "$APK_X64" ]; then
-            cp "$APK_X64" "release-artifacts/StripWolf-Android-x86_64-${{ needs.prepare.outputs.version }}-g${{ needs.prepare.outputs.hash }}.apk"
-          fi
-
-          # Process AAB
-          AAB_FILE=$(find publish/android-aab -name "*-Signed.aab" | head -1)
-          if [ -n "$AAB_FILE" ]; then
-            cp "$AAB_FILE" "release-artifacts/StripWolf-Android-${{ needs.prepare.outputs.version }}-g${{ needs.prepare.outputs.hash }}.aab"
-          fi
+          cp "$FILE" "release-artifacts/${{ matrix.asset }}-${{ needs.prepare.outputs.version }}-g${{ needs.prepare.outputs.hash }}.${{ matrix.extension }}"
 
       - name: Upload to Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.version }}
-          files: |
-            release-artifacts/*.apk
-            release-artifacts/*.aab
+          files: release-artifacts/*.${{ matrix.extension }}
           draft: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload to Google Play
         uses: r0adkll/upload-google-play@v1
-        if: ${{ env.PLAY_SERVICE_ACCOUNT_KEY != '' }}
+        if: ${{ matrix.extension == 'aab' && env.PLAY_SERVICE_ACCOUNT_KEY != '' }}
         with:
           serviceAccountJsonPlainText: ${{ env.PLAY_SERVICE_ACCOUNT_KEY }}
           packageName: com.dapplo.StripWolf
