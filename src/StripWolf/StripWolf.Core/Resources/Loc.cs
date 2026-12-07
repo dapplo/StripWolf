@@ -362,6 +362,7 @@ public class Loc : INotifyPropertyChanged
     public string PdfFilesFilter => GetString();
     public string AllFilesFilter => GetString();
     public string ImportFailed => GetString();
+    public string NotAComicFile => GetString();
 
     // Welcome Experience
     public string WelcomeExperience => GetString();
