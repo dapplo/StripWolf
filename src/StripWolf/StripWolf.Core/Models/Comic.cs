@@ -80,6 +80,7 @@ public partial class Comic : ObservableObject
     /// The book file on the Komga server was replaced after the download, the local copy is outdated
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanUpdateFromKomga))]
     private bool _komgaFileReplaced;
 
     /// <summary>
@@ -272,8 +273,23 @@ public partial class Comic : ObservableObject
         Format == ComicFormat.Epub &&
         Path.GetExtension(FilePath).Equals(".epub", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// The new version of the book is being downloaded from Komga
+    /// </summary>
+    [property: SQLite.Ignore]
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanOpen))]
+    [NotifyPropertyChangedFor(nameof(CanUpdateFromKomga))]
+    private bool _isUpdatingFromKomga;
+
     [SQLite.Ignore]
-    public bool CanOpen => !IsDeleting && !IsConverting;
+    public bool CanOpen => !IsDeleting && !IsConverting && !IsUpdatingFromKomga;
+
+    /// <summary>
+    /// The file was replaced on the Komga server and the new version can be downloaded
+    /// </summary>
+    [SQLite.Ignore]
+    public bool CanUpdateFromKomga => KomgaFileReplaced && !IsUpdatingFromKomga && !IsDeleting && !IsConverting;
 
     [SQLite.Ignore]
     public bool CanConvertNow => IsPendingEpubConversion && !IsConverting;

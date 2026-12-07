@@ -393,7 +393,7 @@ public class KomgaSyncService
             if (!comic.KomgaFileReplaced)
             {
                 comic.KomgaFileReplaced = true;
-                await _databaseService.UpdateKomgaFileStateAsync(comic);
+                await _libraryService.SaveKomgaFileStateAsync(comic, notifyLibraryChanged: true);
                 Logger.Info($"Komga book file of '{comic.Title}' (Komga ID: {comic.KomgaId}) was replaced on the server, reading progress is not synced until it is downloaded again");
             }
             return true;
@@ -408,13 +408,13 @@ public class KomgaSyncService
             }
             comic.KomgaFileReplaced = false;
             KomgaFileChange.UpdateKnownState(comic, book, replaced);
-            await _databaseService.UpdateKomgaFileStateAsync(comic);
+            await _libraryService.SaveKomgaFileStateAsync(comic, notifyLibraryChanged: true);
             return false;
         }
 
         if (KomgaFileChange.UpdateKnownState(comic, book, replaced))
         {
-            await _databaseService.UpdateKomgaFileStateAsync(comic);
+            await _libraryService.SaveKomgaFileStateAsync(comic, notifyLibraryChanged: false);
         }
         return false;
     }

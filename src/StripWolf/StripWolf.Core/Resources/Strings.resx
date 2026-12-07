@@ -1258,6 +1258,21 @@
   <data name="KomgaFileReplaced" xml:space="preserve">
     <value>Changed on Komga, download it again for the new version (reading progress is not synced until then)</value>
   </data>
+  <data name="KomgaFileReplacedShort" xml:space="preserve">
+    <value>This comic was changed on the Komga server.</value>
+  </data>
+  <data name="UpdateFromKomga" xml:space="preserve">
+    <value>Update from Komga</value>
+  </data>
+  <data name="UpdatingFromKomga" xml:space="preserve">
+    <value>Updating from Komga…</value>
+  </data>
+  <data name="UpdateFromKomgaFailed" xml:space="preserve">
+    <value>Failed to update '{0}' from Komga: {1}</value>
+  </data>
+  <data name="KomgaBookNotOnServer" xml:space="preserve">
+    <value>This book is no longer on the Komga server.</value>
+  </data>
   <data name="ReaderImageQuality" xml:space="preserve">
     <value>Image quality</value>
   </data>

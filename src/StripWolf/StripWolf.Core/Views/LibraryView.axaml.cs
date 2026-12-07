@@ -68,6 +68,8 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
     public ICommand? ConvertComicNowCommand => (DataContext as LibraryViewModel)?.ConvertComicNowCommand;
 
+    public ICommand? UpdateFromKomgaCommand => (DataContext as LibraryViewModel)?.UpdateFromKomgaCommand;
+
     public ICommand? ViewSeriesOnKomgaCommand => (DataContext as LibraryViewModel)?.ViewSeriesOnKomgaCommand;
 
     public ICommand? EditMetadataCommand => (DataContext as LibraryViewModel)?.EditMetadataCommand;
@@ -285,6 +287,7 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
         OnPropertyChanged(nameof(DeleteSeriesCommand));
         OnPropertyChanged(nameof(RemovePendingImportCommand));
         OnPropertyChanged(nameof(ConvertComicNowCommand));
+        OnPropertyChanged(nameof(UpdateFromKomgaCommand));
         OnPropertyChanged(nameof(ViewSeriesOnKomgaCommand));
         OnPropertyChanged(nameof(EditMetadataCommand));
         OnPropertyChanged(nameof(SaveMetadataCommand));
