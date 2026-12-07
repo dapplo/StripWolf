@@ -551,7 +551,7 @@ public sealed class EditorCanvas : Control
                 return;
             }
 
-            if (panel.IsPolygon && e.ClickCount >= 2 && InsertVertex(viewModel, rect, selected, panel, position, tolerance))
+            if (e.ClickCount >= 2 && InsertVertex(viewModel, rect, selected, panel, position, tolerance))
             {
                 return;
             }
@@ -598,11 +598,11 @@ public sealed class EditorCanvas : Control
     }
 
     /// <summary>
-    /// Double click on an edge of the selected polygon adds a vertex there
+    /// Double click on an edge of the selected panel adds a corner there; a rectangle becomes a polygon
     /// </summary>
     private static bool InsertVertex(EditorViewModel viewModel, Rect rect, int index, EditorPanel panel, Point position, double tolerance)
     {
-        var points = panel.Polygon!;
+        var points = Handles(panel);
         for (int i = 0; i < points.Count; i++)
         {
             var a = ToScreen(rect, points[i]);
@@ -610,7 +610,8 @@ public sealed class EditorCanvas : Control
             if (DistanceToSegment(position, a, b) <= tolerance)
             {
                 var changed = panel.Clone();
-                changed.Polygon!.Insert(i + 1, ToNormalized(rect, position));
+                changed.Polygon ??= [.. points];
+                changed.Polygon.Insert(i + 1, ToNormalized(rect, position));
                 changed.UpdateBoundsFromPolygon();
                 viewModel.UpdatePanel(index, changed);
                 return true;
