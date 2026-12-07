@@ -56,6 +56,14 @@ public partial class MainViewModel : ViewModelBase
     private readonly TrialService _trialService;
     private readonly LibraryService _libraryService;
     private readonly ICloudLibraryService _cloudLibraryService;
+    private readonly INetworkConnectionService _networkConnectionService;
+
+    /// <summary>
+    /// The connection came back: wait until it settled (a flapping connection reports several changes in a row) before
+    /// the queued reading progress is sent to Komga
+    /// </summary>
+    internal static readonly TimeSpan ReconnectSyncDelay = TimeSpan.FromSeconds(5);
+    private readonly DispatcherTimer _reconnectSyncTimer;
     private bool _isInitializing = true;
     private bool _isApplyingWelcomePreferences;
     private bool _shouldStartWelcomeAfterInitialization;
@@ -141,7 +149,8 @@ public partial class MainViewModel : ViewModelBase
         UpdateService updateService,
         TrialService trialService,
         LibraryService libraryService,
-        ICloudLibraryService cloudLibraryService)
+        ICloudLibraryService cloudLibraryService,
+        INetworkConnectionService networkConnectionService)
     {
         _libraryViewModel = libraryViewModel;
         _komgaViewModel = komgaViewModel;
@@ -156,6 +165,11 @@ public partial class MainViewModel : ViewModelBase
         _trialService = trialService;
         _libraryService = libraryService;
         _cloudLibraryService = cloudLibraryService;
+        _networkConnectionService = networkConnectionService;
+
+        _reconnectSyncTimer = new DispatcherTimer { Interval = ReconnectSyncDelay };
+        _reconnectSyncTimer.Tick += OnReconnectSyncTimerTick;
+        _networkConnectionService.NetworkRestored += OnNetworkRestored;
         
         _trialService.PremiumUnlockRequested += (s, e) => ShowPremiumUnlockDialog = true;
         
@@ -209,6 +223,39 @@ public partial class MainViewModel : ViewModelBase
         if (IsInReader)
         {
             await _readerViewModel.SyncAndRefreshProgressAsync();
+        }
+    }
+
+    private void OnNetworkRestored(object? sender, EventArgs e)
+    {
+        // Raised on a system thread, possibly several times in a row: (re)start the delay on the UI thread
+        Dispatcher.UIThread.Post(() =>
+        {
+            _reconnectSyncTimer.Stop();
+            _reconnectSyncTimer.Start();
+        });
+    }
+
+    private async void OnReconnectSyncTimerTick(object? sender, EventArgs e)
+    {
+        _reconnectSyncTimer.Stop();
+
+        // async void event handler: an exception here would otherwise crash the application
+        try
+        {
+            // The queued progress of the other comics first (it waited for the connection), then the library
+            _ = _komgaSyncService.SyncAfterReconnectAsync();
+
+            // The comic being read syncs itself, like on resume: its last page goes to Komga, or a newer page read on
+            // another device is offered
+            if (IsInReader)
+            {
+                await _readerViewModel.SyncAndRefreshProgressAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Komga sync after the connection came back failed", ex);
         }
     }
 

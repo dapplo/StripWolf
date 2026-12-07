@@ -372,6 +372,17 @@ public class DatabaseService : IAsyncDisposable
             .FirstOrDefaultAsync(pendingReadProgress => pendingReadProgress.ComicId == comicId);
     }
 
+    /// <summary>
+    /// All reading progress which still has to be sent to Komga, oldest first
+    /// </summary>
+    public async Task<List<KomgaPendingReadProgress>> GetAllPendingKomgaReadProgressAsync()
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<KomgaPendingReadProgress>()
+            .OrderBy(pendingReadProgress => pendingReadProgress.UpdatedAtUtc)
+            .ToListAsync();
+    }
+
     public async Task<int> SavePendingKomgaReadProgressAsync(int comicId, string bookId, int? serverId, int page, bool isCompleted, DateTime readProgressLastModifiedUtc)
     {
         if (comicId <= 0 || string.IsNullOrWhiteSpace(bookId))
