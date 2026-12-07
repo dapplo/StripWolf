@@ -493,6 +493,8 @@ public class Loc : INotifyPropertyChanged
     public string ConnectionTestNotConfigured => GetString();
     public string ConnectionTestCancelled => GetString();
     public string ConnectionTestTimedOut => GetString();
+    public string KomgaServerNeedsUpdate => GetString();
+    public string KomgaServerNeedsUpdateWithVersion => GetString();
     public string KomgaDownloadHttpError => GetString();
     public string KomgaDownloadTimedOut => GetString();
     public string KomgaDownloadEmptyChunk => GetString();

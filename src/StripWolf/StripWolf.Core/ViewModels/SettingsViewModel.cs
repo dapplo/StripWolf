@@ -1316,8 +1316,26 @@ public partial class SettingsViewModel : ViewModelBase
                 return;
             }
 
+            string? updateHint = null;
+            if (result.Success)
+            {
+                try
+                {
+                    var compatibility = await Task.Run(() => testKomgaApiService.CheckServerCompatibilityAsync(testConnectionCts.Token));
+                    updateHint = compatibility?.GetUpdateHint();
+                }
+                catch (OperationCanceledException)
+                {
+                    // Cancelled or superseded by a newer test, the connection itself worked
+                }
+                if (!ReferenceEquals(_testConnectionCts, testConnectionCts))
+                {
+                    return;
+                }
+            }
+
             ConnectionStatus = result.Success
-                ? "✓ " + Loc.Instance.ConnectionSuccessful
+                ? "✓ " + Loc.Instance.ConnectionSuccessful + (updateHint is null ? string.Empty : Environment.NewLine + "⚠ " + updateHint)
                 : string.IsNullOrWhiteSpace(result.ErrorMessage)
                     ? "✗ " + Loc.Instance.ConnectionFailed
                     : "✗ " + string.Format(Loc.Instance.ConnectionFailedWithReason, result.ErrorMessage);

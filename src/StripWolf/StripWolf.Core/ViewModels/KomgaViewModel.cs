@@ -153,6 +153,12 @@ public partial class KomgaViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isConnected;
 
+    /// <summary>
+    /// "Please update Komga" hint, shown when the server only has the deprecated API (older than Komga 1.19.0)
+    /// </summary>
+    [ObservableProperty]
+    private string _serverUpdateHint = string.Empty;
+
     [ObservableProperty]
     private ObservableCollection<KomgaServer> _configuredServers = [];
 
@@ -1547,6 +1553,7 @@ public partial class KomgaViewModel : ViewModelBase
             OnPropertyChanged(nameof(BrowsingServerName));
             ResetNavigationState();
             ErrorMessage = string.Empty;
+            ServerUpdateHint = string.Empty;
             IsConnected = false;
             return;
         }
@@ -1581,6 +1588,7 @@ public partial class KomgaViewModel : ViewModelBase
 
         _komgaApiService = activeKomgaApiService;
         _activeServer = activeServer;
+        ServerUpdateHint = string.Empty;
         UpdateSelectedServer(activeServer);
         OnPropertyChanged(nameof(ServerUsername));
         OnPropertyChanged(nameof(ServerPassword));
@@ -1607,6 +1615,36 @@ public partial class KomgaViewModel : ViewModelBase
         await LoadLibrariesAsync();
         await LoadReadListsAsync(useCache);
         await LoadSmartListsAsync(useCache);
+        await UpdateServerUpdateHintAsync(activeKomgaApiService);
+    }
+
+    /// <summary>
+    /// Tells the user to update Komga when the server is older than 1.19.0: StripWolf then uses the deprecated API,
+    /// which Komga 2.0 removes. The smart lists already found out which API works, so for a current server this costs no request.
+    /// </summary>
+    private async Task UpdateServerUpdateHintAsync(KomgaApiService apiService)
+    {
+        try
+        {
+            if (apiService.SupportsSearchListApi == true)
+            {
+                ServerUpdateHint = string.Empty;
+                return;
+            }
+
+            var compatibility = await Task.Run(() => apiService.CheckServerCompatibilityAsync());
+            if (!ReferenceEquals(_komgaApiService, apiService))
+            {
+                // The user switched servers in the meantime
+                return;
+            }
+
+            ServerUpdateHint = compatibility?.GetUpdateHint() ?? string.Empty;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning($"Komga server compatibility check failed: {ex.Message}");
+        }
     }
 
     private void RefreshConfiguredServers(AppSettings settings)

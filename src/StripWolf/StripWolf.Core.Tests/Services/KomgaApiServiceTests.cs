@@ -223,19 +223,35 @@ public sealed class KomgaApiServiceTests
     }
 
     [Fact]
-    public async Task GetSeriesAsync_BuildsTheQueryAndParsesThePage()
+    public async Task GetSeriesAsync_BuildsTheSearchAndParsesThePage()
     {
-        var (service, komga) = Create(Routes(("/api/v1/series", _ => FakeKomgaServer.Json(KomgaJson.SeriesPage(0, last: false)))));
+        var (service, komga) = Create(Routes(("/api/v1/series/list", _ => FakeKomgaServer.Json(KomgaJson.SeriesPage(0, last: false)))));
         using var serviceLifetime = service;
 
         var page = await service.GetSeriesAsync(page: 0, size: 1, libraryId: "0LIB1", searchPrefix: "0-9");
 
-        var query = Assert.Single(komga.Requests).Query;
-        Assert.Contains("page=0", query);
-        Assert.Contains("size=1", query);
-        Assert.Contains("library_id=0LIB1", query);
-        Assert.Contains("sort=metadata.titleSort,asc", query);
-        Assert.Contains("search_regex=^[0-9].*,TITLE", query);
+        var request = Assert.Single(komga.Requests);
+        Assert.Equal(HttpMethod.Post, request.Method);
+        Assert.Equal("application/json", request.ContentType);
+        Assert.Contains("page=0", request.Query);
+        Assert.Contains("size=1", request.Query);
+        Assert.Contains("sort=metadata.titleSort,asc", request.Query);
+        using (var body = JsonDocument.Parse(request.Body!))
+        {
+            var allOf = body.RootElement.GetProperty("condition").GetProperty("allOf");
+            Assert.Equal(2, allOf.GetArrayLength());
+            var libraryId = allOf[0].GetProperty("libraryId");
+            Assert.Equal("is", libraryId.GetProperty("operator").GetString());
+            Assert.Equal("0LIB1", libraryId.GetProperty("value").GetString());
+            var digits = allOf[1].GetProperty("anyOf").EnumerateArray()
+                .Select(condition => condition.GetProperty("title"))
+                .ToList();
+            Assert.Equal(10, digits.Count);
+            Assert.All(digits, title => Assert.Equal("beginsWith", title.GetProperty("operator").GetString()));
+            Assert.Equal(Enumerable.Range(0, 10).Select(digit => digit.ToString(CultureInfo.InvariantCulture)),
+                digits.Select(title => title.GetProperty("value").GetString()));
+        }
+        Assert.True(service.SupportsSearchListApi);
 
         Assert.False(page.Last);
         Assert.True(page.First);
@@ -254,14 +270,163 @@ public sealed class KomgaApiServiceTests
     [InlineData("A.B", "^A\\.B.*,TITLE")]
     [InlineData("C++ (", "^C\\+\\+\\ \\(.*,TITLE")]
     [InlineData("Wolf", "^Wolf.*,TITLE")]
-    public async Task GetSeriesAsync_SearchPrefix_IsRegexEscaped(string prefix, string expectedRegex)
+    public async Task GetSeriesAsync_OldKomga_SearchPrefix_IsRegexEscaped(string prefix, string expectedRegex)
     {
         var (service, komga) = Create(Routes(("/api/v1/series", _ => FakeKomgaServer.Json(KomgaJson.SeriesPage(0, last: true)))));
         using var serviceLifetime = service;
 
         await service.GetSeriesAsync(searchPrefix: prefix);
 
-        Assert.Contains("search_regex=" + expectedRegex, Assert.Single(komga.Requests).Query);
+        Assert.Contains("search_regex=" + expectedRegex, Assert.Single(komga.Requests, request => request.Method == HttpMethod.Get).Query);
+    }
+
+    [Fact]
+    public async Task GetSeriesAsync_SearchPrefix_IsSentAsBeginsWith()
+    {
+        var (service, komga) = Create(Routes(("/api/v1/series/list", _ => FakeKomgaServer.Json(KomgaJson.SeriesPage(0, last: true)))));
+        using var serviceLifetime = service;
+
+        await service.GetSeriesAsync(searchPrefix: "C++ (");
+
+        using var body = JsonDocument.Parse(Assert.Single(komga.Requests).Body!);
+        var title = body.RootElement.GetProperty("condition").GetProperty("title");
+        Assert.Equal("beginsWith", title.GetProperty("operator").GetString());
+        Assert.Equal("C++ (", title.GetProperty("value").GetString());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.MethodNotAllowed)]
+    public async Task OldKomga_FallsBackToTheDeprecatedApi_AndRemembersIt(HttpStatusCode listStatus)
+    {
+        var (service, komga) = Create(request => request.Method == HttpMethod.Post
+            ? FakeKomgaServer.Status(listStatus)
+            : request.Path switch
+            {
+                "/api/v1/series" => FakeKomgaServer.Json(KomgaJson.SeriesPage(0, last: true)),
+                "/api/v1/series/0SER1/books" => FakeKomgaServer.Json(KomgaJson.BooksPage(0, true, "0BOOK1")),
+                "/api/v1/books" => FakeKomgaServer.Json(KomgaJson.BooksPage(0, true, "0BOOK2")),
+                _ => FakeKomgaServer.Status(HttpStatusCode.NotFound)
+            });
+        using var serviceLifetime = service;
+
+        var series = await service.GetSeriesAsync(page: 0, size: 1, libraryId: "0LIB1", searchPrefix: "0-9");
+        var seriesBooks = await service.GetBooksForSeriesAsync("0SER1", 0, 5);
+        var inProgress = await service.GetBooksInProgressAsync(0, 5);
+
+        Assert.Equal("0SER1", Assert.Single(series.Content).Id);
+        Assert.Equal("0BOOK1", Assert.Single(seriesBooks.Content).Id);
+        Assert.Equal("0BOOK2", Assert.Single(inProgress.Content).Id);
+        Assert.False(service.SupportsSearchListApi);
+
+        // Only the very first call tries the new API
+        Assert.Equal(4, komga.Requests.Count);
+        Assert.Equal(HttpMethod.Post, komga.Requests[0].Method);
+        Assert.Equal("/api/v1/series/list", komga.Requests[0].Path);
+        Assert.All(komga.Requests.Skip(1), request => Assert.Equal(HttpMethod.Get, request.Method));
+
+        var seriesQuery = komga.Requests[1].Query;
+        Assert.Contains("library_id=0LIB1", seriesQuery);
+        Assert.Contains("sort=metadata.titleSort,asc", seriesQuery);
+        Assert.Contains("search_regex=^[0-9].*,TITLE", seriesQuery);
+        Assert.Equal("/api/v1/series/0SER1/books", komga.Requests[2].Path);
+        Assert.Equal("/api/v1/books", komga.Requests[3].Path);
+        Assert.Contains("read_status=IN_PROGRESS", komga.Requests[3].Query);
+        Assert.Contains("sort=readProgress.lastModified,desc", komga.Requests[3].Query);
+    }
+
+    [Fact]
+    public async Task ListApi_NotFoundAfterItWorked_IsNotTreatedAsOldKomga()
+    {
+        var calls = 0;
+        var (service, komga) = Create(request => request.Path == "/api/v1/series/list" && calls++ == 0
+            ? FakeKomgaServer.Json(KomgaJson.SeriesPage(0, last: true))
+            : FakeKomgaServer.Status(HttpStatusCode.NotFound));
+        using var serviceLifetime = service;
+
+        await service.GetSeriesAsync();
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => service.GetSeriesAsync());
+
+        Assert.Equal(HttpStatusCode.NotFound, exception.StatusCode);
+        Assert.True(service.SupportsSearchListApi);
+        Assert.All(komga.Requests, request => Assert.Equal(HttpMethod.Post, request.Method));
+    }
+
+    [Fact]
+    public async Task GetBooksInProgressAsync_FiltersOnReadStatus()
+    {
+        var (service, komga) = Create(Routes(("/api/v1/books/list", _ => FakeKomgaServer.Json(KomgaJson.BooksPage(0, true, "0BOOK1")))));
+        using var serviceLifetime = service;
+
+        var books = await service.GetBooksInProgressAsync(0, 5);
+
+        Assert.Equal("0BOOK1", Assert.Single(books.Content).Id);
+        var request = Assert.Single(komga.Requests);
+        Assert.Equal(HttpMethod.Post, request.Method);
+        Assert.Contains("sort=readProgress.lastModified,desc", request.Query);
+        using var body = JsonDocument.Parse(request.Body!);
+        var readStatus = body.RootElement.GetProperty("condition").GetProperty("readStatus");
+        Assert.Equal("is", readStatus.GetProperty("operator").GetString());
+        Assert.Equal("IN_PROGRESS", readStatus.GetProperty("value").GetString());
+    }
+
+    [Fact]
+    public async Task CheckServerCompatibilityAsync_CurrentKomga_NeedsNoUpdate()
+    {
+        var (service, komga) = Create(Routes(
+            ("/api/v1/series/list", _ => FakeKomgaServer.Json(KomgaJson.SeriesPage(0, last: true))),
+            ("/api/v1/actuator/info", _ => FakeKomgaServer.Status(HttpStatusCode.Forbidden))));
+        using var serviceLifetime = service;
+
+        var compatibility = await service.CheckServerCompatibilityAsync();
+
+        Assert.NotNull(compatibility);
+        Assert.True(compatibility.SupportsSearchListApi);
+        Assert.Null(compatibility.ServerVersion);
+        Assert.False(compatibility.NeedsUpdate);
+        Assert.Null(compatibility.GetUpdateHint());
+        Assert.True(service.SupportsSearchListApi);
+        Assert.Equal(HttpMethod.Post, komga.Requests[0].Method);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, null)]
+    [InlineData(HttpStatusCode.MethodNotAllowed, "1.18.2")]
+    public async Task CheckServerCompatibilityAsync_OldKomga_HintsToUpdate(HttpStatusCode listStatus, string? version)
+    {
+        var (service, _) = Create(Routes(
+            ("/api/v1/series/list", _ => FakeKomgaServer.Status(listStatus)),
+            ("/api/v1/actuator/info", _ => version is null
+                ? FakeKomgaServer.Status(HttpStatusCode.Forbidden)
+                : FakeKomgaServer.Json("{\"git\":{\"branch\":\"master\"},\"build\":{\"version\":\"" + version + "\",\"name\":\"komga\"}}"))));
+        using var serviceLifetime = service;
+
+        var compatibility = await service.CheckServerCompatibilityAsync();
+
+        Assert.NotNull(compatibility);
+        Assert.False(compatibility.SupportsSearchListApi);
+        Assert.Equal(version, compatibility.ServerVersion);
+        Assert.True(compatibility.NeedsUpdate);
+        var hint = compatibility.GetUpdateHint();
+        Assert.False(string.IsNullOrWhiteSpace(hint));
+        Assert.Contains(KomgaServerCompatibility.MinimumRecommendedVersion, hint);
+        if (version is not null)
+        {
+            Assert.Contains(version, hint);
+        }
+        Assert.False(service.SupportsSearchListApi);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task CheckServerCompatibilityAsync_ServerError_IsUnknown(HttpStatusCode statusCode)
+    {
+        var (service, _) = Create(_ => FakeKomgaServer.Status(statusCode));
+        using var serviceLifetime = service;
+
+        Assert.Null(await service.CheckServerCompatibilityAsync());
+        Assert.Null(service.SupportsSearchListApi);
     }
 
     [Fact]
@@ -275,7 +440,27 @@ public sealed class KomgaApiServiceTests
     }
 
     [Fact]
-    public async Task SearchSeriesAndBooks_EscapeTheQuery()
+    public async Task SearchSeriesAndBooks_SendTheQueryAsFullTextSearch()
+    {
+        var (service, komga) = Create(Routes(
+            ("/api/v1/series/list", _ => FakeKomgaServer.Json(KomgaJson.SeriesPage(0, last: true))),
+            ("/api/v1/books/list", _ => FakeKomgaServer.Json(KomgaJson.BooksPage(0, true, "0BOOK1")))));
+        using var serviceLifetime = service;
+
+        await service.SearchSeriesAsync("wolf & co\"");
+        var books = await service.SearchBooksAsync("über?");
+
+        Assert.All(komga.Requests, request => Assert.Equal(HttpMethod.Post, request.Method));
+        using var seriesBody = JsonDocument.Parse(komga.Requests[0].Body!);
+        Assert.Equal("wolf & co\"", seriesBody.RootElement.GetProperty("fullTextSearch").GetString());
+        Assert.False(seriesBody.RootElement.TryGetProperty("condition", out _));
+        using var booksBody = JsonDocument.Parse(komga.Requests[1].Body!);
+        Assert.Equal("über?", booksBody.RootElement.GetProperty("fullTextSearch").GetString());
+        Assert.Equal("0BOOK1", Assert.Single(books.Content).Id);
+    }
+
+    [Fact]
+    public async Task SearchSeriesAndBooks_OldKomga_EscapeTheQuery()
     {
         var (service, komga) = Create(Routes(
             ("/api/v1/series", _ => FakeKomgaServer.Json(KomgaJson.SeriesPage(0, last: true))),
@@ -285,9 +470,11 @@ public sealed class KomgaApiServiceTests
         await service.SearchSeriesAsync("wolf & co");
         var books = await service.SearchBooksAsync("über?");
 
-        Assert.Contains("search=wolf & co", komga.Requests[0].Query);
-        Assert.Contains("%26", komga.Requests[0].Uri.Query);
-        Assert.Contains("search=über?", komga.Requests[1].Query);
+        var gets = komga.Requests.Where(request => request.Method == HttpMethod.Get).ToList();
+        Assert.Equal(2, gets.Count);
+        Assert.Contains("search=wolf & co", gets[0].Query);
+        Assert.Contains("%26", gets[0].Uri.Query);
+        Assert.Contains("search=über?", gets[1].Query);
         Assert.Equal("0BOOK1", Assert.Single(books.Content).Id);
     }
 
@@ -332,7 +519,7 @@ public sealed class KomgaApiServiceTests
     [Fact]
     public async Task GetAllBooksForSeriesAsync_ReadsAllPages()
     {
-        var (service, komga) = Create(Routes(("/api/v1/series/0SER1/books", request =>
+        var (service, komga) = Create(Routes(("/api/v1/books/list", request =>
             request.Query.Contains("page=0", StringComparison.Ordinal)
                 ? FakeKomgaServer.Json(KomgaJson.BooksPage(0, false, "0BOOK1", "0BOOK2"))
                 : FakeKomgaServer.Json(KomgaJson.BooksPage(1, true, "0BOOK3")))));
@@ -343,6 +530,16 @@ public sealed class KomgaApiServiceTests
         Assert.Equal(new[] { "0BOOK1", "0BOOK2", "0BOOK3" }, books.Select(book => book.Id));
         Assert.Equal(2, komga.Requests.Count);
         Assert.Contains("size=2", komga.Requests[0].Query);
+        Assert.All(komga.Requests, request =>
+        {
+            Assert.Equal(HttpMethod.Post, request.Method);
+            // The deprecated series/books endpoint sorted by number by default
+            Assert.Contains("sort=metadata.numberSort,asc", request.Query);
+            using var body = JsonDocument.Parse(request.Body!);
+            var seriesId = body.RootElement.GetProperty("condition").GetProperty("seriesId");
+            Assert.Equal("is", seriesId.GetProperty("operator").GetString());
+            Assert.Equal("0SER1", seriesId.GetProperty("value").GetString());
+        });
     }
 
     [Fact]
