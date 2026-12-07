@@ -398,7 +398,7 @@ public sealed class KomgaApiServiceTests
             ("/api/v1/series/list", _ => FakeKomgaServer.Status(listStatus)),
             ("/api/v1/actuator/info", _ => version is null
                 ? FakeKomgaServer.Status(HttpStatusCode.Forbidden)
-                : FakeKomgaServer.Json($$"""{"git":{"branch":"master"},"build":{"version":"{{version}}","name":"komga"}}"""))));
+                : FakeKomgaServer.Json("{\"git\":{\"branch\":\"master\"},\"build\":{\"version\":\"" + version + "\",\"name\":\"komga\"}}"))));
         using var serviceLifetime = service;
 
         var compatibility = await service.CheckServerCompatibilityAsync();
