@@ -221,7 +221,7 @@ jobs:
   build-android:
     needs: prepare
     runs-on: ubuntu-latest
-    # The three packages each compile and trim the whole app, one after the other that took ~10 minutes:
+    # Each package compiles and trims the whole app, one after the other that took ~10 minutes:
     # build them in parallel jobs.
     strategy:
       fail-fast: true
@@ -237,13 +237,15 @@ jobs:
             find: "*-Signed.apk"
             asset: StripWolf-Android-x86_64
             extension: apk
-          - name: App Bundle (Play Store)
-            publish_args: >-
-              -p:AndroidPackageFormat=aab -p:AndroidCreatePackagePerAbi=false -p:IsPlayStoreBuild=true
-              -p:RuntimeIdentifiers='"android-arm64;android-x64"'
-            find: "*-Signed.aab"
-            asset: StripWolf-Android
-            extension: aab
+          # The Play Store bundle isn't built while StripWolf isn't published there (android.yml still checks it
+          # compiles on pull requests). To publish, add this entry back and set the PLAY_SERVICE_ACCOUNT_KEY secret:
+          # - name: App Bundle (Play Store)
+          #   publish_args: >-
+          #     -p:AndroidPackageFormat=aab -p:AndroidCreatePackagePerAbi=false -p:IsPlayStoreBuild=true
+          #     -p:RuntimeIdentifiers='"android-arm64;android-x64"'
+          #   find: "*-Signed.aab"
+          #   asset: StripWolf-Android
+          #   extension: aab
     name: build-android (${{ matrix.name }})
     env:
       # Job level: a step's own env isn't available yet in its if condition, so the Google Play upload was always skipped
