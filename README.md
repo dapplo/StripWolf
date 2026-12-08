@@ -174,7 +174,7 @@ Configure your server URL and credentials in the Settings page to:
 - **CB(R/T/Z/7) Support**: SharpCompress
 - **PDF Support**: PDFiumCore for PDF rendering, SixLabors.ImageSharp for image processing
 - **EPUB support**: VerseOne.EPub rendered in a WebView, currently only working on Windows (but not the package one) and Android
-- Development is supported by AI, using Gemini and Copilot.
+- Development is **supported** by AI; using Claude, Copilot and Gemini for brainstorming, discussing and providing prototypes and code. This is not vibe-coding, every part is reviewed for shape & direction and tested. One PR might contain hours of planning and discussing, although sometimes it already is "perfect" for what it does.
 
 
 ## License
