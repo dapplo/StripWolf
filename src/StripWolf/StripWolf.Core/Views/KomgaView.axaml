@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:StripWolf.Core.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:StripWolf.Core.ViewModels"
@@ -26,6 +27,8 @@
     </Style>
     
     <Style Selector="Border.komga-card">
+      <!-- Grow away from the scroll viewer edge when there is no room there, so the hover scale is not clipped -->
+      <Setter Property="controls:HoverZoom.KeepInViewport" Value="True"/>
       <Setter Property="Transitions">
         <Transitions>
           <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="SineEaseOut"/>

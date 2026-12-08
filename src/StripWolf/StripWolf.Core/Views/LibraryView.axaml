@@ -37,6 +37,8 @@
     
     <!-- Comic card hover transition styles -->
     <Style Selector="Border.comic-card">
+      <!-- Grow away from the scroll viewer edge when there is no room there, so the hover scale is not clipped -->
+      <Setter Property="controls:HoverZoom.KeepInViewport" Value="True"/>
       <Setter Property="Transitions">
         <Transitions>
           <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="SineEaseOut"/>
