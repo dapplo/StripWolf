@@ -3,7 +3,7 @@
   <p><i>As comics are called strips in Dutch, and follow a flow, Wolf is the reverse of flow.</i></p>
 </div>
 
-A cross-platform comic book reader built with Avalonia UI that supports offline reading and Komga integration.
+A cross-platform comic book reader built with Avalonia UI that supports offline reading and comic servers ([Komga](https://github.com/gotson/komga) and [StripWolf Server](#stripwolf-server)).
 
 ## Features
 
@@ -13,15 +13,15 @@ A cross-platform comic book reader built with Avalonia UI that supports offline 
 - **Extended Format Support**: Read CB7 (7-Zip) and CBT (TAR) archives natively, while solid RAR archives are automatically converted to CBZ for reliable reading
 - **ComicInfo.xml Support**: Automatically extracts and displays metadata from ComicInfo.xml files embedded in comic archives
 - **ACBF Panel Data**: Comic archives with an ACBF document (`*.acbf`, Advanced Comic Book Format) use its frames as the panels in Guided mode, in the order the author defined, instead of detecting them
-- **Komga Integration**: Connect to your Komga server to browse and download comics
+- **Server Integration**: Connect to your Komga server or StripWolf Server to browse and download comics
 - **StripWolf Server Pairing**: Connect to a [StripWolf Server](#stripwolf-server) by scanning a QR code, no password needed
-- **Welcome Experience**: First-run guided tour that introduces library, Komga, activity, and settings capabilities
+- **Welcome Experience**: First-run guided tour that introduces library, servers, activity, and settings capabilities
 - **Multiple Reading Modes**:
   - **Normal**: Standard full-page reading
   - **Zoomed**: Split view with page overview and magnified area
   - **Guided**: Automatic panel detection (or the ACBF frames of the comic) for scene-by-scene navigation (available on limited platforms and still in development)
 - **Handedness Options**: Choose between left-handed and right-handed layouts for Zoomed and Guided modes
-- **Offline Reading**: Download comics from Komga for offline access
+- **Offline Reading**: Download comics from your server for offline access
 - **Reading Progress**: Automatically tracks your reading progress
 - **Cross-Platform**: Works on Windows, Linux, macOS, and Android
 - **Semantic Versioning**: Powered by GitVersion for clear version tracking
@@ -177,7 +177,7 @@ like a Komga server, with a few extras:
 - **Pairing instead of typing credentials**: on the server, open your account page and create a pairing code. Scan the QR
   code with the camera app of your phone or tablet (or click the link on a desktop): StripWolf opens and shows the server
   address and a device name. After you confirm, it receives an API key of your account and adds the server. Without a camera,
-  choose **Settings > Komga > Pair with StripWolf Server** and enter the server address and the short code shown next to the
+  choose **Settings > Server Settings > Pair with StripWolf Server** and enter the server address and the short code shown next to the
   QR code (`XXXX-XXXX`). The code works once and only for a few minutes; the API key appears on your account page on the
   server ("StripWolf on <device name>"), where you can revoke it. Pairing again with a server that is already configured
   replaces its API key. StripWolf never connects to the address in a link before you confirm it, and warns about plain
