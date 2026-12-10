@@ -1015,7 +1015,7 @@ public class KomgaApiService : IDisposable
                 }
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                 {
-                    return new KomgaDownloadResult(false, lastErrorMessage ?? "Download timed out while reading data from Komga.");
+                    return new KomgaDownloadResult(false, lastErrorMessage ?? "Download timed out while reading data from the server.");
                 }
                 catch (HttpRequestException ex) when (attempt < maxAttempts)
                 {
