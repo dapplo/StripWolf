@@ -1918,4 +1918,85 @@
   <data name="EditorSaveToLibraryTip" xml:space="preserve">
     <value>Slaat een nieuwe CBZ op in de bibliotheekmap en voegt hem toe aan de bibliotheek</value>
   </data>
-</root>
+  <data name="PairWithServer" xml:space="preserve">
+    <value>Koppelen met StripWolf Server</value>
+  </data>
+  <data name="PairingTitle" xml:space="preserve">
+    <value>Verbinden met StripWolf Server</value>
+  </data>
+  <data name="PairingIntro" xml:space="preserve">
+    <value>Open op de server je accountpagina en maak een koppelcode aan. Scan de QR-code met de camera van dit apparaat, of voer het serveradres en de korte code naast de QR-code in.</value>
+  </data>
+  <data name="PairingServerAddress" xml:space="preserve">
+    <value>Serveradres</value>
+  </data>
+  <data name="PairingShortCode" xml:space="preserve">
+    <value>Korte code</value>
+  </data>
+  <data name="PairingDeviceName" xml:space="preserve">
+    <value>Apparaatnaam</value>
+  </data>
+  <data name="PairingDeviceNameHint" xml:space="preserve">
+    <value>Wordt bij de API-sleutel op je accountpagina van de server getoond, waar je hem kunt intrekken.</value>
+  </data>
+  <data name="PairingConfirmQuestion" xml:space="preserve">
+    <value>StripWolf met deze server verbinden?</value>
+  </data>
+  <data name="PairingLinkHint" xml:space="preserve">
+    <value>Ga alleen verder als je deze code net op je eigen server hebt aangemaakt. Een link van iemand anders kan je met diens server verbinden.</value>
+  </data>
+  <data name="PairingPlainHttpWarning" xml:space="preserve">
+    <value>Dit adres gebruikt http: de koppelcode en de API-sleutel worden onversleuteld verstuurd. Ga alleen verder in een netwerk dat je vertrouwt.</value>
+  </data>
+  <data name="PairingExistingServer" xml:space="preserve">
+    <value>De server ‘{0}’ gebruikt dit adres al: de API-sleutel ervan wordt vervangen.</value>
+  </data>
+  <data name="PairingConnect" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="PairingConnecting" xml:space="preserve">
+    <value>Verbinden…</value>
+  </data>
+  <data name="PairingClose" xml:space="preserve">
+    <value>Sluiten</value>
+  </data>
+  <data name="PairingSucceeded" xml:space="preserve">
+    <value>Verbonden met {0} als {1}.</value>
+  </data>
+  <data name="PairingInvalidLink" xml:space="preserve">
+    <value>Deze koppellink is ongeldig. Maak een nieuwe koppelcode aan op de server.</value>
+  </data>
+  <data name="PairingInvalidAddress" xml:space="preserve">
+    <value>Voer het serveradres in, beginnend met https:// of http://.</value>
+  </data>
+  <data name="PairingInvalidShortCode" xml:space="preserve">
+    <value>Voer de code van 8 tekens naast de QR-code in.</value>
+  </data>
+  <data name="PairingCodeInvalid" xml:space="preserve">
+    <value>De koppelcode is ongeldig of verlopen. Maak een nieuwe aan op de server.</value>
+  </data>
+  <data name="PairingRateLimited" xml:space="preserve">
+    <value>Te veel pogingen. Probeer het later opnieuw.</value>
+  </data>
+  <data name="PairingRateLimitedMinutes" xml:space="preserve">
+    <value>Te veel pogingen. Probeer het over {0} minuut/minuten opnieuw.</value>
+  </data>
+  <data name="PairingNotStripWolfServer" xml:space="preserve">
+    <value>Dit adres antwoordt niet als een StripWolf Server ({0}). Controleer het adres; een Komga-server voeg je toe met ‘Server toevoegen’.</value>
+  </data>
+  <data name="PairingUnreachable" xml:space="preserve">
+    <value>De server is niet bereikbaar: {0}</value>
+  </data>
+  <data name="PairingCertificateError" xml:space="preserve">
+    <value>De beveiligde verbinding is mislukt: het certificaat van de server wordt niet vertrouwd. Gebruik een vertrouwd certificaat, of voeg de server toe met ‘Server toevoegen’ en de optie om de SSL-validatie over te slaan.</value>
+  </data>
+  <data name="PairingTimedOut" xml:space="preserve">
+    <value>De server heeft niet op tijd geantwoord.</value>
+  </data>
+  <data name="PairingServerError" xml:space="preserve">
+    <value>De server meldde een fout ({0}). Probeer het later opnieuw.</value>
+  </data>
+  <data name="StripWolfServerDetected" xml:space="preserve">
+    <value>StripWolf Server {0}</value>
+  </data>
+</root>

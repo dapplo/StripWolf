@@ -1908,4 +1908,85 @@
   <data name="EditorSaveToLibraryTip" xml:space="preserve">
     <value>Enregistre un nouveau CBZ dans le dossier de la bibliothèque et l'ajoute à la bibliothèque</value>
   </data>
-</root>
+  <data name="PairWithServer" xml:space="preserve">
+    <value>Associer à StripWolf Server</value>
+  </data>
+  <data name="PairingTitle" xml:space="preserve">
+    <value>Se connecter à StripWolf Server</value>
+  </data>
+  <data name="PairingIntro" xml:space="preserve">
+    <value>Sur le serveur, ouvrez la page de votre compte et créez un code d'association. Scannez son code QR avec l'appareil photo de cet appareil, ou saisissez l'adresse du serveur et le code court affiché à côté du code QR.</value>
+  </data>
+  <data name="PairingServerAddress" xml:space="preserve">
+    <value>Adresse du serveur</value>
+  </data>
+  <data name="PairingShortCode" xml:space="preserve">
+    <value>Code court</value>
+  </data>
+  <data name="PairingDeviceName" xml:space="preserve">
+    <value>Nom de l'appareil</value>
+  </data>
+  <data name="PairingDeviceNameHint" xml:space="preserve">
+    <value>Affiché avec la clé API sur la page de votre compte du serveur, où vous pouvez la révoquer.</value>
+  </data>
+  <data name="PairingConfirmQuestion" xml:space="preserve">
+    <value>Connecter StripWolf à ce serveur ?</value>
+  </data>
+  <data name="PairingLinkHint" xml:space="preserve">
+    <value>Ne continuez que si vous venez de créer ce code sur votre propre serveur. Un lien venant de quelqu'un d'autre pourrait vous connecter à son serveur.</value>
+  </data>
+  <data name="PairingPlainHttpWarning" xml:space="preserve">
+    <value>Cette adresse utilise http : le code d'association et la clé API circulent sans chiffrement. Ne continuez que sur un réseau de confiance.</value>
+  </data>
+  <data name="PairingExistingServer" xml:space="preserve">
+    <value>Le serveur « {0} » utilise déjà cette adresse : sa clé API sera remplacée.</value>
+  </data>
+  <data name="PairingConnect" xml:space="preserve">
+    <value>Connecter</value>
+  </data>
+  <data name="PairingConnecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="PairingClose" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="PairingSucceeded" xml:space="preserve">
+    <value>Connecté à {0} en tant que {1}.</value>
+  </data>
+  <data name="PairingInvalidLink" xml:space="preserve">
+    <value>Ce lien d'association n'est pas valide. Créez un nouveau code d'association sur le serveur.</value>
+  </data>
+  <data name="PairingInvalidAddress" xml:space="preserve">
+    <value>Saisissez l'adresse du serveur, commençant par https:// ou http://.</value>
+  </data>
+  <data name="PairingInvalidShortCode" xml:space="preserve">
+    <value>Saisissez le code de 8 caractères affiché à côté du code QR.</value>
+  </data>
+  <data name="PairingCodeInvalid" xml:space="preserve">
+    <value>Le code d'association n'est pas valide ou a expiré. Créez-en un nouveau sur le serveur.</value>
+  </data>
+  <data name="PairingRateLimited" xml:space="preserve">
+    <value>Trop de tentatives. Veuillez réessayer plus tard.</value>
+  </data>
+  <data name="PairingRateLimitedMinutes" xml:space="preserve">
+    <value>Trop de tentatives. Veuillez réessayer dans {0} minute(s).</value>
+  </data>
+  <data name="PairingNotStripWolfServer" xml:space="preserve">
+    <value>Cette adresse ne répond pas comme un StripWolf Server ({0}). Vérifiez l'adresse ; un serveur Komga s'ajoute avec « Ajouter un serveur ».</value>
+  </data>
+  <data name="PairingUnreachable" xml:space="preserve">
+    <value>Le serveur est injoignable : {0}</value>
+  </data>
+  <data name="PairingCertificateError" xml:space="preserve">
+    <value>La connexion sécurisée a échoué : le certificat du serveur n'est pas approuvé. Utilisez un certificat approuvé, ou ajoutez le serveur avec « Ajouter un serveur » et l'option d'ignorer la validation SSL.</value>
+  </data>
+  <data name="PairingTimedOut" xml:space="preserve">
+    <value>Le serveur n'a pas répondu à temps.</value>
+  </data>
+  <data name="PairingServerError" xml:space="preserve">
+    <value>Le serveur a signalé une erreur ({0}). Veuillez réessayer plus tard.</value>
+  </data>
+  <data name="StripWolfServerDetected" xml:space="preserve">
+    <value>StripWolf Server {0}</value>
+  </data>
+</root>

@@ -651,4 +651,33 @@ public class Loc : INotifyPropertyChanged
             return element;
         }
     }
+
+    // Pairing with a StripWolf Server
+    public string PairWithServer => GetString();
+    public string PairingTitle => GetString();
+    public string PairingIntro => GetString();
+    public string PairingServerAddress => GetString();
+    public string PairingShortCode => GetString();
+    public string PairingDeviceName => GetString();
+    public string PairingDeviceNameHint => GetString();
+    public string PairingConfirmQuestion => GetString();
+    public string PairingLinkHint => GetString();
+    public string PairingPlainHttpWarning => GetString();
+    public string PairingExistingServer => GetString();
+    public string PairingConnect => GetString();
+    public string PairingConnecting => GetString();
+    public string PairingClose => GetString();
+    public string PairingSucceeded => GetString();
+    public string PairingInvalidLink => GetString();
+    public string PairingInvalidAddress => GetString();
+    public string PairingInvalidShortCode => GetString();
+    public string PairingCodeInvalid => GetString();
+    public string PairingRateLimited => GetString();
+    public string PairingRateLimitedMinutes => GetString();
+    public string PairingNotStripWolfServer => GetString();
+    public string PairingUnreachable => GetString();
+    public string PairingCertificateError => GetString();
+    public string PairingTimedOut => GetString();
+    public string PairingServerError => GetString();
+    public string StripWolfServerDetected => GetString();
 }

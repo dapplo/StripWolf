@@ -47,6 +47,11 @@ public static class SingleInstance
     /// </summary>
     public const string OpenMessagePrefix = "OPEN:";
 
+    /// <summary>
+    /// Prefix of the message which passes a <c>stripwolf:</c> link (e.g. a pairing link) to the running instance, unchanged.
+    /// </summary>
+    public const string OpenUriMessagePrefix = "OPENURI:";
+
     private static Mutex? _mutex;
 
     /// <summary>
@@ -122,14 +127,27 @@ public static class SingleInstance
         mutex.Dispose();
     }
 
-    private static string CreateMessage(string[] args)
+    /// <summary>
+    /// The message for the running instance: the file to open (as a full path), a <c>stripwolf:</c> link (passed on
+    /// as it is, it is no path), or <see cref="ShowMessage"/>.
+    /// </summary>
+    internal static string CreateMessage(string[] args)
     {
         if (args is not { Length: > 0 } || string.IsNullOrWhiteSpace(args[0]))
         {
             return ShowMessage;
         }
 
-        var filePath = args[0];
+        var argument = args[0];
+        if (PairingLink.IsStripWolfUri(argument))
+        {
+            // One line only: the running instance reads a single line from the pipe
+            return argument.Contains('\n') || argument.Contains('\r')
+                ? ShowMessage
+                : OpenUriMessagePrefix + argument.Trim();
+        }
+
+        var filePath = ActivationArguments.ToLocalPath(argument);
         try
         {
             // The running instance has another working directory

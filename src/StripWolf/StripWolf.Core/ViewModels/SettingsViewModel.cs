@@ -57,6 +57,7 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly UpdateService _updateService;
     private readonly TrialService _trialService;
     private readonly DatabaseService _databaseService;
+    private readonly StripWolfPairingService _pairingService;
     
     private AppSettings? _appSettings;
     private int _nextServerId = 1;
@@ -438,7 +439,8 @@ public partial class SettingsViewModel : ViewModelBase
         IExternalLinkService externalLinkService,
         UpdateService updateService,
         TrialService trialService,
-        DatabaseService databaseService)
+        DatabaseService databaseService,
+        StripWolfPairingService pairingService)
     {
         _settingsService = settingsService;
         _libraryService = libraryService;
@@ -447,6 +449,7 @@ public partial class SettingsViewModel : ViewModelBase
         _updateService = updateService;
         _trialService = trialService;
         _databaseService = databaseService;
+        _pairingService = pairingService;
         Title = "Settings";
         string? appliedSectionsKey = null;
         string? appliedTrialKey = null;
@@ -1090,8 +1093,6 @@ public partial class SettingsViewModel : ViewModelBase
 
         await ExecuteAsync(async () =>
         {
-            _appSettings ??= new AppSettings();
-            
             KomgaServer server;
             if (_editingServer is not null)
             {
@@ -1113,73 +1114,309 @@ public partial class SettingsViewModel : ViewModelBase
             server.BypassSslValidation = BypassSslValidation;
             server.CustomHeaders = CustomHeaders.Where(h => !string.IsNullOrWhiteSpace(h.Name)).ToList();
 
-            var isNewServer = _editingServer is null;
-            var isIdResolved = false;
-            // Only the edited server (and, if needed, the active server id) is written, on top of the current settings.
-            // The server (including Password/ApiKey) is stored in the settings cache, the service writes the secrets
-            // to the encrypted credentials file and strips them from settings.json.
-            var applyServer = (AppSettings settings) =>
-            {
-                if (isNewServer && !isIdResolved)
-                {
-                    // Never reuse the id of a deleted server (NextServerId), and never collide with an id which was
-                    // added elsewhere in the meantime
-                    var minimumId = Math.Max(settings.NextServerId, settings.Servers.Count > 0 ? settings.Servers.Max(s => s.Id) + 1 : 1);
-                    if (server.Id < minimumId || settings.Servers.Any(s => s.Id == server.Id))
-                    {
-                        server.Id = minimumId;
-                    }
-                    _nextServerId = Math.Max(_nextServerId, server.Id + 1);
-                }
-                isIdResolved = true;
-                if (isNewServer)
-                {
-                    settings.NextServerId = Math.Max(settings.NextServerId, server.Id + 1);
-                }
-
-                // Ensure we have a browsing server ID set if this is the only server
-                if (settings.ActiveServerId == null || settings.Servers.Count == 0)
-                {
-                    settings.ActiveServerId = server.Id;
-                }
-
-                var settingsIndex = settings.Servers.FindIndex(s => s.Id == server.Id);
-                var serverCopy = CopyServer(server);
-                if (settingsIndex >= 0)
-                {
-                    settings.Servers[settingsIndex] = serverCopy;
-                }
-                else
-                {
-                    settings.Servers.Add(serverCopy);
-                }
-            };
-
-            var saveTask = _settingsService.UpdateSettingsAsync(applyServer);
-            // The update action ran synchronously above, so server.Id is final now
-            applyServer(_appSettings);
-
-            if (isNewServer)
-            {
-                Servers.Add(server);
-            }
-            else
-            {
-                var index = Servers.IndexOf(_editingServer!);
-                if (index >= 0)
-                {
-                    Servers[index] = server;
-                }
-            }
-
-            // Persist settings with encrypted password
-            await saveTask;
+            await PersistServerAsync(server, _editingServer);
 
             IsEditing = false;
             _editingServer = null;
             CustomHeaders.Clear();
         }, Loc.Instance.SaveServerFailed);
     }
+
+    /// <summary>
+    /// Stores a new or changed server in the settings and the server list: the one way servers are saved, by the server
+    /// form and by the pairing with a StripWolf Server.
+    /// </summary>
+    /// <param name="server">The server; for a new one the id is resolved here</param>
+    /// <param name="existingInstance">The instance in <see cref="Servers"/> it replaces, null for a new server</param>
+    private async Task PersistServerAsync(KomgaServer server, KomgaServer? existingInstance)
+    {
+        _appSettings ??= new AppSettings();
+
+        var isNewServer = existingInstance is null;
+        var isIdResolved = false;
+        // Only the edited server (and, if needed, the active server id) is written, on top of the current settings.
+        // The server (including Password/ApiKey) is stored in the settings cache, the service writes the secrets
+        // to the encrypted credentials file and strips them from settings.json.
+        var applyServer = (AppSettings settings) =>
+        {
+            if (isNewServer && !isIdResolved)
+            {
+                // Never reuse the id of a deleted server (NextServerId), and never collide with an id which was
+                // added elsewhere in the meantime
+                var minimumId = Math.Max(settings.NextServerId, settings.Servers.Count > 0 ? settings.Servers.Max(s => s.Id) + 1 : 1);
+                if (server.Id < minimumId || settings.Servers.Any(s => s.Id == server.Id))
+                {
+                    server.Id = minimumId;
+                }
+                _nextServerId = Math.Max(_nextServerId, server.Id + 1);
+            }
+            isIdResolved = true;
+            if (isNewServer)
+            {
+                settings.NextServerId = Math.Max(settings.NextServerId, server.Id + 1);
+            }
+
+            // Ensure we have a browsing server ID set if this is the only server
+            if (settings.ActiveServerId == null || settings.Servers.Count == 0)
+            {
+                settings.ActiveServerId = server.Id;
+            }
+
+            var settingsIndex = settings.Servers.FindIndex(s => s.Id == server.Id);
+            var serverCopy = CopyServer(server);
+            if (settingsIndex >= 0)
+            {
+                settings.Servers[settingsIndex] = serverCopy;
+            }
+            else
+            {
+                settings.Servers.Add(serverCopy);
+            }
+        };
+
+        var saveTask = _settingsService.UpdateSettingsAsync(applyServer);
+        // The update action ran synchronously above, so server.Id is final now
+        applyServer(_appSettings);
+
+        if (isNewServer)
+        {
+            Servers.Add(server);
+        }
+        else
+        {
+            var index = Servers.IndexOf(existingInstance!);
+            if (index >= 0)
+            {
+                Servers[index] = server;
+            }
+        }
+
+        // Persist settings with encrypted password
+        await saveTask;
+    }
+
+    #region Pairing with a StripWolf Server
+
+    // The code of a pairing link: a secret until it is redeemed, never shown
+    private string? _pairingLinkCode;
+    private CancellationTokenSource? _pairingCts;
+
+    /// <summary>
+    /// The pairing dialog is open
+    /// </summary>
+    [ObservableProperty]
+    private bool _isPairing;
+
+    /// <summary>
+    /// The dialog shows a link (QR code): address and code came with it, only the device name can be changed
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirmPairing))]
+    private bool _isPairingFromLink;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PairingHost), nameof(IsPairingPlainHttp), nameof(PairingExistingServerText), nameof(CanConfirmPairing))]
+    private string _pairingServerUrl = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirmPairing))]
+    private string _pairingCode = string.Empty;
+
+    [ObservableProperty]
+    private string _pairingDeviceName = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirmPairing))]
+    private bool _isRedeemingPairing;
+
+    /// <summary>
+    /// Pairing finished (successfully): only "Close" is left
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirmPairing))]
+    private bool _isPairingDone;
+
+    /// <summary>
+    /// The link could not be read: nothing to confirm
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirmPairing))]
+    private bool _isPairingLinkInvalid;
+
+    [ObservableProperty]
+    private string? _pairingStatus;
+
+    /// <summary>
+    /// The host (and port) of the address to confirm, empty while the typed address is not valid
+    /// </summary>
+    public string PairingHost => PairingRules.TryNormalizeBaseUrl(PairingServerUrl, out var baseUrl) ? PairingRules.GetDisplayHost(baseUrl) : string.Empty;
+
+    /// <summary>
+    /// The address uses http: the code and the API key would travel unencrypted
+    /// </summary>
+    public bool IsPairingPlainHttp => PairingRules.TryNormalizeBaseUrl(PairingServerUrl, out var baseUrl) && PairingRules.IsPlainHttp(baseUrl);
+
+    /// <summary>
+    /// "This server is already configured, its API key will be replaced", empty for a new server
+    /// </summary>
+    public string PairingExistingServerText =>
+        PairingRules.TryNormalizeBaseUrl(PairingServerUrl, out var baseUrl) && StripWolfPairingService.FindServerWithBaseUrl(Servers, baseUrl) is { } existing
+            ? string.Format(Loc.Instance.PairingExistingServer, existing.Name)
+            : string.Empty;
+
+    public bool CanConfirmPairing => !IsRedeemingPairing && !IsPairingDone && !IsPairingLinkInvalid
+                                     && PairingRules.TryNormalizeBaseUrl(PairingServerUrl, out _)
+                                     && (IsPairingFromLink || PairingRules.TryNormalizeCode(PairingCode, out _));
+
+    /// <summary>
+    /// "Pair with StripWolf Server" in the settings: enter the address and the short code shown next to the QR code
+    /// </summary>
+    [RelayCommand]
+    private void StartPairing()
+    {
+        ResetPairing();
+        IsPairingFromLink = false;
+        IsPairing = true;
+    }
+
+    /// <summary>
+    /// A <c>stripwolf://pair</c> link opened the app (QR code scanned with the camera app, or clicked on the desktop).
+    /// Shows the confirmation; nothing is sent before the user confirms the address.
+    /// </summary>
+    public void BeginPairingFromLink(string uri)
+    {
+        ResetPairing();
+        IsPairingFromLink = true;
+        if (PairingLink.TryParse(uri, out var link))
+        {
+            PairingServerUrl = link.BaseUrl;
+            _pairingLinkCode = link.Code;
+        }
+        else
+        {
+            IsPairingLinkInvalid = true;
+            PairingStatus = "✗ " + Loc.Instance.PairingInvalidLink;
+        }
+        IsPairing = true;
+    }
+
+    [RelayCommand]
+    private void CancelPairing()
+    {
+        _pairingCts?.Cancel();
+        ResetPairing();
+        IsPairing = false;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmPairingAsync()
+    {
+        if (!PairingRules.TryNormalizeBaseUrl(PairingServerUrl, out var baseUrl))
+        {
+            PairingStatus = "✗ " + Loc.Instance.PairingInvalidAddress;
+            return;
+        }
+
+        var code = IsPairingFromLink ? _pairingLinkCode : null;
+        if (code is null && !PairingRules.TryNormalizeCode(PairingCode, out code))
+        {
+            PairingStatus = "✗ " + Loc.Instance.PairingInvalidShortCode;
+            return;
+        }
+
+        _pairingCts?.Cancel();
+        var pairingCts = new CancellationTokenSource();
+        _pairingCts = pairingCts;
+        IsRedeemingPairing = true;
+        PairingStatus = Loc.Instance.PairingConnecting;
+        try
+        {
+            var deviceName = StripWolfPairingService.CleanDeviceName(PairingDeviceName) ?? StripWolfPairingService.GetDefaultDeviceName();
+            var outcome = await Task.Run(() => _pairingService.RedeemAsync(baseUrl, code, deviceName, pairingCts.Token));
+            if (!outcome.IsSuccess)
+            {
+                if (ReferenceEquals(_pairingCts, pairingCts))
+                {
+                    PairingStatus = "✗ " + GetPairingErrorMessage(outcome);
+                }
+                return;
+            }
+
+            // The server created the API key: it is saved even when the dialog was closed in the meantime
+
+            // The code is used up now, it must not be sent again
+            _pairingLinkCode = null;
+            PairingCode = string.Empty;
+
+            var existing = StripWolfPairingService.FindServerWithBaseUrl(Servers, baseUrl);
+            var server = StripWolfPairingService.ApplyPairing(existing, baseUrl, outcome.Response!);
+            if (existing is null)
+            {
+                server.Id = _nextServerId++;
+            }
+            await PersistServerAsync(server, existing);
+
+            Logger.Info($"Paired with StripWolf Server at {PairingRules.GetDisplayHost(baseUrl)} ({(existing is null ? "new server" : "API key of an existing server replaced")})");
+            if (!ReferenceEquals(_pairingCts, pairingCts))
+            {
+                return;
+            }
+            IsPairingDone = true;
+            PairingStatus = "✓ " + string.Format(Loc.Instance.PairingSucceeded, server.Name, outcome.Response!.User?.Email ?? string.Empty);
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelled by closing the dialog
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Pairing with a StripWolf Server failed", ex);
+            if (ReferenceEquals(_pairingCts, pairingCts))
+            {
+                PairingStatus = "✗ " + string.Format(Loc.Instance.ConnectionErrorWithReason, ex.Message);
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_pairingCts, pairingCts))
+            {
+                _pairingCts = null;
+                IsRedeemingPairing = false;
+            }
+            pairingCts.Dispose();
+        }
+    }
+
+    private static string GetPairingErrorMessage(PairingRedeemOutcome outcome)
+    {
+        return outcome.Status switch
+        {
+            PairingRedeemStatus.InvalidCode => Loc.Instance.PairingCodeInvalid,
+            PairingRedeemStatus.RateLimited when outcome.RetryAfter is { } retryAfter =>
+                string.Format(Loc.Instance.PairingRateLimitedMinutes, Math.Max(1, (int)Math.Ceiling(retryAfter.TotalMinutes))),
+            PairingRedeemStatus.RateLimited => Loc.Instance.PairingRateLimited,
+            PairingRedeemStatus.NotStripWolfServer => string.Format(Loc.Instance.PairingNotStripWolfServer, outcome.Detail),
+            PairingRedeemStatus.Unreachable => string.Format(Loc.Instance.PairingUnreachable, outcome.Detail),
+            PairingRedeemStatus.CertificateError => Loc.Instance.PairingCertificateError,
+            PairingRedeemStatus.TimedOut => Loc.Instance.PairingTimedOut,
+            _ => string.Format(Loc.Instance.PairingServerError, outcome.Detail)
+        };
+    }
+
+    private void ResetPairing()
+    {
+        _pairingCts = null;
+        _pairingLinkCode = null;
+        IsRedeemingPairing = false;
+        IsPairingDone = false;
+        IsPairingLinkInvalid = false;
+        PairingStatus = null;
+        PairingServerUrl = string.Empty;
+        PairingCode = string.Empty;
+        PairingDeviceName = StripWolfPairingService.GetDefaultDeviceName();
+    }
+
+    #endregion
 
     [RelayCommand]
     private async Task DeleteServerAsync(KomgaServer? server)
@@ -1317,12 +1554,18 @@ public partial class SettingsViewModel : ViewModelBase
             }
 
             string? updateHint = null;
+            string? serverKind = null;
             if (result.Success)
             {
                 try
                 {
                     var compatibility = await Task.Run(() => testKomgaApiService.CheckServerCompatibilityAsync(testConnectionCts.Token));
                     updateHint = compatibility?.GetUpdateHint();
+                    var capabilities = await Task.Run(() => testKomgaApiService.GetStripWolfCapabilitiesAsync(testConnectionCts.Token));
+                    if (capabilities is not null)
+                    {
+                        serverKind = string.Format(Loc.Instance.StripWolfServerDetected, capabilities.Version);
+                    }
                 }
                 catch (OperationCanceledException)
                 {
@@ -1335,7 +1578,9 @@ public partial class SettingsViewModel : ViewModelBase
             }
 
             ConnectionStatus = result.Success
-                ? "✓ " + Loc.Instance.ConnectionSuccessful + (updateHint is null ? string.Empty : Environment.NewLine + "⚠ " + updateHint)
+                ? "✓ " + Loc.Instance.ConnectionSuccessful
+                  + (serverKind is null ? string.Empty : Environment.NewLine + serverKind)
+                  + (updateHint is null ? string.Empty : Environment.NewLine + "⚠ " + updateHint)
                 : string.IsNullOrWhiteSpace(result.ErrorMessage)
                     ? "✗ " + Loc.Instance.ConnectionFailed
                     : "✗ " + string.Format(Loc.Instance.ConnectionFailedWithReason, result.ErrorMessage);

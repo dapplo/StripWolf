@@ -1918,4 +1918,85 @@
   <data name="EditorSaveToLibraryTip" xml:space="preserve">
     <value>Saves a new CBZ in the library folder and adds it to the library</value>
   </data>
-</root>
+  <data name="PairWithServer" xml:space="preserve">
+    <value>Pair with StripWolf Server</value>
+  </data>
+  <data name="PairingTitle" xml:space="preserve">
+    <value>Connect to StripWolf Server</value>
+  </data>
+  <data name="PairingIntro" xml:space="preserve">
+    <value>On the server, open your account page and create a pairing code. Scan its QR code with the camera of this device, or enter the server address and the short code shown next to the QR code.</value>
+  </data>
+  <data name="PairingServerAddress" xml:space="preserve">
+    <value>Server address</value>
+  </data>
+  <data name="PairingShortCode" xml:space="preserve">
+    <value>Short code</value>
+  </data>
+  <data name="PairingDeviceName" xml:space="preserve">
+    <value>Device name</value>
+  </data>
+  <data name="PairingDeviceNameHint" xml:space="preserve">
+    <value>Shown with the API key on your account page of the server, where you can revoke it.</value>
+  </data>
+  <data name="PairingConfirmQuestion" xml:space="preserve">
+    <value>Connect StripWolf to this server?</value>
+  </data>
+  <data name="PairingLinkHint" xml:space="preserve">
+    <value>Only continue if you just created this code on your own server. A link from someone else could connect you to their server.</value>
+  </data>
+  <data name="PairingPlainHttpWarning" xml:space="preserve">
+    <value>This address uses http: the pairing code and the API key travel unencrypted. Only continue in a network you trust.</value>
+  </data>
+  <data name="PairingExistingServer" xml:space="preserve">
+    <value>The server "{0}" already uses this address: its API key will be replaced.</value>
+  </data>
+  <data name="PairingConnect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="PairingConnecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="PairingClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="PairingSucceeded" xml:space="preserve">
+    <value>Connected to {0} as {1}.</value>
+  </data>
+  <data name="PairingInvalidLink" xml:space="preserve">
+    <value>This pairing link is not valid. Create a new pairing code on the server.</value>
+  </data>
+  <data name="PairingInvalidAddress" xml:space="preserve">
+    <value>Enter the server address, starting with https:// or http://.</value>
+  </data>
+  <data name="PairingInvalidShortCode" xml:space="preserve">
+    <value>Enter the 8-character code shown next to the QR code.</value>
+  </data>
+  <data name="PairingCodeInvalid" xml:space="preserve">
+    <value>The pairing code is invalid or has expired. Create a new one on the server.</value>
+  </data>
+  <data name="PairingRateLimited" xml:space="preserve">
+    <value>Too many attempts. Please try again later.</value>
+  </data>
+  <data name="PairingRateLimitedMinutes" xml:space="preserve">
+    <value>Too many attempts. Please try again in {0} minute(s).</value>
+  </data>
+  <data name="PairingNotStripWolfServer" xml:space="preserve">
+    <value>This address does not answer like a StripWolf Server ({0}). Check the address; a Komga server is added with "Add server".</value>
+  </data>
+  <data name="PairingUnreachable" xml:space="preserve">
+    <value>The server could not be reached: {0}</value>
+  </data>
+  <data name="PairingCertificateError" xml:space="preserve">
+    <value>The secure connection failed: the server's certificate is not trusted. Use a trusted certificate, or add the server with "Add server" and the option to bypass the SSL validation.</value>
+  </data>
+  <data name="PairingTimedOut" xml:space="preserve">
+    <value>The server did not answer in time.</value>
+  </data>
+  <data name="PairingServerError" xml:space="preserve">
+    <value>The server reported an error ({0}). Please try again later.</value>
+  </data>
+  <data name="StripWolfServerDetected" xml:space="preserve">
+    <value>StripWolf Server {0}</value>
+  </data>
+</root>
