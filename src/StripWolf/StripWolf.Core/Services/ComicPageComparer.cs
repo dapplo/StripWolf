@@ -80,55 +80,5 @@ internal sealed class ComicPageComparer : IComparer<string>
         return xParts.Length.CompareTo(yParts.Length);
     }
 
-    /// <summary>
-    /// Natural string comparison that handles numbers correctly.
-    /// "page2" comes before "page10".
-    /// </summary>
-    private static int NaturalCompare(string x, string y)
-    {
-        var xi = 0;
-        var yi = 0;
-
-        while (xi < x.Length && yi < y.Length)
-        {
-            var xc = x[xi];
-            var yc = y[yi];
-
-            // If both are digits, compare as numbers
-            if (char.IsDigit(xc) && char.IsDigit(yc))
-            {
-                // Extract the full number from both strings
-                var xNumStart = xi;
-                while (xi < x.Length && char.IsDigit(x[xi])) xi++;
-                if (!long.TryParse(x.AsSpan(xNumStart, xi - xNumStart), out var xNum))
-                {
-                    // Fallback to string comparison if number is too large
-                    return string.Compare(x, y, StringComparison.OrdinalIgnoreCase);
-                }
-
-                var yNumStart = yi;
-                while (yi < y.Length && char.IsDigit(y[yi])) yi++;
-                if (!long.TryParse(y.AsSpan(yNumStart, yi - yNumStart), out var yNum))
-                {
-                    // Fallback to string comparison if number is too large
-                    return string.Compare(x, y, StringComparison.OrdinalIgnoreCase);
-                }
-
-                var numCmp = xNum.CompareTo(yNum);
-                if (numCmp != 0) return numCmp;
-            }
-            else
-            {
-                // Compare as characters (case-insensitive)
-                var charCmp = char.ToLowerInvariant(xc).CompareTo(char.ToLowerInvariant(yc));
-                if (charCmp != 0) return charCmp;
-                xi++;
-                yi++;
-            }
-        }
-
-        // If we've exhausted one string, the shorter one comes first
-        return (x.Length - xi).CompareTo(y.Length - yi);
-    }
+    private static int NaturalCompare(string x, string y) => NaturalStringComparer.CompareNatural(x, y);
 }
-

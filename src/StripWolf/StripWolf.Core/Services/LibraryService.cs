@@ -296,12 +296,9 @@ public class LibraryService
         }
 
         var normalizedSeriesName = NormalizeSeriesName(currentComic.SeriesName);
-        var orderedSeriesComics = (await _databaseService.GetComicsAsync())
-            .Where(comic => !string.IsNullOrWhiteSpace(comic.SeriesName) &&
-                            string.Equals(NormalizeSeriesName(comic.SeriesName!), normalizedSeriesName, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(comic => comic.Number ?? float.MaxValue)
-            .ThenBy(comic => comic.Title, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(comic => comic.Id)
+        var orderedSeriesComics = ComicSeriesOrder.Order((await _databaseService.GetComicsAsync())
+                .Where(comic => !string.IsNullOrWhiteSpace(comic.SeriesName) &&
+                                string.Equals(NormalizeSeriesName(comic.SeriesName!), normalizedSeriesName, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
         var currentIndex = orderedSeriesComics.FindIndex(comic => comic.Id == comicId);

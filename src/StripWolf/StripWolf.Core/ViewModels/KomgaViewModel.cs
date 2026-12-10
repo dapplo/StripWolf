@@ -408,8 +408,8 @@ public partial class KomgaViewModel : ViewModelBase
                 ? Books.OrderByDescending(b => b.Book.Metadata?.NumberSort ?? b.Book.Number).ToList()
                 : Books.OrderBy(b => b.Book.Metadata?.NumberSort ?? b.Book.Number).ToList(),
             BookSortOrder.Title => IsSortDescending
-                ? Books.OrderByDescending(b => b.Book.Metadata?.Title ?? b.Book.Name).ToList()
-                : Books.OrderBy(b => b.Book.Metadata?.Title ?? b.Book.Name).ToList(),
+                ? Books.OrderByDescending(b => b.Book.Metadata?.Title ?? b.Book.Name, NaturalStringComparer.Instance).ToList()
+                : Books.OrderBy(b => b.Book.Metadata?.Title ?? b.Book.Name, NaturalStringComparer.Instance).ToList(),
             _ => Books.ToList()
         };
 

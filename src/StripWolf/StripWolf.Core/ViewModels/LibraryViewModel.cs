@@ -571,10 +571,7 @@ public partial class LibraryViewModel : ViewModelBase
             .GroupBy(comic => NormalizeSeriesName(comic.SeriesName!), StringComparer.OrdinalIgnoreCase)
             .Select(group =>
             {
-                var orderedComics = group
-                    .OrderBy(comic => comic.Number ?? float.MaxValue)
-                    .ThenBy(comic => comic.Title, StringComparer.CurrentCultureIgnoreCase)
-                    .ToList();
+                var orderedComics = ComicSeriesOrder.Order(group).ToList();
 
                 return new ComicSeriesGroup
                 {
