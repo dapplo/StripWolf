@@ -14,6 +14,7 @@ A cross-platform comic book reader built with Avalonia UI that supports offline 
 - **ComicInfo.xml Support**: Automatically extracts and displays metadata from ComicInfo.xml files embedded in comic archives
 - **ACBF Panel Data**: Comic archives with an ACBF document (`*.acbf`, Advanced Comic Book Format) use its frames as the panels in Guided mode, in the order the author defined, instead of detecting them
 - **Komga Integration**: Connect to your Komga server to browse and download comics
+- **StripWolf Server Pairing**: Connect to a [StripWolf Server](#stripwolf-server) by scanning a QR code, no password needed
 - **Welcome Experience**: First-run guided tour that introduces library, Komga, activity, and settings capabilities
 - **Multiple Reading Modes**:
   - **Normal**: Standard full-page reading
@@ -89,7 +90,7 @@ tar -xzvf StripWolf-Linux-x64.tar.gz -C ~/StripWolf
 ~/StripWolf/install.sh
 ```
 
-`install.sh` adds StripWolf to the application menu and makes it the default application for comic books, so they open with a double-click (PDF files can be opened with "Open With"). Run it again after moving the folder, `install.sh --uninstall` removes the registration.
+`install.sh` adds StripWolf to the application menu and makes it the default application for comic books, so they open with a double-click (PDF files can be opened with "Open With"), and for `stripwolf://` pairing links. Run it again after moving the folder, `install.sh --uninstall` removes the registration.
 
 ### macOS
 
@@ -167,6 +168,26 @@ Configure your server URL and credentials in the Settings page to:
 - Browse libraries and series
 - Download books for offline reading
 - Sync reading progress
+
+## StripWolf Server
+
+[StripWolf Server](https://github.com/dapplo/StripWolf-Server) is a Komga-compatible server made for StripWolf. It is added
+like a Komga server, with a few extras:
+
+- **Pairing instead of typing credentials**: on the server, open your account page and create a pairing code. Scan the QR
+  code with the camera app of your phone or tablet (or click the link on a desktop): StripWolf opens and shows the server
+  address and a device name. After you confirm, it receives an API key of your account and adds the server. Without a camera,
+  choose **Settings > Komga > Pair with StripWolf Server** and enter the server address and the short code shown next to the
+  QR code (`XXXX-XXXX`). The code works once and only for a few minutes; the API key appears on your account page on the
+  server ("StripWolf on <device name>"), where you can revoke it. Pairing again with a server that is already configured
+  replaces its API key. StripWolf never connects to the address in a link before you confirm it, and warns about plain
+  `http://` addresses (the code and the key would travel unencrypted).
+- **Faster progress sync**: reading progress made offline is sent in one request (last change wins), instead of one request
+  per book.
+
+StripWolf recognizes a StripWolf Server automatically ("Test connection" shows its version); Komga servers work as before.
+The `stripwolf://` links are registered by the Windows installer, the Linux `install.sh`, the macOS app and the Android and
+iOS apps.
 
 ## Technology Stack
 
