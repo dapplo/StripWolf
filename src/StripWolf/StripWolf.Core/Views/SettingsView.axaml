@@ -610,8 +610,12 @@
           <Border Padding="16" CornerRadius="10" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
             <StackPanel Spacing="12">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <TextBlock Text="{Binding KomgaServers, Source={x:Static res:Loc.Instance}}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <Button Grid.Column="1" Content="{Binding AddServer, Source={x:Static res:Loc.Instance}}" Command="{Binding AddServerCommand}"/>
+                <TextBlock Text="{Binding KomgaServers, Source={x:Static res:Loc.Instance}}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                           TextWrapping="Wrap"/>
+                <WrapPanel Grid.Column="1" HorizontalAlignment="Right">
+                  <Button Content="{Binding PairWithServer, Source={x:Static res:Loc.Instance}}" Command="{Binding StartPairingCommand}" Margin="0,0,8,4"/>
+                  <Button Content="{Binding AddServer, Source={x:Static res:Loc.Instance}}" Command="{Binding AddServerCommand}" Margin="0,0,0,4"/>
+                </WrapPanel>
               </Grid>
 
               <ItemsControl ItemsSource="{Binding Servers}">
@@ -873,6 +877,68 @@
                      HorizontalAlignment="Center" Width="100"/>
       </StackPanel>
     </ScrollViewer>
+
+    <!-- Pairing with a StripWolf Server: manual entry, or the confirmation of a stripwolf://pair link -->
+    <Panel Background="#80000000" IsVisible="{Binding IsPairing}">
+      <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+              CornerRadius="8" Padding="24" MaxWidth="440" Margin="16"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <ScrollViewer>
+          <StackPanel Spacing="12">
+            <TextBlock Text="{Binding PairingTitle, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/>
+
+            <!-- Manual entry -->
+            <StackPanel Spacing="12" IsVisible="{Binding !IsPairingFromLink}">
+              <TextBlock Text="{Binding PairingIntro, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap" Foreground="Gray" FontSize="12"/>
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding PairingServerAddress, Source={x:Static res:Loc.Instance}}"/>
+                <TextBox Text="{Binding PairingServerUrl}" PlaceholderText="https://comics.example.org" IsEnabled="{Binding !IsPairingDone}"/>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding PairingShortCode, Source={x:Static res:Loc.Instance}}"/>
+                <TextBox Text="{Binding PairingCode}" PlaceholderText="XXXX-XXXX" MaxLength="20" IsEnabled="{Binding !IsPairingDone}"/>
+              </StackPanel>
+            </StackPanel>
+
+            <!-- The address to confirm, prominent: a link can come from anyone -->
+            <StackPanel Spacing="8" IsVisible="{Binding PairingHost, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding PairingConfirmQuestion, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <Border Background="{DynamicResource SystemControlBackgroundChromeLowBrush}" CornerRadius="6" Padding="12,8">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding PairingHost}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding PairingServerUrl}" Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <TextBlock Text="{Binding PairingLinkHint, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap" FontSize="12"
+                         IsVisible="{Binding IsPairingFromLink}"/>
+              <TextBlock Text="{Binding PairingPlainHttpWarning, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap" FontSize="12"
+                         Foreground="#C62828" IsVisible="{Binding IsPairingPlainHttp}"/>
+              <TextBlock Text="{Binding PairingExistingServerText}" TextWrapping="Wrap" FontSize="12" Foreground="#8D6E00"
+                         IsVisible="{Binding PairingExistingServerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+
+            <StackPanel Spacing="4" IsVisible="{Binding !IsPairingLinkInvalid}">
+              <TextBlock Text="{Binding PairingDeviceName, Source={x:Static res:Loc.Instance}}"/>
+              <TextBox Text="{Binding PairingDeviceName}" MaxLength="40" IsEnabled="{Binding !IsPairingDone}"/>
+              <TextBlock Text="{Binding PairingDeviceNameHint, Source={x:Static res:Loc.Instance}}" Foreground="Gray" FontSize="10" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <TextBlock Text="{Binding PairingStatus}" TextWrapping="Wrap"
+                       IsVisible="{Binding PairingStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsRedeemingPairing}" HorizontalAlignment="Center" Width="100"/>
+
+            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+              <Button Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}" Command="{Binding CancelPairingCommand}"
+                      IsVisible="{Binding !IsPairingDone}"/>
+              <Button Content="{Binding PairingClose, Source={x:Static res:Loc.Instance}}" Command="{Binding CancelPairingCommand}"
+                      IsVisible="{Binding IsPairingDone}" Classes="accent"/>
+              <Button Content="{Binding PairingConnect, Source={x:Static res:Loc.Instance}}" Command="{Binding ConfirmPairingCommand}"
+                      IsEnabled="{Binding CanConfirmPairing}" IsVisible="{Binding !IsPairingDone}" Classes="accent"/>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Panel>
 
     <!-- Server Delete Confirmation Overlay -->
     <Panel Background="#80000000" IsVisible="{Binding ShowServerDeleteConfirmation}">

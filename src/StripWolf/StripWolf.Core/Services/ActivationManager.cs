@@ -47,6 +47,12 @@ public class ActivationManager
     public event Action<string>? PathReceived;
 
     /// <summary>
+    /// Event raised when a <c>stripwolf:</c> link (e.g. a pairing link) is received via the named pipe. It is untrusted
+    /// input, the receiver validates it.
+    /// </summary>
+    public event Action<string>? UriReceived;
+
+    /// <summary>
     /// Event raised when StripWolf was started again without a file, the running instance should show itself.
     /// </summary>
     public event Action? ShowRequested;
@@ -107,7 +113,15 @@ public class ActivationManager
                 using var reader = new StreamReader(pipeServer, System.Text.Encoding.UTF8);
                 var message = await reader.ReadLineAsync(cancellationToken);
                 
-                if (message != null && message.StartsWith(SingleInstance.OpenMessagePrefix, StringComparison.Ordinal))
+                if (message != null && message.StartsWith(SingleInstance.OpenUriMessagePrefix, StringComparison.Ordinal))
+                {
+                    var uri = message.Substring(SingleInstance.OpenUriMessagePrefix.Length);
+                    if (PairingLink.IsStripWolfUri(uri))
+                    {
+                        UriReceived?.Invoke(uri);
+                    }
+                }
+                else if (message != null && message.StartsWith(SingleInstance.OpenMessagePrefix, StringComparison.Ordinal))
                 {
                     var path = message.Substring(SingleInstance.OpenMessagePrefix.Length);
                     if (!string.IsNullOrWhiteSpace(path))

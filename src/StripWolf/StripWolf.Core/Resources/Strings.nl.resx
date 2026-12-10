@@ -50,7 +50,7 @@
     <value>Bibliotheek</value>
   </data>
   <data name="Komga" xml:space="preserve">
-    <value>Komga</value>
+    <value>Servers</value>
   </data>
   <data name="Reader" xml:space="preserve">
     <value>Lezer</value>
@@ -88,7 +88,7 @@
     <value>Geen strips gevonden</value>
   </data>
   <data name="NoComicsInLibrary" xml:space="preserve">
-    <value>Je bibliotheek is leeg. Importeer strips of download ze van Komga om te beginnen.</value>
+    <value>Je bibliotheek is leeg. Importeer strips of download ze van een server om te beginnen.</value>
   </data>
   <data name="Pages" xml:space="preserve">
     <value>Pagina's</value>
@@ -98,10 +98,10 @@
     <value>Niet verbonden</value>
   </data>
   <data name="ConfigureServer" xml:space="preserve">
-    <value>Stel in de instellingen een Komga-server in om strips te bekijken en te downloaden</value>
+    <value>Stel in de instellingen een Komga-server of StripWolf Server in om strips te bekijken en te downloaden</value>
   </data>
   <data name="SearchOnKomga" xml:space="preserve">
-    <value>Zoeken op Komga...</value>
+    <value>Zoeken op de server...</value>
   </data>
   <data name="KeepReading" xml:space="preserve">
     <value>Verder lezen</value>
@@ -162,7 +162,7 @@
   </data>
   <!-- Settings View -->
   <data name="KomgaServers" xml:space="preserve">
-    <value>Komga-servers</value>
+    <value>Servers</value>
   </data>
   <data name="KomgaBrowsingAndDownloads" xml:space="preserve">
     <value>Bladeren &amp; downloads</value>
@@ -177,7 +177,7 @@
     <value>Geen servers ingesteld</value>
   </data>
   <data name="AddServerHint" xml:space="preserve">
-    <value>Voeg een Komga-server toe om strips te bekijken en te downloaden</value>
+    <value>Voeg een Komga-server of StripWolf Server toe om strips te bekijken en te downloaden</value>
   </data>
   <data name="ServerConfiguration" xml:space="preserve">
     <value>Serverinstellingen</value>
@@ -216,7 +216,7 @@
     <value>Alle velden zijn verplicht.</value>
   </data>
   <data name="InvalidUrl" xml:space="preserve">
-    <value>Voer een geldige URL in (bijv. https://komga.example.com)</value>
+    <value>Voer een geldige URL in (bijv. https://comics.example.com)</value>
   </data>
   <data name="CustomHttpHeaders" xml:space="preserve">
     <value>Eigen HTTP-headers</value>
@@ -251,7 +251,7 @@
     <value>Over</value>
   </data>
   <data name="AppDescription" xml:space="preserve">
-    <value>Een moderne striplezer voor lokale bestanden en Komga.</value>
+    <value>Een moderne striplezer voor lokale bestanden en stripservers (Komga, StripWolf Server).</value>
   </data>
   <data name="Version" xml:space="preserve">
     <value>Version</value>
@@ -470,10 +470,10 @@
     <value>Geen nieuwe strips</value>
   </data>
   <data name="NoNewComicsHint" xml:space="preserve">
-    <value>Importeer een stripbestand of download er een van Komga om te beginnen</value>
+    <value>Importeer een stripbestand of download er een van een server om te beginnen</value>
   </data>
   <data name="ViewSeriesOnKomga" xml:space="preserve">
-    <value>Serie bekijken op Komga</value>
+    <value>Serie bekijken op de server</value>
   </data>
   <data name="OpenBookOnline" xml:space="preserve">
     <value>Open boek online</value>
@@ -635,7 +635,7 @@
     <value>Activiteit</value>
   </data>
   <data name="KomgaParallelDownloads" xml:space="preserve">
-    <value>Gelijktijdige Komga-downloads</value>
+    <value>Gelijktijdige serverdownloads</value>
   </data>
   <data name="SkipExternalDeleteConfirmationDescription" xml:space="preserve">
     <value>Als dit aan staat, wordt een strip buiten de beheerde bibliotheekmap bij verwijderen altijd alleen uit de bibliotheek gehaald, zonder te vragen of het originele bestand weg moet.</value>
@@ -668,7 +668,7 @@
     <value>OR</value>
   </data>
   <data name="KomgaParallelDownloadsDescription" xml:space="preserve">
-    <value>Kies hoeveel Komga-boeken tegelijk mogen downloaden.</value>
+    <value>Kies hoeveel boeken tegelijk van de server mogen downloaden.</value>
   </data>
   <data name="SectionLibraries" xml:space="preserve">
     <value>Bibliotheken</value>
@@ -701,10 +701,10 @@
     <value>Standaard leesmodus</value>
   </data>
   <data name="ApiKeyPlaceholder" xml:space="preserve">
-    <value>Voer je Komga API-sleutel in</value>
+    <value>Voer je API-sleutel in</value>
   </data>
   <data name="KomgaHome" xml:space="preserve">
-    <value>Komga-start</value>
+    <value>Serverstart</value>
   </data>
   <data name="UnsupportedFormatHandlingConvertWhileReading" xml:space="preserve">
     <value>Converteren tijdens het lezen</value>
@@ -797,16 +797,16 @@
     <value>Leesvoortgang synchroniseren</value>
   </data>
   <data name="SyncReadProgressEnabled" xml:space="preserve">
-    <value>Leesvoortgang synchroniseren met Komga</value>
+    <value>Leesvoortgang synchroniseren met de server</value>
   </data>
   <data name="SyncReadProgressDisabled" xml:space="preserve">
     <value>Alleen lokale leesvoortgang</value>
   </data>
   <data name="SyncReadProgressDescription" xml:space="preserve">
-    <value>Indien ingeschakeld, wordt de leesvoortgang gesynchroniseerd met je Komga-server. De nieuwste wijziging (lokaal of server) krijgt voorrang op basis van het tijdstip van wijziging.</value>
+    <value>Indien ingeschakeld, wordt de leesvoortgang gesynchroniseerd met je server. De nieuwste wijziging (lokaal of server) krijgt voorrang op basis van het tijdstip van wijziging.</value>
   </data>
   <data name="KomgaSyncStatus" xml:space="preserve">
-    <value>Komga-synchronisatiestatus</value>
+    <value>Serversynchronisatiestatus</value>
   </data>
   <data name="Browsing" xml:space="preserve">
     <value>Browsen</value>
@@ -923,22 +923,22 @@
     <value>Gebruik in Bibliotheek de bovenste actiebalk: Map openen, Map importeren en Strip importeren. Dit is de snelste manier om je lokale bibliotheek te vullen.</value>
   </data>
   <data name="WelcomeExperienceKomgaTitle" xml:space="preserve">
-    <value>Komga: je server verkennen en synchroniseren</value>
+    <value>Servers: je stripserver verkennen en synchroniseren</value>
   </data>
   <data name="WelcomeExperienceKomgaDescription" xml:space="preserve">
-    <value>Verbind één of meerdere Komga-servers, blader door bibliotheken en leeslijsten, download boeken voor offline lezen en synchroniseer je voortgang tussen apparaten.</value>
+    <value>Verbind één of meerdere servers (Komga of StripWolf Server), blader door bibliotheken en leeslijsten, download boeken voor offline lezen en synchroniseer je voortgang tussen apparaten.</value>
   </data>
   <data name="WelcomeExperienceActivityTitle" xml:space="preserve">
     <value>Activiteit: lopende taken volgen</value>
   </data>
   <data name="WelcomeExperienceActivityDescription" xml:space="preserve">
-    <value>Volg imports, Komga-downloads en EPUB-conversies op één plek. Pauzeer, hervat, probeer opnieuw of annuleer wachtrijen wanneer nodig.</value>
+    <value>Volg imports, serverdownloads en EPUB-conversies op één plek. Pauzeer, hervat, probeer opnieuw of annuleer wachtrijen wanneer nodig.</value>
   </data>
   <data name="WelcomeExperienceSettingsTitle" xml:space="preserve">
     <value>Instellingen: maak het persoonlijk</value>
   </data>
   <data name="WelcomeExperienceSettingsDescription" xml:space="preserve">
-    <value>Stel Komga-servers, taal, thema, opstartgedrag, sectie-indeling en standaard leesvoorkeuren in zoals jij wilt lezen.</value>
+    <value>Stel servers, taal, thema, opstartgedrag, sectie-indeling en standaard leesvoorkeuren in zoals jij wilt lezen.</value>
   </data>
   <data name="WelcomeExperienceSupportTitle" xml:space="preserve">
     <value>Ondersteun het project</value>
@@ -959,7 +959,7 @@
     <value>Importacties staan hier ↑</value>
   </data>
   <data name="WelcomeExperienceKomgaHint" xml:space="preserve">
-    <value>Kijk naar het gemarkeerde Komga-tabblad onderaan.</value>
+    <value>Kijk naar het gemarkeerde tabblad Servers onderaan.</value>
   </data>
   <data name="WelcomeExperienceActivityHint" xml:space="preserve">
     <value>Kijk naar het gemarkeerde Activiteit-tabblad onderaan.</value>
@@ -998,7 +998,7 @@
     <value>Premium ontgrendelen (Eenmalige aankoop)</value>
   </data>
   <data name="TrialUnlimitedKomga" xml:space="preserve">
-    <value>Onbeperkt downloaden &amp; bekijken vanaf de Komga-server</value>
+    <value>Onbeperkt downloaden &amp; bekijken vanaf de server</value>
   </data>
   <data name="TrialUnlocked" xml:space="preserve">
     <value>Ontgrendeld</value>
@@ -1043,7 +1043,7 @@
     <value>Weergaven</value>
   </data>
   <data name="TrialKomgaDownloads" xml:space="preserve">
-    <value>Komga downloads</value>
+    <value>Serverdownloads</value>
   </data>
   <data name="TrialUnlimitedLocalImports" xml:space="preserve">
     <value>Onbeperkte lokale bibliotheekimporten</value>
@@ -1055,7 +1055,7 @@
     <value>Bedankt voor het steunen van StripWolf! Alle functies ontgrendeld.</value>
   </data>
   <data name="TrialKomgaServerIntegration" xml:space="preserve">
-    <value>Komga server integratie</value>
+    <value>Integratie met Komga &amp; StripWolf Server</value>
   </data>
   <data name="DimOutsidePanel" xml:space="preserve">
     <value>Buiten het paneel dimmen</value>
@@ -1127,10 +1127,10 @@
     <value>Synchronisatie in afwachting</value>
   </data>
   <data name="KomgaSyncSynced" xml:space="preserve">
-    <value>Gesynchroniseerd met Komga</value>
+    <value>Gesynchroniseerd met de server</value>
   </data>
   <data name="KomgaSyncUpdatedFromKomga" xml:space="preserve">
-    <value>Bijgewerkt vanuit Komga</value>
+    <value>Bijgewerkt vanaf de server</value>
   </data>
   <data name="KomgaSyncInSync" xml:space="preserve">
     <value>Gesynchroniseerd</value>
@@ -1145,22 +1145,22 @@
     <value>Synchronisatie mislukt</value>
   </data>
   <data name="KomgaFileReplaced" xml:space="preserve">
-    <value>Gewijzigd op Komga, download het opnieuw voor de nieuwe versie (de leesvoortgang wordt tot dan niet gesynchroniseerd)</value>
+    <value>Gewijzigd op de server, download het opnieuw voor de nieuwe versie (de leesvoortgang wordt tot dan niet gesynchroniseerd)</value>
   </data>
   <data name="KomgaFileReplacedShort" xml:space="preserve">
-    <value>Deze strip is gewijzigd op de Komga-server.</value>
+    <value>Deze strip is gewijzigd op de server.</value>
   </data>
   <data name="UpdateFromKomga" xml:space="preserve">
-    <value>Bijwerken vanaf Komga</value>
+    <value>Bijwerken vanaf de server</value>
   </data>
   <data name="UpdatingFromKomga" xml:space="preserve">
-    <value>Bijwerken vanaf Komga…</value>
+    <value>Bijwerken vanaf de server…</value>
   </data>
   <data name="UpdateFromKomgaFailed" xml:space="preserve">
-    <value>'{0}' kon niet worden bijgewerkt vanaf Komga: {1}</value>
+    <value>'{0}' kon niet worden bijgewerkt vanaf de server: {1}</value>
   </data>
   <data name="KomgaBookNotOnServer" xml:space="preserve">
-    <value>Dit boek staat niet meer op de Komga-server.</value>
+    <value>Dit boek staat niet meer op de server.</value>
   </data>
   <data name="ReaderImageQuality" xml:space="preserve">
     <value>Beeldkwaliteit</value>
@@ -1187,7 +1187,7 @@
     <value>Bibliotheekinstellingen</value>
   </data>
   <data name="KomgaSettings" xml:space="preserve">
-    <value>Komga-instellingen</value>
+    <value>Serverinstellingen</value>
   </data>
   <data name="FileSize" xml:space="preserve">
     <value>Bestandsgrootte</value>
@@ -1205,10 +1205,10 @@
     <value>Begeleide modus houden</value>
   </data>
   <data name="KomgaSyncPromptTitle" xml:space="preserve">
-    <value>Voortgang gevonden in Komga</value>
+    <value>Voortgang gevonden op de server</value>
   </data>
   <data name="KomgaSyncPromptMessage" xml:space="preserve">
-    <value>Komga heeft een nieuwere positie gesynchroniseerd terwijl je verder las. Naar pagina {0} van {1} gaan?</value>
+    <value>De server heeft een nieuwere positie gesynchroniseerd terwijl je verder las. Naar pagina {0} van {1} gaan?</value>
   </data>
   <data name="KomgaSyncPromptAccept" xml:space="preserve">
     <value>Naar gesynchroniseerde pagina</value>
@@ -1220,25 +1220,25 @@
     <value>Downloads op betaalde netwerken toestaan</value>
   </data>
   <data name="KomgaSeriesPageSize" xml:space="preserve">
-    <value>Paginagrootte voor Komga-series</value>
+    <value>Paginagrootte voor series</value>
   </data>
   <data name="KomgaSeriesPageSizeDescription" xml:space="preserve">
     <value>Aantal boeken dat per pagina wordt geladen bij het openen van een serie. De overige boeken worden na de eerste pagina automatisch op de achtergrond geladen.</value>
   </data>
   <data name="KomgaSearchLimit" xml:space="preserve">
-    <value>Maximum aantal Komga-zoekresultaten</value>
+    <value>Maximum aantal zoekresultaten</value>
   </data>
   <data name="KomgaSearchLimitDescription" xml:space="preserve">
-    <value>Maximaal aantal series en boeken dat een zoekopdracht in Komga oplevert.</value>
+    <value>Maximaal aantal series en boeken dat een zoekopdracht op de server oplevert.</value>
   </data>
   <data name="KomgaSmartListSize" xml:space="preserve">
-    <value>Grootte van de Komga-lijsten</value>
+    <value>Grootte van de serverlijsten</value>
   </data>
   <data name="KomgaSmartListSizeDescription" xml:space="preserve">
     <value>Aantal items in Verder lezen, Volgende, Recent toegevoegde boeken en Recent toegevoegde series.</value>
   </data>
   <data name="AllowMeteredKomgaDownloadsDescription" xml:space="preserve">
-    <value>Standaard uit om mobiele data te sparen. Zet dit aan om Komga-downloads ook via betaalde verbindingen toe te staan.</value>
+    <value>Standaard uit om mobiele data te sparen. Zet dit aan om serverdownloads ook via betaalde verbindingen toe te staan.</value>
   </data>
   <data name="UseFullScreenWhenReading" xml:space="preserve">
     <value>Volledig scherm tijdens het lezen</value>
@@ -1271,7 +1271,7 @@
     <value>Kies wanneer niet-ondersteunde formaten worden geconverteerd: meteen bij het importeren, of pas bij het openen om te lezen.</value>
   </data>
   <data name="ReadingDirectionDescription" xml:space="preserve">
-    <value>Automatisch gebruikt de metadata (Komga of ComicInfo). Je kunt ook westerse of manga-navigatie afdwingen, met of zonder omgekeerde paginavolgorde.</value>
+    <value>Automatisch gebruikt de metadata (server of ComicInfo). Je kunt ook westerse of manga-navigatie afdwingen, met of zonder omgekeerde paginavolgorde.</value>
   </data>
   <data name="ReadingDirectionAutomatic" xml:space="preserve">
     <value>Automatisch (metadata)</value>
@@ -1355,7 +1355,7 @@
     <value>Browsing-server instellen mislukt</value>
   </data>
   <data name="SwitchKomgaServerFailed" xml:space="preserve">
-    <value>Wisselen van Komga-server mislukt</value>
+    <value>Wisselen van server mislukt</value>
   </data>
   <data name="KomgaInitFailed" xml:space="preserve">
     <value>Initialiseren mislukt: {0}</value>
@@ -1376,7 +1376,7 @@
     <value>Boeken van de leeslijst laden mislukt: {0}</value>
   </data>
   <data name="KomgaNoReadLists" xml:space="preserve">
-    <value>Er zijn geen Komga-leeslijsten op de actieve server.</value>
+    <value>Er zijn geen leeslijsten op de actieve server.</value>
   </data>
   <data name="KomgaImportFailedForFile" xml:space="preserve">
     <value>'{0}' importeren mislukt.</value>
@@ -1412,19 +1412,19 @@
     <value>Deze Komga-server draait versie {0}, ouder dan {1}. StripWolf werkt nog via een oudere interface die Komga uitfaseert, werk Komga bij.</value>
   </data>
   <data name="KomgaDownloadHttpError" xml:space="preserve">
-    <value>Komga antwoordde met {0} ({1}).</value>
+    <value>De server antwoordde met {0} ({1}).</value>
   </data>
   <data name="KomgaDownloadTimedOut" xml:space="preserve">
-    <value>Time-out bij het lezen van gegevens van Komga.</value>
+    <value>Time-out bij het lezen van gegevens van de server.</value>
   </data>
   <data name="KomgaDownloadEmptyChunk" xml:space="preserve">
-    <value>Komga stuurde geen gegevens meer voordat de download klaar was.</value>
+    <value>De server stuurde geen gegevens meer voordat de download klaar was.</value>
   </data>
   <data name="ReportIssue" xml:space="preserve">
     <value>Probleem melden</value>
   </data>
   <data name="ServerNamePlaceholder" xml:space="preserve">
-    <value>Mijn Komga-server</value>
+    <value>Mijn stripserver</value>
   </data>
   <data name="DownloadSkipsExisting" xml:space="preserve">
     <value>Al gedownloade boeken worden automatisch overgeslagen.</value>
@@ -1436,7 +1436,7 @@
     <value>Ongelezen ontbrekende boeken</value>
   </data>
   <data name="LoadingKomga" xml:space="preserve">
-    <value>Komga laden...</value>
+    <value>Server laden...</value>
   </data>
   <data name="LoadingReadLists" xml:space="preserve">
     <value>Leeslijsten laden...</value>
@@ -1918,4 +1918,85 @@
   <data name="EditorSaveToLibraryTip" xml:space="preserve">
     <value>Slaat een nieuwe CBZ op in de bibliotheekmap en voegt hem toe aan de bibliotheek</value>
   </data>
-</root>
+  <data name="PairWithServer" xml:space="preserve">
+    <value>Koppelen met StripWolf Server</value>
+  </data>
+  <data name="PairingTitle" xml:space="preserve">
+    <value>Verbinden met StripWolf Server</value>
+  </data>
+  <data name="PairingIntro" xml:space="preserve">
+    <value>Open op de server je accountpagina en maak een koppelcode aan. Scan de QR-code met de camera van dit apparaat, of voer het serveradres en de korte code naast de QR-code in.</value>
+  </data>
+  <data name="PairingServerAddress" xml:space="preserve">
+    <value>Serveradres</value>
+  </data>
+  <data name="PairingShortCode" xml:space="preserve">
+    <value>Korte code</value>
+  </data>
+  <data name="PairingDeviceName" xml:space="preserve">
+    <value>Apparaatnaam</value>
+  </data>
+  <data name="PairingDeviceNameHint" xml:space="preserve">
+    <value>Wordt bij de API-sleutel op je accountpagina van de server getoond, waar je hem kunt intrekken.</value>
+  </data>
+  <data name="PairingConfirmQuestion" xml:space="preserve">
+    <value>StripWolf met deze server verbinden?</value>
+  </data>
+  <data name="PairingLinkHint" xml:space="preserve">
+    <value>Ga alleen verder als je deze code net op je eigen server hebt aangemaakt. Een link van iemand anders kan je met diens server verbinden.</value>
+  </data>
+  <data name="PairingPlainHttpWarning" xml:space="preserve">
+    <value>Dit adres gebruikt http: de koppelcode en de API-sleutel worden onversleuteld verstuurd. Ga alleen verder in een netwerk dat je vertrouwt.</value>
+  </data>
+  <data name="PairingExistingServer" xml:space="preserve">
+    <value>De server ‘{0}’ gebruikt dit adres al: de API-sleutel ervan wordt vervangen.</value>
+  </data>
+  <data name="PairingConnect" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="PairingConnecting" xml:space="preserve">
+    <value>Verbinden…</value>
+  </data>
+  <data name="PairingClose" xml:space="preserve">
+    <value>Sluiten</value>
+  </data>
+  <data name="PairingSucceeded" xml:space="preserve">
+    <value>Verbonden met {0} als {1}.</value>
+  </data>
+  <data name="PairingInvalidLink" xml:space="preserve">
+    <value>Deze koppellink is ongeldig. Maak een nieuwe koppelcode aan op de server.</value>
+  </data>
+  <data name="PairingInvalidAddress" xml:space="preserve">
+    <value>Voer het serveradres in, beginnend met https:// of http://.</value>
+  </data>
+  <data name="PairingInvalidShortCode" xml:space="preserve">
+    <value>Voer de code van 8 tekens naast de QR-code in.</value>
+  </data>
+  <data name="PairingCodeInvalid" xml:space="preserve">
+    <value>De koppelcode is ongeldig of verlopen. Maak een nieuwe aan op de server.</value>
+  </data>
+  <data name="PairingRateLimited" xml:space="preserve">
+    <value>Te veel pogingen. Probeer het later opnieuw.</value>
+  </data>
+  <data name="PairingRateLimitedMinutes" xml:space="preserve">
+    <value>Te veel pogingen. Probeer het over {0} minuut/minuten opnieuw.</value>
+  </data>
+  <data name="PairingNotStripWolfServer" xml:space="preserve">
+    <value>Dit adres antwoordt niet als een StripWolf Server ({0}). Controleer het adres; een Komga-server voeg je toe met ‘Server toevoegen’.</value>
+  </data>
+  <data name="PairingUnreachable" xml:space="preserve">
+    <value>De server is niet bereikbaar: {0}</value>
+  </data>
+  <data name="PairingCertificateError" xml:space="preserve">
+    <value>De beveiligde verbinding is mislukt: het certificaat van de server wordt niet vertrouwd. Gebruik een vertrouwd certificaat, of voeg de server toe met ‘Server toevoegen’ en de optie om de SSL-validatie over te slaan.</value>
+  </data>
+  <data name="PairingTimedOut" xml:space="preserve">
+    <value>De server heeft niet op tijd geantwoord.</value>
+  </data>
+  <data name="PairingServerError" xml:space="preserve">
+    <value>De server meldde een fout ({0}). Probeer het later opnieuw.</value>
+  </data>
+  <data name="StripWolfServerDetected" xml:space="preserve">
+    <value>StripWolf Server {0}</value>
+  </data>
+</root>

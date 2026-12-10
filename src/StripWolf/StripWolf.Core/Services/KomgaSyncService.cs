@@ -20,6 +20,7 @@
 using StripWolf.Core.Data;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
+using StripWolf.Core.Models.StripWolfApi;
 
 namespace StripWolf.Core.Services;
 
@@ -371,17 +372,7 @@ public class KomgaSyncService
         if (diff.TotalSeconds > 2)
         {
             // Komga is newer, update local
-            var newPage = Math.Max(0, komgaProgress.Page - 1);
-            var newCompleted = komgaProgress.Completed;
-
-            // Update local database and memory object via LibraryService
-            await _libraryService.UpdateReadingProgressAsync(comic, newPage, komgaLastModified, newCompleted);
-
-            // Ensure UI properties are updated if this instance is bound
-            comic.CurrentPage = newPage;
-            comic.IsCompleted = newCompleted;
-
-            comic.KomgaSyncState = KomgaSyncState.UpdatedFromKomga;
+            await AdoptServerProgressAsync(comic, komgaProgress);
         }
         else if (diff.TotalSeconds < -2)
         {
@@ -393,6 +384,24 @@ public class KomgaSyncService
         {
             comic.KomgaSyncState = KomgaSyncState.InSync;
         }
+    }
+
+    /// <summary>
+    /// Takes over the (newer) reading progress of the server: Komga pages are 1-based, StripWolf pages 0-based.
+    /// </summary>
+    private async Task AdoptServerProgressAsync(Comic comic, KomgaReadProgress progress)
+    {
+        var newPage = Math.Max(0, progress.Page - 1);
+        var newCompleted = progress.Completed;
+
+        // Update local database and memory object via LibraryService
+        await _libraryService.UpdateReadingProgressAsync(comic, newPage, progress.LastModified.ToUniversalTime(), newCompleted);
+
+        // Ensure UI properties are updated if this instance is bound
+        comic.CurrentPage = newPage;
+        comic.IsCompleted = newCompleted;
+
+        comic.KomgaSyncState = KomgaSyncState.UpdatedFromKomga;
     }
 
     /// <summary>
@@ -521,8 +530,11 @@ public class KomgaSyncService
     }
 
     /// <summary>
-    /// Sends the queued reading progress of all comics to Komga, one request per comic (Komga has no bulk call for the
-    /// read progress). Nothing is listed or pulled, when nothing is queued no request is made.
+    /// Sends the queued reading progress of all comics to the servers. Komga gets one request per comic (it has no bulk
+    /// call for the read progress); a StripWolf Server with the read progress batch feature gets the whole queue in a few
+    /// <c>PUT api/stripwolf/v1/read-progress</c> requests (see <see cref="FlushBatchedAsync"/>), and the per comic requests
+    /// when the batch fails. Nothing is listed or pulled, when nothing is queued no request is made (the first flush per
+    /// server and app run asks the server once whether it is a StripWolf Server).
     /// The comic open in the reader is skipped: the reader syncs it itself.
     /// </summary>
     /// <returns>The number of comics whose progress was sent</returns>
@@ -547,7 +559,9 @@ public class KomgaSyncService
             }
 
             var komgaApiService = _komgaApiServiceFactory.GetForServer(server);
-            foreach (var pendingReadProgress in serverGroup)
+            var (batchPushedCount, remaining) = await FlushBatchedAsync(server, komgaApiService, serverGroup.ToList());
+            pushedCount += batchPushedCount;
+            foreach (var pendingReadProgress in remaining)
             {
                 var comic = await _libraryService.GetComicAsync(pendingReadProgress.ComicId);
                 if (comic is null || comic.Source != ComicSource.Komga || comic.KomgaFileReplaced)
@@ -589,6 +603,188 @@ public class KomgaSyncService
             Logger.Info($"Komga: sent the queued reading progress of {pushedCount} comic(s)");
         }
         return pushedCount;
+    }
+
+    /// <summary>
+    /// Sends the queued reading progress of one server in <c>PUT api/stripwolf/v1/read-progress</c> batches, when the server
+    /// is a StripWolf Server with the <see cref="StripWolfCapabilities.ReadProgressBatchFeature"/> feature. Each item carries
+    /// the time of the change, the server keeps the newer side ("last writer wins"). The results:
+    /// <list type="bullet">
+    /// <item><c>applied</c>: the entry leaves the queue</item>
+    /// <item><c>stale</c>: the server has a newer change, the entry leaves the queue and the server's progress is taken over
+    /// (like the per comic sync does when Komga is newer)</item>
+    /// <item><c>notFound</c>/<c>invalid</c>: the server will never take this change (the per comic request would be refused
+    /// every time), the entry leaves the queue and the comic shows the failure</item>
+    /// </list>
+    /// An entry the reader changed while the batch was underway stays queued for the next push.
+    /// </summary>
+    /// <returns>The number of comics whose progress was stored by the server, and the entries still to send one by one:
+    /// all of them for Komga, the rest after a failed batch</returns>
+    private async Task<(int PushedCount, List<KomgaPendingReadProgress> Remaining)> FlushBatchedAsync(
+        KomgaServer server, KomgaApiService komgaApiService, List<KomgaPendingReadProgress> pending)
+    {
+        if (pending.Count == 0)
+        {
+            return (0, pending);
+        }
+
+        StripWolfCapabilities? capabilities;
+        try
+        {
+            capabilities = await komgaApiService.GetStripWolfCapabilitiesAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.Info($"StripWolf Server detection of '{server.Name}' failed: {ex.Message}");
+            return (0, pending);
+        }
+
+        if (capabilities is null || !capabilities.HasFeature(StripWolfCapabilities.ReadProgressBatchFeature))
+        {
+            return (0, pending);
+        }
+
+        // The same entries the per comic path sends: a replaced file's progress belongs to the old version, it stays queued
+        var entries = new List<(KomgaPendingReadProgress Pending, Comic Comic)>();
+        foreach (var pendingReadProgress in pending)
+        {
+            var comic = await _libraryService.GetComicAsync(pendingReadProgress.ComicId);
+            if (comic is not null && comic.Source == ComicSource.Komga && !comic.KomgaFileReplaced)
+            {
+                entries.Add((pendingReadProgress, comic));
+            }
+        }
+
+        var pushedCount = 0;
+        var maxItems = capabilities.ReadProgressBatchMaxItems;
+        using var deferredScope = _libraryService.DeferLibraryChanged();
+        for (var offset = 0; offset < entries.Count; offset += maxItems)
+        {
+            var chunk = entries.Skip(offset).Take(maxItems).ToList();
+            ReadProgressBatchResponse? response;
+            try
+            {
+                response = await komgaApiService.PutReadProgressBatchAsync(chunk.Select(entry => ToBatchItem(entry.Pending)).ToList());
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
+            {
+                Logger.Info($"StripWolf Server '{server.Name}': the reading progress batch failed, sending it one by one: {ex.Message}");
+                response = null;
+            }
+
+            if (response?.Results is not { } results
+                || results.Where((result, index) => !string.Equals(result.BookId, chunk[index].Pending.BookId, StringComparison.Ordinal)).Any())
+            {
+                // Fall back to the per comic requests for this chunk and everything after it
+                return (pushedCount, entries.Skip(offset).Select(entry => entry.Pending).ToList());
+            }
+
+            for (var index = 0; index < chunk.Count; index++)
+            {
+                try
+                {
+                    if (await ApplyBatchResultAsync(chunk[index].Pending, chunk[index].Comic, results[index]))
+                    {
+                        pushedCount++;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error($"StripWolf Server '{server.Name}': the batch result of '{chunk[index].Comic.Title}' (Komga ID: {chunk[index].Comic.KomgaId}) could not be applied", ex);
+                }
+            }
+        }
+
+        return (pushedCount, []);
+    }
+
+    private static ReadProgressBatchItem ToBatchItem(KomgaPendingReadProgress pendingReadProgress)
+    {
+        return new ReadProgressBatchItem
+        {
+            BookId = pendingReadProgress.BookId,
+            // Exactly one of page (1-based) and completed
+            Page = pendingReadProgress.IsCompleted ? null : pendingReadProgress.Page + 1,
+            Completed = pendingReadProgress.IsCompleted ? true : null,
+            Timestamp = AsUtc(pendingReadProgress.ReadProgressLastModifiedUtc)!.Value
+        };
+    }
+
+    /// <summary>
+    /// Applies one result of a read progress batch, see <see cref="FlushBatchedAsync"/>
+    /// </summary>
+    /// <returns>True when the server stored the change</returns>
+    private async Task<bool> ApplyBatchResultAsync(KomgaPendingReadProgress sent, Comic comic, ReadProgressBatchResult result)
+    {
+        var semaphore = GetComicSemaphore(comic.Id);
+        await semaphore.WaitAsync();
+        try
+        {
+            // The reader may have queued a newer page while the request was running: that one stays for the next push
+            var stillPending = await _databaseService.GetPendingKomgaReadProgressAsync(comic.Id);
+            var unchanged = stillPending is not null
+                            && stillPending.Page == sent.Page
+                            && stillPending.IsCompleted == sent.IsCompleted
+                            && stillPending.ReadProgressLastModifiedUtc == sent.ReadProgressLastModifiedUtc;
+
+            switch (result.Status)
+            {
+                case ReadProgressBatchStatus.Applied:
+                    if (unchanged)
+                    {
+                        await _databaseService.DeletePendingKomgaReadProgressAsync(comic.Id);
+                        comic.KomgaSyncState = KomgaSyncState.Synced;
+                    }
+                    else
+                    {
+                        comic.KomgaSyncState = KomgaSyncState.Pending;
+                    }
+                    return true;
+
+                case ReadProgressBatchStatus.Stale:
+                    if (!unchanged)
+                    {
+                        comic.KomgaSyncState = KomgaSyncState.Pending;
+                        return false;
+                    }
+
+                    await _databaseService.DeletePendingKomgaReadProgressAsync(comic.Id);
+                    if (result.Current is { } current)
+                    {
+                        await AdoptServerProgressAsync(comic, current);
+                    }
+                    else
+                    {
+                        // The progress was removed on the server (marked unread) after this change was made
+                        await _libraryService.UpdateReadingProgressAsync(comic, 0, DateTime.UtcNow, false);
+                        comic.CurrentPage = 0;
+                        comic.IsCompleted = false;
+                        comic.KomgaSyncState = KomgaSyncState.UpdatedFromKomga;
+                    }
+                    return false;
+
+                case ReadProgressBatchStatus.NotFound:
+                case ReadProgressBatchStatus.Invalid:
+                    // Sending it again would be refused the same way: drop it instead of retrying forever
+                    if (unchanged)
+                    {
+                        await _databaseService.DeletePendingKomgaReadProgressAsync(comic.Id);
+                    }
+                    comic.KomgaSyncState = KomgaSyncState.Failed;
+                    Logger.Warning($"StripWolf Server refused the reading progress of '{comic.Title}' (Komga ID: {comic.KomgaId}): {result.Status}");
+                    return false;
+
+                default:
+                    // A status this version doesn't know: keep the change queued
+                    comic.KomgaSyncState = KomgaSyncState.Failed;
+                    Logger.Warning($"StripWolf Server answered the reading progress of '{comic.Title}' (Komga ID: {comic.KomgaId}) with the unknown status '{result.Status}'");
+                    return false;
+            }
+        }
+        finally
+        {
+            semaphore.Release();
+        }
     }
 
     /// <summary>

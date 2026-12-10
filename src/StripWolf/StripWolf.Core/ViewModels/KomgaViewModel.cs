@@ -1616,6 +1616,9 @@ public partial class KomgaViewModel : ViewModelBase
         await LoadReadListsAsync(useCache);
         await LoadSmartListsAsync(useCache);
         await UpdateServerUpdateHintAsync(activeKomgaApiService);
+
+        // Find out once whether this is a StripWolf Server (e.g. for the batched reading progress), the service keeps the answer
+        _ = Task.Run(() => activeKomgaApiService.GetStripWolfCapabilitiesAsync());
     }
 
     /// <summary>

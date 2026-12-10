@@ -542,7 +542,7 @@ public class LibraryService
             var downloadResult = await komgaApiService.DownloadBookToFileAsync(book.Id, filePath, progress, detailedProgress, cancellationToken);
             if (!downloadResult.Success)
             {
-                throw new Exception(downloadResult.ErrorMessage ?? "Failed to download comic from Komga");
+                throw new Exception(downloadResult.ErrorMessage ?? "Failed to download comic from the server");
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -847,7 +847,7 @@ public class LibraryService
         {
             var downloadedFile = await DownloadKomgaBookAsync(book, comic.KomgaServerId, progress is null ? null : new Progress<double>(value => progress.Report(value * 0.8)),
                 cancellationToken: cancellationToken, isUpdate: true)
-                ?? throw new InvalidOperationException("Failed to download comic from Komga");
+                ?? throw new InvalidOperationException("Failed to download comic from the server");
             imported = await ImportDownloadedKomgaBookAsync(downloadedFile, progress is null ? null : new Progress<double>(value => progress.Report(0.8 + value * 0.2)),
                 cancellationToken, isUpdate: true);
         }

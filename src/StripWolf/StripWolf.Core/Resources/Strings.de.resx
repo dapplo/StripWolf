@@ -49,7 +49,7 @@
     <value>Bibliothek</value>
   </data>
   <data name="Komga" xml:space="preserve">
-    <value>Komga</value>
+    <value>Server</value>
   </data>
   <data name="Reader" xml:space="preserve">
     <value>Reader</value>
@@ -85,7 +85,7 @@
     <value>Keine Comics gefunden</value>
   </data>
   <data name="NoComicsInLibrary" xml:space="preserve">
-    <value>Ihre Bibliothek ist leer. Importieren Sie Comics oder laden Sie sie von Komga herunter, um zu beginnen.</value>
+    <value>Ihre Bibliothek ist leer. Importieren Sie Comics oder laden Sie sie von einem Server herunter, um zu beginnen.</value>
   </data>
   <data name="Pages" xml:space="preserve">
     <value>Seiten</value>
@@ -94,10 +94,10 @@
     <value>Nicht verbunden</value>
   </data>
   <data name="ConfigureServer" xml:space="preserve">
-    <value>Konfigurieren Sie einen Komga-Server in den Einstellungen, um Comics zu durchsuchen und herunterzuladen</value>
+    <value>Konfigurieren Sie einen Komga-Server oder StripWolf Server in den Einstellungen, um Comics zu durchsuchen und herunterzuladen</value>
   </data>
   <data name="SearchOnKomga" xml:space="preserve">
-    <value>Auf Komga suchen...</value>
+    <value>Auf dem Server suchen...</value>
   </data>
   <data name="KeepReading" xml:space="preserve">
     <value>Weiterlesen</value>
@@ -157,7 +157,7 @@
     <value>{0} Seiten</value>
   </data>
   <data name="KomgaServers" xml:space="preserve">
-    <value>Komga-Server</value>
+    <value>Server</value>
   </data>
   <data name="KomgaBrowsingAndDownloads" xml:space="preserve">
     <value>Durchsuchen &amp; Downloads</value>
@@ -172,7 +172,7 @@
     <value>Keine Server konfiguriert</value>
   </data>
   <data name="AddServerHint" xml:space="preserve">
-    <value>Fügen Sie einen Komga-Server hinzu, um Comics zu durchsuchen und herunterzuladen</value>
+    <value>Fügen Sie einen Komga-Server oder StripWolf Server hinzu, um Comics zu durchsuchen und herunterzuladen</value>
   </data>
   <data name="ServerConfiguration" xml:space="preserve">
     <value>Serverkonfiguration</value>
@@ -211,7 +211,7 @@
     <value>Alle Felder sind erforderlich.</value>
   </data>
   <data name="InvalidUrl" xml:space="preserve">
-    <value>Bitte geben Sie eine gültige URL ein (z. B. https://komga.example.com)</value>
+    <value>Bitte geben Sie eine gültige URL ein (z. B. https://comics.example.com)</value>
   </data>
   <data name="CustomHttpHeaders" xml:space="preserve">
     <value>Benutzerdefinierte HTTP-Header</value>
@@ -244,7 +244,7 @@
     <value>Über</value>
   </data>
   <data name="AppDescription" xml:space="preserve">
-    <value>Ein moderner Comic-Reader für lokale Dateien und Komga.</value>
+    <value>Ein moderner Comic-Reader für lokale Dateien und Comic-Server (Komga, StripWolf Server).</value>
   </data>
   <data name="Version" xml:space="preserve">
     <value>Version</value>
@@ -460,10 +460,10 @@
     <value>Keine neuen Comics</value>
   </data>
   <data name="NoNewComicsHint" xml:space="preserve">
-    <value>Importieren Sie eine Comic-Datei oder laden Sie sie von Komga herunter, um zu beginnen</value>
+    <value>Importieren Sie eine Comic-Datei oder laden Sie eine von einem Server herunter, um zu beginnen</value>
   </data>
   <data name="ViewSeriesOnKomga" xml:space="preserve">
-    <value>Serie auf Komga anzeigen</value>
+    <value>Serie auf dem Server anzeigen</value>
   </data>
   <data name="OpenBookOnline" xml:space="preserve">
     <value>Buch online öffnen</value>
@@ -625,7 +625,7 @@
     <value>Aktivität</value>
   </data>
   <data name="KomgaParallelDownloads" xml:space="preserve">
-    <value>Parallele Komga-Downloads</value>
+    <value>Parallele Server-Downloads</value>
   </data>
   <data name="SkipExternalDeleteConfirmationDescription" xml:space="preserve">
     <value>Wenn aktiviert, wird beim Löschen eines Comics außerhalb des verwalteten Bibliotheksordners dieser immer nur aus der Bibliothek entfernt, ohne zu fragen, ob die Originaldatei gelöscht werden soll.</value>
@@ -658,7 +658,7 @@
     <value>ODER</value>
   </data>
   <data name="KomgaParallelDownloadsDescription" xml:space="preserve">
-    <value>Wählen Sie aus, wie viele Komga-Bücher gleichzeitig heruntergeladen werden dürfen.</value>
+    <value>Wählen Sie aus, wie viele Bücher gleichzeitig vom Server heruntergeladen werden dürfen.</value>
   </data>
   <data name="SectionLibraries" xml:space="preserve">
     <value>Bibliotheken</value>
@@ -691,10 +691,10 @@
     <value>Standard-Lesemodus</value>
   </data>
   <data name="ApiKeyPlaceholder" xml:space="preserve">
-    <value>Geben Sie Ihren Komga-API-Key ein</value>
+    <value>Geben Sie Ihren API-Key ein</value>
   </data>
   <data name="KomgaHome" xml:space="preserve">
-    <value>Komga-Startseite</value>
+    <value>Server-Startseite</value>
   </data>
   <data name="UnsupportedFormatHandlingConvertWhileReading" xml:space="preserve">
     <value>Beim Lesen konvertieren</value>
@@ -787,16 +787,16 @@
     <value>Lesefortschritt synchronisieren</value>
   </data>
   <data name="SyncReadProgressEnabled" xml:space="preserve">
-    <value>Lesefortschritt mit Komga synchronisieren</value>
+    <value>Lesefortschritt mit dem Server synchronisieren</value>
   </data>
   <data name="SyncReadProgressDisabled" xml:space="preserve">
     <value>Nur lokaler Lesefortschritt</value>
   </data>
   <data name="SyncReadProgressDescription" xml:space="preserve">
-    <value>Wenn aktiviert, wird der Lesefortschritt mit Ihrem Komga-Server synchronisiert. Die neueste Änderung (lokal oder Server) wird basierend auf dem Zeitstempel der Änderung priorisiert.</value>
+    <value>Wenn aktiviert, wird der Lesefortschritt mit Ihrem Server synchronisiert. Die neueste Änderung (lokal oder Server) wird basierend auf dem Zeitstempel der Änderung priorisiert.</value>
   </data>
   <data name="KomgaSyncStatus" xml:space="preserve">
-    <value>Komga-Synchronisationsstatus</value>
+    <value>Server-Synchronisationsstatus</value>
   </data>
   <data name="Browsing" xml:space="preserve">
     <value>Browsing</value>
@@ -913,22 +913,22 @@
     <value>Verwenden Sie in der Bibliothek die obere Aktionsleiste: Ordner öffnen, Ordner importieren und Comic importieren. So füllen Sie Ihre lokale Bibliothek am schnellsten.</value>
   </data>
   <data name="WelcomeExperienceKomgaTitle" xml:space="preserve">
-    <value>Komga: Server durchsuchen und synchronisieren</value>
+    <value>Server: Comic-Server durchsuchen und synchronisieren</value>
   </data>
   <data name="WelcomeExperienceKomgaDescription" xml:space="preserve">
-    <value>Verbinden Sie einen oder mehrere Komga-Server, durchsuchen Sie Bibliotheken und Leselisten, laden Sie Bücher für Offline-Lesen herunter und synchronisieren Sie den Lesefortschritt geräteübergreifend.</value>
+    <value>Verbinden Sie einen oder mehrere Server (Komga oder StripWolf Server), durchsuchen Sie Bibliotheken und Leselisten, laden Sie Bücher für Offline-Lesen herunter und synchronisieren Sie den Lesefortschritt geräteübergreifend.</value>
   </data>
   <data name="WelcomeExperienceActivityTitle" xml:space="preserve">
     <value>Aktivität: laufende Aufgaben verfolgen</value>
   </data>
   <data name="WelcomeExperienceActivityDescription" xml:space="preserve">
-    <value>Überwachen Sie Importe, Komga-Downloads und EPUB-Konvertierungen an einem Ort. Pausieren, fortsetzen, erneut versuchen oder Warteschlangen abbrechen bei Bedarf.</value>
+    <value>Überwachen Sie Importe, Server-Downloads und EPUB-Konvertierungen an einem Ort. Pausieren, fortsetzen, erneut versuchen oder Warteschlangen abbrechen bei Bedarf.</value>
   </data>
   <data name="WelcomeExperienceSettingsTitle" xml:space="preserve">
     <value>Einstellungen: Erfahrung anpassen</value>
   </data>
   <data name="WelcomeExperienceSettingsDescription" xml:space="preserve">
-    <value>Konfigurieren Sie Komga-Server, Sprache, Design, Startverhalten, Abschnittslayout und Standard-Leseeinstellungen passend zu Ihrer Nutzung.</value>
+    <value>Konfigurieren Sie Server, Sprache, Design, Startverhalten, Abschnittslayout und Standard-Leseeinstellungen passend zu Ihrer Nutzung.</value>
   </data>
   <data name="WelcomeExperienceSupportTitle" xml:space="preserve">
     <value>Projekt unterstützen</value>
@@ -949,7 +949,7 @@
     <value>Import-Aktionen sind hier ↑</value>
   </data>
   <data name="WelcomeExperienceKomgaHint" xml:space="preserve">
-    <value>Schauen Sie auf den unten hervorgehobenen Komga-Tab.</value>
+    <value>Schauen Sie auf den unten hervorgehobenen Server-Tab.</value>
   </data>
   <data name="WelcomeExperienceActivityHint" xml:space="preserve">
     <value>Schauen Sie auf den unten hervorgehobenen Aktivität-Tab.</value>
@@ -988,7 +988,7 @@
     <value>Premium freischalten (Einmaliger Kauf)</value>
   </data>
   <data name="TrialUnlimitedKomga" xml:space="preserve">
-    <value>Unbegrenzte Downloads &amp; Ansichten vom Komga-Server</value>
+    <value>Unbegrenzte Downloads &amp; Ansichten vom Server</value>
   </data>
   <data name="TrialUnlocked" xml:space="preserve">
     <value>Freigeschaltet</value>
@@ -1033,7 +1033,7 @@
     <value>Ansichten</value>
   </data>
   <data name="TrialKomgaDownloads" xml:space="preserve">
-    <value>Komga-Downloads</value>
+    <value>Server-Downloads</value>
   </data>
   <data name="TrialUnlimitedLocalImports" xml:space="preserve">
     <value>Unbegrenzte lokale Bibliotheks-Importe</value>
@@ -1045,7 +1045,7 @@
     <value>Vielen Dank für Ihre Unterstützung von StripWolf! Alle Funktionen freigeschaltet.</value>
   </data>
   <data name="TrialKomgaServerIntegration" xml:space="preserve">
-    <value>Komga-Server-Integration</value>
+    <value>Integration von Komga &amp; StripWolf Server</value>
   </data>
   <data name="DimOutsidePanel" xml:space="preserve">
     <value>Außerhalb des Panels abdunkeln</value>
@@ -1117,10 +1117,10 @@
     <value>Synchronisierung ausstehend</value>
   </data>
   <data name="KomgaSyncSynced" xml:space="preserve">
-    <value>Mit Komga synchronisiert</value>
+    <value>Mit dem Server synchronisiert</value>
   </data>
   <data name="KomgaSyncUpdatedFromKomga" xml:space="preserve">
-    <value>Von Komga aktualisiert</value>
+    <value>Vom Server aktualisiert</value>
   </data>
   <data name="KomgaSyncInSync" xml:space="preserve">
     <value>Synchron</value>
@@ -1135,22 +1135,22 @@
     <value>Synchronisierung fehlgeschlagen</value>
   </data>
   <data name="KomgaFileReplaced" xml:space="preserve">
-    <value>Auf Komga geändert, erneut herunterladen für die neue Version (der Lesefortschritt wird bis dahin nicht synchronisiert)</value>
+    <value>Auf dem Server geändert, erneut herunterladen für die neue Version (der Lesefortschritt wird bis dahin nicht synchronisiert)</value>
   </data>
   <data name="KomgaFileReplacedShort" xml:space="preserve">
-    <value>Dieser Comic wurde auf dem Komga-Server geändert.</value>
+    <value>Dieser Comic wurde auf dem Server geändert.</value>
   </data>
   <data name="UpdateFromKomga" xml:space="preserve">
-    <value>Von Komga aktualisieren</value>
+    <value>Vom Server aktualisieren</value>
   </data>
   <data name="UpdatingFromKomga" xml:space="preserve">
-    <value>Wird von Komga aktualisiert…</value>
+    <value>Wird vom Server aktualisiert…</value>
   </data>
   <data name="UpdateFromKomgaFailed" xml:space="preserve">
-    <value>'{0}' konnte nicht von Komga aktualisiert werden: {1}</value>
+    <value>'{0}' konnte nicht vom Server aktualisiert werden: {1}</value>
   </data>
   <data name="KomgaBookNotOnServer" xml:space="preserve">
-    <value>Dieses Buch ist nicht mehr auf dem Komga-Server.</value>
+    <value>Dieses Buch ist nicht mehr auf dem Server.</value>
   </data>
   <data name="ReaderImageQuality" xml:space="preserve">
     <value>Bildqualität</value>
@@ -1177,7 +1177,7 @@
     <value>Bibliothekseinstellungen</value>
   </data>
   <data name="KomgaSettings" xml:space="preserve">
-    <value>Komga-Einstellungen</value>
+    <value>Servereinstellungen</value>
   </data>
   <data name="FileSize" xml:space="preserve">
     <value>Dateigröße</value>
@@ -1195,10 +1195,10 @@
     <value>Geführten Modus behalten</value>
   </data>
   <data name="KomgaSyncPromptTitle" xml:space="preserve">
-    <value>Fortschritt in Komga gefunden</value>
+    <value>Fortschritt auf dem Server gefunden</value>
   </data>
   <data name="KomgaSyncPromptMessage" xml:space="preserve">
-    <value>Komga hat eine neuere Position synchronisiert, während Sie weitergelesen haben. Zu Seite {0} von {1} springen?</value>
+    <value>Der Server hat eine neuere Position synchronisiert, während Sie weitergelesen haben. Zu Seite {0} von {1} springen?</value>
   </data>
   <data name="KomgaSyncPromptAccept" xml:space="preserve">
     <value>Zur synchronisierten Seite</value>
@@ -1210,25 +1210,25 @@
     <value>Downloads in getakteten Netzen erlauben</value>
   </data>
   <data name="KomgaSeriesPageSize" xml:space="preserve">
-    <value>Komga-Seitengröße für Serien</value>
+    <value>Seitengröße für Serien</value>
   </data>
   <data name="KomgaSeriesPageSizeDescription" xml:space="preserve">
     <value>Anzahl der Bücher, die beim Öffnen einer Serie pro Seite geladen werden. Alle weiteren Bücher werden nach der ersten Seite automatisch im Hintergrund geladen.</value>
   </data>
   <data name="KomgaSearchLimit" xml:space="preserve">
-    <value>Komga-Suchergebnisse</value>
+    <value>Server-Suchergebnisse</value>
   </data>
   <data name="KomgaSearchLimitDescription" xml:space="preserve">
-    <value>Maximale Anzahl an Serien und Büchern, die eine Suche in Komga liefert.</value>
+    <value>Maximale Anzahl an Serien und Büchern, die eine Suche auf dem Server liefert.</value>
   </data>
   <data name="KomgaSmartListSize" xml:space="preserve">
-    <value>Größe der Komga-Listen</value>
+    <value>Größe der Server-Listen</value>
   </data>
   <data name="KomgaSmartListSizeDescription" xml:space="preserve">
     <value>Anzahl der Einträge in „Weiterlesen“, „Als Nächstes“, „Zuletzt hinzugefügte Bücher“ und „Zuletzt hinzugefügte Serien“.</value>
   </data>
   <data name="AllowMeteredKomgaDownloadsDescription" xml:space="preserve">
-    <value>Standardmäßig aus, um mobile Daten zu sparen. Schalten Sie es ein, um Komga-Downloads auch über getaktete Verbindungen zu erlauben.</value>
+    <value>Standardmäßig aus, um mobile Daten zu sparen. Schalten Sie es ein, um Server-Downloads auch über getaktete Verbindungen zu erlauben.</value>
   </data>
   <data name="UseFullScreenWhenReading" xml:space="preserve">
     <value>Vollbild beim Lesen</value>
@@ -1261,7 +1261,7 @@
     <value>Legen Sie fest, wann nicht unterstützte Formate umgewandelt werden: sofort beim Import oder erst beim Öffnen zum Lesen.</value>
   </data>
   <data name="ReadingDirectionDescription" xml:space="preserve">
-    <value>Automatisch nutzt die Metadaten (Komga oder ComicInfo). Sie können auch westliche oder Manga-Navigation erzwingen, mit oder ohne umgekehrte Seitenreihenfolge.</value>
+    <value>Automatisch nutzt die Metadaten (Server oder ComicInfo). Sie können auch westliche oder Manga-Navigation erzwingen, mit oder ohne umgekehrte Seitenreihenfolge.</value>
   </data>
   <data name="ReadingDirectionAutomatic" xml:space="preserve">
     <value>Automatisch (Metadaten)</value>
@@ -1345,7 +1345,7 @@
     <value>Server zum Durchsuchen konnte nicht festgelegt werden</value>
   </data>
   <data name="SwitchKomgaServerFailed" xml:space="preserve">
-    <value>Komga-Server konnte nicht gewechselt werden</value>
+    <value>Server konnte nicht gewechselt werden</value>
   </data>
   <data name="KomgaInitFailed" xml:space="preserve">
     <value>Initialisierung fehlgeschlagen: {0}</value>
@@ -1366,7 +1366,7 @@
     <value>Bücher der Leseliste konnten nicht geladen werden: {0}</value>
   </data>
   <data name="KomgaNoReadLists" xml:space="preserve">
-    <value>Auf dem aktiven Server gibt es keine Komga-Leselisten.</value>
+    <value>Auf dem aktiven Server gibt es keine Leselisten.</value>
   </data>
   <data name="KomgaImportFailedForFile" xml:space="preserve">
     <value>„{0}“ konnte nicht importiert werden.</value>
@@ -1402,19 +1402,19 @@
     <value>Dieser Komga-Server läuft mit Version {0}, die älter als {1} ist. StripWolf funktioniert noch über eine ältere Schnittstelle, die Komga auslaufen lässt. Bitte Komga aktualisieren.</value>
   </data>
   <data name="KomgaDownloadHttpError" xml:space="preserve">
-    <value>Komga antwortete mit {0} ({1}).</value>
+    <value>Der Server antwortete mit {0} ({1}).</value>
   </data>
   <data name="KomgaDownloadTimedOut" xml:space="preserve">
-    <value>Zeitüberschreitung beim Lesen der Daten von Komga.</value>
+    <value>Zeitüberschreitung beim Lesen der Daten vom Server.</value>
   </data>
   <data name="KomgaDownloadEmptyChunk" xml:space="preserve">
-    <value>Komga hat vor dem Ende des Downloads keine Daten mehr gesendet.</value>
+    <value>Der Server hat vor dem Ende des Downloads keine Daten mehr gesendet.</value>
   </data>
   <data name="ReportIssue" xml:space="preserve">
     <value>Problem melden</value>
   </data>
   <data name="ServerNamePlaceholder" xml:space="preserve">
-    <value>Mein Komga-Server</value>
+    <value>Mein Comic-Server</value>
   </data>
   <data name="DownloadSkipsExisting" xml:space="preserve">
     <value>Bereits heruntergeladene Bücher werden automatisch übersprungen.</value>
@@ -1426,7 +1426,7 @@
     <value>Ungelesene fehlende Bücher</value>
   </data>
   <data name="LoadingKomga" xml:space="preserve">
-    <value>Komga wird geladen...</value>
+    <value>Server wird geladen...</value>
   </data>
   <data name="LoadingReadLists" xml:space="preserve">
     <value>Leselisten werden geladen...</value>
@@ -1908,4 +1908,85 @@
   <data name="EditorSaveToLibraryTip" xml:space="preserve">
     <value>Speichert ein neues CBZ im Bibliotheksordner und fügt es der Bibliothek hinzu</value>
   </data>
-</root>
+  <data name="PairWithServer" xml:space="preserve">
+    <value>Mit StripWolf Server koppeln</value>
+  </data>
+  <data name="PairingTitle" xml:space="preserve">
+    <value>Mit StripWolf Server verbinden</value>
+  </data>
+  <data name="PairingIntro" xml:space="preserve">
+    <value>Öffne auf dem Server deine Kontoseite und erstelle einen Kopplungscode. Scanne den QR-Code mit der Kamera dieses Geräts oder gib die Serveradresse und den kurzen Code neben dem QR-Code ein.</value>
+  </data>
+  <data name="PairingServerAddress" xml:space="preserve">
+    <value>Serveradresse</value>
+  </data>
+  <data name="PairingShortCode" xml:space="preserve">
+    <value>Kurzer Code</value>
+  </data>
+  <data name="PairingDeviceName" xml:space="preserve">
+    <value>Gerätename</value>
+  </data>
+  <data name="PairingDeviceNameHint" xml:space="preserve">
+    <value>Wird beim API-Schlüssel auf deiner Kontoseite des Servers angezeigt, wo du ihn widerrufen kannst.</value>
+  </data>
+  <data name="PairingConfirmQuestion" xml:space="preserve">
+    <value>StripWolf mit diesem Server verbinden?</value>
+  </data>
+  <data name="PairingLinkHint" xml:space="preserve">
+    <value>Fahre nur fort, wenn du diesen Code gerade auf deinem eigenen Server erstellt hast. Ein Link von jemand anderem könnte dich mit dessen Server verbinden.</value>
+  </data>
+  <data name="PairingPlainHttpWarning" xml:space="preserve">
+    <value>Diese Adresse verwendet http: Kopplungscode und API-Schlüssel werden unverschlüsselt übertragen. Fahre nur in einem vertrauenswürdigen Netzwerk fort.</value>
+  </data>
+  <data name="PairingExistingServer" xml:space="preserve">
+    <value>Der Server „{0}“ verwendet bereits diese Adresse: sein API-Schlüssel wird ersetzt.</value>
+  </data>
+  <data name="PairingConnect" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="PairingConnecting" xml:space="preserve">
+    <value>Verbinde…</value>
+  </data>
+  <data name="PairingClose" xml:space="preserve">
+    <value>Schließen</value>
+  </data>
+  <data name="PairingSucceeded" xml:space="preserve">
+    <value>Mit {0} als {1} verbunden.</value>
+  </data>
+  <data name="PairingInvalidLink" xml:space="preserve">
+    <value>Dieser Kopplungslink ist ungültig. Erstelle auf dem Server einen neuen Kopplungscode.</value>
+  </data>
+  <data name="PairingInvalidAddress" xml:space="preserve">
+    <value>Gib die Serveradresse ein, beginnend mit https:// oder http://.</value>
+  </data>
+  <data name="PairingInvalidShortCode" xml:space="preserve">
+    <value>Gib den 8-stelligen Code neben dem QR-Code ein.</value>
+  </data>
+  <data name="PairingCodeInvalid" xml:space="preserve">
+    <value>Der Kopplungscode ist ungültig oder abgelaufen. Erstelle auf dem Server einen neuen.</value>
+  </data>
+  <data name="PairingRateLimited" xml:space="preserve">
+    <value>Zu viele Versuche. Bitte versuche es später erneut.</value>
+  </data>
+  <data name="PairingRateLimitedMinutes" xml:space="preserve">
+    <value>Zu viele Versuche. Bitte versuche es in {0} Minute(n) erneut.</value>
+  </data>
+  <data name="PairingNotStripWolfServer" xml:space="preserve">
+    <value>Diese Adresse antwortet nicht wie ein StripWolf Server ({0}). Prüfe die Adresse; einen Komga-Server fügst du mit „Server hinzufügen“ hinzu.</value>
+  </data>
+  <data name="PairingUnreachable" xml:space="preserve">
+    <value>Der Server ist nicht erreichbar: {0}</value>
+  </data>
+  <data name="PairingCertificateError" xml:space="preserve">
+    <value>Die sichere Verbindung ist fehlgeschlagen: dem Zertifikat des Servers wird nicht vertraut. Verwende ein vertrauenswürdiges Zertifikat oder füge den Server mit „Server hinzufügen“ und der Option zum Umgehen der SSL-Prüfung hinzu.</value>
+  </data>
+  <data name="PairingTimedOut" xml:space="preserve">
+    <value>Der Server hat nicht rechtzeitig geantwortet.</value>
+  </data>
+  <data name="PairingServerError" xml:space="preserve">
+    <value>Der Server hat einen Fehler gemeldet ({0}). Bitte versuche es später erneut.</value>
+  </data>
+  <data name="StripWolfServerDetected" xml:space="preserve">
+    <value>StripWolf Server {0}</value>
+  </data>
+</root>

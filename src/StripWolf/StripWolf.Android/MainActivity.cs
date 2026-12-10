@@ -114,6 +114,14 @@ namespace StripWolf.Core.Android;
         ".*\\..*\\.cbz", ".*\\..*\\.cbr", ".*\\..*\\.cb7", ".*\\..*\\.cbt", ".*\\..*\\.pdf", ".*\\..*\\.epub",
         ".*\\..*\\..*\\.cbz", ".*\\..*\\..*\\.cbr", ".*\\..*\\..*\\.cb7", ".*\\..*\\..*\\.cbt", ".*\\..*\\..*\\.pdf", ".*\\..*\\..*\\.epub"
     })]
+// stripwolf://pair links from the QR code of a StripWolf Server (opened by the camera app). Avalonia.Android passes the
+// intent data of OnCreate (cold start) and OnNewIntent (SingleTask, app already running) as ProtocolActivatedEventArgs to
+// IActivatableLifetime.Activated, App handles it there like the file intents above.
+[IntentFilter(
+    new[] { Intent.ActionView },
+    Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
+    DataSchemes = new[] { "stripwolf" },
+    DataHost = "pair")]
 public class MainActivity : AvaloniaMainActivity
 {
     /// <summary>

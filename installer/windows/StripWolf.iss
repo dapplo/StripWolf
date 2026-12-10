@@ -123,6 +123,13 @@ Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; Val
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".cbt"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".pdf"; ValueData: ""
 
+; stripwolf://pair links (QR codes of a StripWolf Server): the link is passed to StripWolf like a file, it recognizes it by
+; its scheme and asks the user to confirm the server before connecting
+Root: HKA; Subkey: "Software\Classes\stripwolf"; ValueType: string; ValueName: ""; ValueData: "URL:StripWolf link"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\stripwolf"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\stripwolf\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"
+Root: HKA; Subkey: "Software\Classes\stripwolf\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
+
 ; Settings > Apps > Default apps: lets the user make StripWolf the default application for these types
 Root: HKA; Subkey: "Software\Dapplo\StripWolf"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "{#CapabilitiesKey}"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#AppName}"; Flags: uninsdeletekey

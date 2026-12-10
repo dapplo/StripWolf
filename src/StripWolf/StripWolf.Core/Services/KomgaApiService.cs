@@ -25,6 +25,7 @@ using System.IO.Pipelines;
 using StripWolf.Core.Data;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
+using StripWolf.Core.Models.StripWolfApi;
 
 namespace StripWolf.Core.Services;
 
@@ -91,6 +92,19 @@ public class KomgaApiService : IDisposable
     private const int ListApiUnsupported = 2;
     private int _listApiState = ListApiUnknown;
 
+    // Whether the server is a StripWolf Server (GET api/stripwolf/v1/capabilities), see GetStripWolfCapabilitiesAsync.
+    // Unknown until asked, reset by Configure. Only a clear answer is kept, a failed request is asked again next time.
+    private const int ServerKindUnknown = 0;
+    private const int ServerKindKomga = 1;
+    private const int ServerKindStripWolf = 2;
+    private int _serverKindState = ServerKindUnknown;
+    private StripWolfCapabilities? _stripWolfCapabilities;
+
+    /// <summary>
+    /// Largest capabilities answer that is read (the real one has a few hundred bytes)
+    /// </summary>
+    private const int MaxCapabilitiesBytes = 64 * 1024;
+
     public KomgaApiService()
     {
     }
@@ -142,6 +156,8 @@ public class KomgaApiService : IDisposable
     {
         _currentServer = server;
         Volatile.Write(ref _listApiState, ListApiUnknown);
+        _stripWolfCapabilities = null;
+        Volatile.Write(ref _serverKindState, ServerKindUnknown);
         
         HttpMessageHandler messageHandler;
         if (_handlerFactory is not null)
@@ -999,7 +1015,7 @@ public class KomgaApiService : IDisposable
                 }
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                 {
-                    return new KomgaDownloadResult(false, lastErrorMessage ?? "Download timed out while reading data from Komga.");
+                    return new KomgaDownloadResult(false, lastErrorMessage ?? "Download timed out while reading data from the server.");
                 }
                 catch (HttpRequestException ex) when (attempt < maxAttempts)
                 {
@@ -1328,6 +1344,141 @@ public class KomgaApiService : IDisposable
         
         using var stream = await response.Content.ReadAsStreamAsync();
         return await JsonSerializer.DeserializeAsync(stream, StripWolfJsonContext.Default.KomgaPageKomgaSeries) ?? new KomgaPage<KomgaSeries>();
+    }
+
+    #endregion
+
+    #region StripWolf Server
+
+    /// <summary>
+    /// What is known about the kind of server: <see cref="StripWolfServerKind.Unknown"/> until
+    /// <see cref="GetStripWolfCapabilitiesAsync"/> got a clear answer.
+    /// </summary>
+    public StripWolfServerKind ServerKind => Volatile.Read(ref _serverKindState) switch
+    {
+        ServerKindStripWolf => StripWolfServerKind.StripWolf,
+        ServerKindKomga => StripWolfServerKind.Komga,
+        _ => StripWolfServerKind.Unknown
+    };
+
+    /// <summary>
+    /// The capabilities of a StripWolf Server, once known (null for Komga or while unknown)
+    /// </summary>
+    public StripWolfCapabilities? KnownStripWolfCapabilities => ServerKind == StripWolfServerKind.StripWolf ? _stripWolfCapabilities : null;
+
+    /// <summary>
+    /// Finds out (once per configuration) whether the server is a StripWolf Server: <c>GET api/stripwolf/v1/capabilities</c>
+    /// answers 200 with <c>"server": "StripWolf"</c> there; a 404 or any other answer means Komga (no message, nothing breaks).
+    /// A clear answer is remembered; 401/403, 408/429, server errors and connection problems leave it unknown, it is asked
+    /// again the next time.
+    /// </summary>
+    /// <returns>The capabilities of a StripWolf Server, null for Komga or when it could not be found out</returns>
+    public async Task<StripWolfCapabilities?> GetStripWolfCapabilitiesAsync(CancellationToken cancellationToken = default)
+    {
+        switch (Volatile.Read(ref _serverKindState))
+        {
+            case ServerKindStripWolf:
+                return _stripWolfCapabilities;
+            case ServerKindKomga:
+                return null;
+        }
+
+        var httpClient = _httpClient;
+        if (!IsConfigured || httpClient is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(ConnectionTestTimeout);
+
+            using var response = await httpClient.GetAsync("api/stripwolf/v1/capabilities", HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
+            var statusCode = (int)response.StatusCode;
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests
+                || statusCode >= 500)
+            {
+                // No clear answer: credentials refused, or the server (or a proxy in front of it) has a problem
+                return null;
+            }
+
+            StripWolfCapabilities? capabilities = null;
+            if (response.IsSuccessStatusCode)
+            {
+                var body = await HttpContentReader.ReadLimitedAsync(response.Content, MaxCapabilitiesBytes, timeoutCts.Token);
+                if (body is not null)
+                {
+                    try
+                    {
+                        capabilities = JsonSerializer.Deserialize(body, StripWolfJsonContext.Default.StripWolfCapabilities);
+                    }
+                    catch (JsonException)
+                    {
+                        // E.g. the HTML page of a web application behind the same address: not a StripWolf Server
+                    }
+                }
+            }
+
+            if (capabilities is { IsStripWolf: true })
+            {
+                _stripWolfCapabilities = capabilities;
+                Volatile.Write(ref _serverKindState, ServerKindStripWolf);
+                Logger.Info($"Server '{_currentServer?.Name}' is StripWolf Server {capabilities.Version} (API {capabilities.Api})");
+                return capabilities;
+            }
+
+            Volatile.Write(ref _serverKindState, ServerKindKomga);
+            return null;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException)
+        {
+            Logger.Info($"StripWolf Server detection failed: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Sends several reading progress changes in one <c>PUT api/stripwolf/v1/read-progress</c> (StripWolf Server with the
+    /// <see cref="StripWolfCapabilities.ReadProgressBatchFeature"/> feature). Connection errors are thrown.
+    /// </summary>
+    /// <returns>One result per item in request order, null when the server refused the batch or answered something unexpected</returns>
+    public async Task<ReadProgressBatchResponse?> PutReadProgressBatchAsync(IReadOnlyList<ReadProgressBatchItem> items, CancellationToken cancellationToken = default)
+    {
+        EnsureConfigured();
+
+        var json = JsonSerializer.Serialize(new ReadProgressBatchRequest { Items = items.ToList() }, StripWolfJsonContext.Default.ReadProgressBatchRequest);
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        using var response = await _httpClient!.PutAsync("api/stripwolf/v1/read-progress", content, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            Logger.Warning($"StripWolf Server refused the reading progress batch: {(int)response.StatusCode} {response.ReasonPhrase}");
+            return null;
+        }
+
+        ReadProgressBatchResponse? result;
+        try
+        {
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            result = await JsonSerializer.DeserializeAsync(stream, StripWolfJsonContext.Default.ReadProgressBatchResponse, cancellationToken);
+        }
+        catch (JsonException ex)
+        {
+            Logger.Warning($"StripWolf Server sent an unreadable reading progress batch answer: {ex.Message}");
+            return null;
+        }
+
+        if (result?.Results is null || result.Results.Count != items.Count)
+        {
+            Logger.Warning("StripWolf Server answered the reading progress batch with the wrong number of results");
+            return null;
+        }
+
+        return result;
     }
 
     #endregion

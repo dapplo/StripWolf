@@ -121,6 +121,14 @@ public partial class App : Application
                     }
                 });
             };
+            activationManager.UriReceived += (uri) =>
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
+                {
+                    BringMainWindowToFront();
+                    await OpenStripWolfLinkAsync(mainViewModel, uri);
+                });
+            };
             activationManager.ShowRequested += () => Avalonia.Threading.Dispatcher.UIThread.Post(BringMainWindowToFront);
             activationManager.StartServer();
         }
@@ -168,10 +176,17 @@ public partial class App : Application
                 }
             };
 
-            // Handle command line arguments for opening files at startup
-            if (desktop.Args is { Length: > 0 })
+            // Handle command line arguments for opening files (or a stripwolf: link) at startup
+            if (desktop.Args is { Length: > 0 } && PairingLink.IsStripWolfUri(desktop.Args[0]))
             {
-                var filePath = desktop.Args[0];
+                // A link is never a file: it must not reach OpenFileAsync
+                var uri = desktop.Args[0];
+                Avalonia.Threading.Dispatcher.UIThread.Post(async () => await OpenStripWolfLinkAsync(mainViewModel, uri));
+            }
+            else if (desktop.Args is { Length: > 0 })
+            {
+                // The Linux desktop file passes %u (for the stripwolf: links), files may then arrive as file:// URIs
+                var filePath = string.IsNullOrWhiteSpace(desktop.Args[0]) ? desktop.Args[0] : ActivationArguments.ToLocalPath(desktop.Args[0]);
                 if (!string.IsNullOrWhiteSpace(filePath))
                 {
                     // Run on the UI thread (OpenFileAsync changes view model state which is bound to the UI,
@@ -234,6 +249,15 @@ public partial class App : Application
                         System.Diagnostics.Debug.WriteLine($"App: Resume handling failed: {ex.Message}");
                     }
                 }
+                else if (e is ProtocolActivatedEventArgs protocolArgs)
+                {
+                    // A stripwolf: link (Android intent filter, iOS/macOS CFBundleURLTypes). Other URIs are ignored.
+                    var uri = protocolArgs.Uri.OriginalString;
+                    if (PairingLink.IsStripWolfUri(uri))
+                    {
+                        Avalonia.Threading.Dispatcher.UIThread.Post(async () => await OpenStripWolfLinkAsync(mainViewModel, uri));
+                    }
+                }
                 else if (e is FileActivatedEventArgs fileArgs)
                 {
                     if (fileArgs.Files is { Count: > 0 })
@@ -267,6 +291,24 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
     
+    /// <summary>
+    /// Shows the pairing confirmation for a stripwolf: link, once the app is initialized (on the UI thread).
+    /// </summary>
+    private async Task OpenStripWolfLinkAsync(MainViewModel mainViewModel, string uri)
+    {
+        try
+        {
+            await _initializationTask;
+            await mainViewModel.OpenStripWolfLinkAsync(uri);
+        }
+        catch (Exception ex)
+        {
+            // Console ends up in logcat on Android, Debug output doesn't in a release build. The link holds a one-time
+            // code: it is not logged.
+            Console.WriteLine($"App: Failed to handle a stripwolf: link: {ex.Message}");
+        }
+    }
+
     /// <summary>
     /// Shows the main window in front of the other windows, when a file was opened while StripWolf was already running.
     /// </summary>
@@ -352,6 +394,7 @@ public partial class App : Application
         services.AddSingleton<IAppEventsService, AppEventsService>();
         services.AddSingleton<TrialService>();
         services.AddSingleton<ActivationManager>();
+        services.AddSingleton<StripWolfPairingService>();
 
         if (RegisterBillingService != null)
         {

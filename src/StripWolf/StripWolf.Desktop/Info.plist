@@ -35,6 +35,18 @@
 	<string>public.app-category.entertainment</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<!-- stripwolf://pair links from the QR code of a StripWolf Server (Avalonia raises ProtocolActivatedEventArgs) -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>net.dapplo.stripwolf.pairing</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>stripwolf</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

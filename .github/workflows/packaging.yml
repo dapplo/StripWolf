@@ -74,8 +74,10 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/xdg" "$TEST_DIR/install.sh"
           cat "$RUNNER_TEMP/xdg/applications/stripwolf.desktop"
           desktop-file-validate "$RUNNER_TEMP/xdg/applications/stripwolf.desktop"
+          desktop-file-validate "$RUNNER_TEMP/xdg/applications/stripwolf-url-handler.desktop"
           XDG_DATA_HOME="$RUNNER_TEMP/xdg" "$TEST_DIR/install.sh" --uninstall
           test ! -e "$RUNNER_TEMP/xdg/applications/stripwolf.desktop"
+          test ! -e "$RUNNER_TEMP/xdg/applications/stripwolf-url-handler.desktop"
 
       - name: Publish
         run: dotnet publish src/StripWolf/StripWolf.Desktop/StripWolf.Desktop.csproj -r linux-x64 -o publish/linux ${{ env.PUBLISH_ARGS }}

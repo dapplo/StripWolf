@@ -21,6 +21,7 @@ using System.Text.Json.Serialization;
 using StripWolf.Core.Editing;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
+using StripWolf.Core.Models.StripWolfApi;
 using StripWolf.Core.Services;
 
 namespace StripWolf.Core.Data;
@@ -46,6 +47,11 @@ namespace StripWolf.Core.Data;
 [JsonSerializable(typeof(int?), TypeInfoPropertyName = "NullableInt32")]
 [JsonSerializable(typeof(GitHubRelease))]
 [JsonSerializable(typeof(ComicEditProject))]
+[JsonSerializable(typeof(StripWolfCapabilities))]
+[JsonSerializable(typeof(ReadProgressBatchRequest))]
+[JsonSerializable(typeof(ReadProgressBatchResponse))]
+[JsonSerializable(typeof(PairingRedeemRequest))]
+[JsonSerializable(typeof(PairingRedeemResponse))]
 public partial class StripWolfJsonContext : JsonSerializerContext
 {
 }

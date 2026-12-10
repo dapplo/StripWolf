@@ -921,6 +921,23 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>
+    /// Handles a <c>stripwolf:</c> link the app was opened with (a pairing link from a StripWolf Server QR code): shows the
+    /// pairing confirmation in the settings. The link is untrusted, nothing is connected before the user confirms.
+    /// </summary>
+    public async Task OpenStripWolfLinkAsync(string uri)
+    {
+        if (IsInReader)
+        {
+            // Leave the reader like the back button does (saves the progress), the confirmation is in the settings
+            await _readerViewModel.GoBackCommand.ExecuteAsync(null);
+        }
+
+        _settingsViewModel.RequestKomgaSettings();
+        ActivateTab(3);
+        _settingsViewModel.BeginPairingFromLink(uri);
+    }
+
+    /// <summary>
     /// Open a file path in the reader, importing it first if necessary.
     /// </summary>
     public async Task OpenFileAsync(string filePath)
