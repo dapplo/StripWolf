@@ -94,8 +94,11 @@ tar -xzvf StripWolf-Linux-x64.tar.gz -C ~/StripWolf
 ### macOS
 
 *Brew*:
-- brew tap dapplo/tap
-- brew install --cask stripwolf
+```bash
+brew tap dapplo/tap
+brew trust --cask dapplo/tap/stripwolf   # Homebrew 6+ only installs from third-party taps you trust
+brew install --cask stripwolf
+```
 
 *Manuall installation:*
 

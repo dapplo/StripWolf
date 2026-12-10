@@ -3,6 +3,16 @@ name: Update Homebrew Cask
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to point the cask at (e.g. v1.0.97). Empty = latest published release.'
+        required: false
+        type: string
+
+concurrency:
+  group: homebrew-cask
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -14,9 +24,50 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Resolve release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="${EVENT_TAG:-$INPUT_TAG}"
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release view --json tagName --jq .tagName)
+          fi
+          echo "Updating the cask to $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      # Releases are drafts that are published by hand, often before the macOS
+      # job (the slowest runner queue) has uploaded its tarballs. Wait for both
+      # instead of failing, so the cask never stays on an old or deleted release.
+      - name: Wait for the macOS release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          for i in $(seq 1 90); do
+            STATE=$(gh release view "$TAG" --json isDraft,assets \
+              --jq '[.isDraft, ([.assets[].name | select(test("^StripWolf-macOS-(x64|arm64)-.*\\.tar\\.gz$"))] | length)] | @tsv')
+            DRAFT=$(echo "$STATE" | cut -f1)
+            COUNT=$(echo "$STATE" | cut -f2)
+            if [ "$DRAFT" = "true" ]; then
+              echo "::error::$TAG is still a draft; its download URLs are not public."
+              exit 1
+            fi
+            if [ "$COUNT" -ge 2 ]; then
+              echo "Both macOS tarballs are attached to $TAG."
+              exit 0
+            fi
+            echo "Found $COUNT of 2 macOS tarballs on $TAG, waiting (attempt $i/90)..."
+            sleep 60
+          done
+          echo "::error::The macOS tarballs never appeared on $TAG."
+          exit 1
+
       - name: Download macOS Release Assets
         run: |
-          gh release download ${{ github.event.release.tag_name }} --pattern "StripWolf-macOS-*.tar.gz"
+          gh release download "${{ steps.tag.outputs.tag }}" --pattern "StripWolf-macOS-*.tar.gz"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -51,7 +102,7 @@ jobs:
           # Write Cask file (using standard Homebrew #{version} variable interpolation)
           cat << EOF > Casks/stripwolf.rb
           cask "stripwolf" do
-            version "${{ github.event.release.tag_name }}"
+            version "${{ steps.tag.outputs.tag }}"
 
             on_intel do
               sha256 "${{ steps.shas.outputs.sha_x64 }}"
@@ -82,4 +133,4 @@ jobs:
           
           # Commit and push
           git add Casks/stripwolf.rb
-          git diff-index --quiet HEAD || (git commit -m "Update StripWolf to ${{ github.event.release.tag_name }}" && git push)
+          git diff-index --quiet HEAD || (git commit -m "Update StripWolf to ${{ steps.tag.outputs.tag }}" && git push)
