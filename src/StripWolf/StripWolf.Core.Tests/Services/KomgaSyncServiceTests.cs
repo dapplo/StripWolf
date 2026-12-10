@@ -72,6 +72,25 @@ public sealed class KomgaSyncServiceTests
 
         public IEnumerable<LoopbackRequest> ReadProgressRequests => Server.Requests.Where(request => request.Method == "PATCH");
 
+        /// <summary>
+        /// GET api/stripwolf/v1/capabilities answers 200 with this, null: 404 (Komga)
+        /// </summary>
+        public string? CapabilitiesJson { get; set; }
+
+        /// <summary>
+        /// Answers PUT api/stripwolf/v1/read-progress (default: every item "applied")
+        /// </summary>
+        public Func<LoopbackRequest, LoopbackResponse> BatchResponder { get; set; } = request => BatchAnswer(request, _ => "applied");
+
+        public IEnumerable<LoopbackRequest> CapabilitiesRequests => Server.Requests.Where(request => request.PathAndQuery == "/api/stripwolf/v1/capabilities");
+
+        public IEnumerable<LoopbackRequest> BatchRequests => Server.Requests.Where(request => request.Method == "PUT");
+
+        /// <summary>
+        /// The requests without the (one time) StripWolf Server detection
+        /// </summary>
+        public IEnumerable<LoopbackRequest> RequestsWithoutDetection => Server.Requests.Except(CapabilitiesRequests);
+
         public static async Task<Context> CreateAsync(bool syncReadProgress = true, bool configureServer = true)
         {
             Context? context = null;
@@ -121,9 +140,19 @@ public sealed class KomgaSyncServiceTests
                     """);
             }
 
-            if (request.Method == "PATCH" && path == $"/api/v1/books/{BookId}/read-progress")
+            if (request.Method == "PATCH" && path.StartsWith("/api/v1/books/", StringComparison.Ordinal) && path.EndsWith("/read-progress", StringComparison.Ordinal))
             {
                 return LoopbackResponse.Status(ReadProgressStatus);
+            }
+
+            if (request.Method == "GET" && path == "/api/stripwolf/v1/capabilities")
+            {
+                return CapabilitiesJson is null ? LoopbackResponse.Status(404) : LoopbackResponse.Json(CapabilitiesJson);
+            }
+
+            if (request.Method == "PUT" && path == "/api/stripwolf/v1/read-progress")
+            {
+                return BatchResponder(request);
             }
 
             return LoopbackResponse.Status(404);
@@ -568,8 +597,8 @@ public sealed class KomgaSyncServiceTests
         var pushed = await context.Sync.FlushPendingReadProgressAsync();
 
         Assert.Equal(1, pushed);
-        // Only the queued page is sent: nothing is listed or requested
-        var request = Assert.Single(context.Server.Requests);
+        // Only the queued page is sent: nothing is listed or requested (besides asking once whether it is a StripWolf Server)
+        var request = Assert.Single(context.RequestsWithoutDetection);
         Assert.Equal((5, false), ParseProgress(request));
         Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(queued.Id));
         Assert.NotNull(await context.Host.Database.GetPendingKomgaReadProgressAsync(open.Id));
@@ -614,7 +643,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncAfterReconnectAsync();
 
-        Assert.Equal(new[] { "PATCH", "POST" }, context.Server.Requests.Select(request => request.Method));
+        Assert.Equal(new[] { "PATCH", "POST" }, context.RequestsWithoutDetection.Select(request => request.Method));
         Assert.Equal((7, false), ParseProgress(context.ReadProgressRequests.Single()));
         Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
     }
@@ -632,7 +661,248 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncAfterReconnectAsync();
 
-        Assert.Equal(new[] { "POST", "PATCH" }, context.Server.Requests.Select(request => request.Method));
+        Assert.Equal(new[] { "POST", "PATCH" }, context.RequestsWithoutDetection.Select(request => request.Method));
         Assert.Equal((7, false), ParseProgress(context.ReadProgressRequests.Single()));
     }
+
+    #region StripWolf Server: batched reading progress
+
+    private const string BatchCapabilities = """
+        {"server":"StripWolf","version":"0.1.0","api":1,"features":["sync","readProgressBatch","pairing"],
+         "limits":{"syncDefaultLimit":500,"syncMaxLimit":5000,"thumbnailBatchMaxItems":100,"readProgressBatchMaxItems":1000,"thumbnailUploadMaxBytes":5242880}}
+        """;
+
+    /// <summary>
+    /// A read progress batch answer: one result per item with the given status, "current" as the item asked for
+    /// </summary>
+    private static LoopbackResponse BatchAnswer(LoopbackRequest request, Func<JsonElement, string> status, Func<JsonElement, string?>? current = null)
+    {
+        using var document = JsonDocument.Parse(request.Body);
+        var results = document.RootElement.GetProperty("items").EnumerateArray().Select(item =>
+        {
+            var bookId = item.GetProperty("bookId").GetString();
+            var currentJson = current?.Invoke(item) ?? "null";
+            return $$"""{"bookId":"{{bookId}}","status":"{{status(item)}}","current":{{currentJson}}}""";
+        });
+        return LoopbackResponse.Json("{\"results\":[" + string.Join(",", results) + "]}");
+    }
+
+    private static List<JsonElement> BatchItems(LoopbackRequest request)
+    {
+        return JsonDocument.Parse(request.Body).RootElement.GetProperty("items").EnumerateArray().ToList();
+    }
+
+    private static async Task<List<Comic>> AddQueuedComicsAsync(Context context, int count, int firstIndex = 0)
+    {
+        var comics = new List<Comic>();
+        for (var index = firstIndex; index < firstIndex + count; index++)
+        {
+            var bookId = $"0BOOK{index + 10}";
+            var comic = await context.AddKomgaComicAsync(currentPage: index + 1, readProgressLastModified: DateTime.UtcNow, fileName: $"book{index}.cbz",
+                configure: c => c.KomgaId = bookId);
+            await context.Host.Database.SavePendingKomgaReadProgressAsync(comic.Id, bookId, ServerId, index + 1, false,
+                new DateTime(2026, 12, 10, 8, 15, index, DateTimeKind.Utc));
+            comics.Add(comic);
+        }
+        return comics;
+    }
+
+    [Fact]
+    public async Task StripWolfServer_SendsTheWholeQueueInOneBatch()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = BatchCapabilities;
+        var comics = await AddQueuedComicsAsync(context, 3);
+        var completed = await context.AddKomgaComicAsync(currentPage: 19, readProgressLastModified: DateTime.UtcNow, isCompleted: true, fileName: "done.cbz",
+            configure: c => c.KomgaId = "0DONE");
+        await context.Host.Database.SavePendingKomgaReadProgressAsync(completed.Id, "0DONE", ServerId, 19, true, new DateTime(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc));
+
+        var pushed = await context.Sync.FlushPendingReadProgressAsync();
+
+        Assert.Equal(4, pushed);
+        Assert.Empty(context.ReadProgressRequests);
+        var batch = Assert.Single(context.BatchRequests);
+        var items = BatchItems(batch);
+        Assert.Equal(4, items.Count);
+        // 0-based locally, 1-based on the server; exactly one of page / completed, with the time of the change
+        var first = items.Single(item => item.GetProperty("bookId").GetString() == "0BOOK10");
+        Assert.Equal(2, first.GetProperty("page").GetInt32());
+        Assert.False(first.TryGetProperty("completed", out _));
+        Assert.False(first.TryGetProperty("deleted", out _));
+        Assert.Equal(new DateTime(2026, 12, 10, 8, 15, 0, DateTimeKind.Utc), first.GetProperty("timestamp").GetDateTime().ToUniversalTime());
+        var done = items.Single(item => item.GetProperty("bookId").GetString() == "0DONE");
+        Assert.True(done.GetProperty("completed").GetBoolean());
+        Assert.False(done.TryGetProperty("page", out _));
+        Assert.Empty(await context.Host.Database.GetAllPendingKomgaReadProgressAsync());
+        Assert.Single(context.CapabilitiesRequests);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_StaleResult_TakesOverTheNewerServerProgress()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = BatchCapabilities;
+        var comic = (await AddQueuedComicsAsync(context, 1)).Single();
+        var serverTime = new DateTime(2026, 12, 10, 10, 0, 0, DateTimeKind.Utc);
+        context.BatchResponder = request => BatchAnswer(request, _ => "stale",
+            _ => $$"""{"page":15,"completed":false,"readDate":"2026-12-10T10:00:00Z","created":"2026-12-09T19:02:11Z","lastModified":"2026-12-10T10:00:00Z","deviceId":"phone","deviceName":"Phone"}""");
+
+        Assert.Equal(0, await context.Sync.FlushPendingReadProgressAsync());
+
+        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+        var stored = await context.Host.Database.GetComicAsync(comic.Id);
+        Assert.Equal(14, stored!.CurrentPage);
+        Assert.False(stored.IsCompleted);
+        Assert.Equal(serverTime, DateTime.SpecifyKind(stored.ReadProgressLastModified!.Value, DateTimeKind.Utc));
+        Assert.Empty(context.ReadProgressRequests);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_StaleResultWithoutProgress_MarksTheComicUnread()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = BatchCapabilities;
+        var comic = (await AddQueuedComicsAsync(context, 1)).Single();
+        context.BatchResponder = request => BatchAnswer(request, _ => "stale");
+
+        await context.Sync.FlushPendingReadProgressAsync();
+
+        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+        var stored = await context.Host.Database.GetComicAsync(comic.Id);
+        Assert.Equal(0, stored!.CurrentPage);
+        Assert.False(stored.IsCompleted);
+    }
+
+    [Theory]
+    [InlineData("notFound")]
+    [InlineData("invalid")]
+    public async Task StripWolfServer_RefusedItem_LeavesTheQueue_WithoutRetrying(string status)
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = BatchCapabilities;
+        var comics = await AddQueuedComicsAsync(context, 2);
+        context.BatchResponder = request => BatchAnswer(request, item => item.GetProperty("bookId").GetString() == "0BOOK10" ? status : "applied");
+
+        Assert.Equal(1, await context.Sync.FlushPendingReadProgressAsync());
+        Assert.Empty(await context.Host.Database.GetAllPendingKomgaReadProgressAsync());
+
+        // Nothing left to send: no second batch, no per comic request
+        Assert.Equal(0, await context.Sync.FlushPendingReadProgressAsync());
+        Assert.Single(context.BatchRequests);
+        Assert.Empty(context.ReadProgressRequests);
+        var refused = await context.Host.Database.GetComicAsync(comics[0].Id);
+        Assert.Equal(1, refused!.CurrentPage);
+    }
+
+    [Theory]
+    [InlineData(500, "")]
+    [InlineData(400, "{\"status\":400}")]
+    [InlineData(200, "not json")]
+    [InlineData(200, "{\"results\":[]}")]
+    public async Task StripWolfServer_FailedBatch_FallsBackToOneRequestPerComic(int statusCode, string body)
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = BatchCapabilities;
+        await AddQueuedComicsAsync(context, 3);
+        context.BatchResponder = _ => new LoopbackResponse(statusCode, body);
+
+        Assert.Equal(3, await context.Sync.FlushPendingReadProgressAsync());
+
+        Assert.Single(context.BatchRequests);
+        Assert.Equal(3, context.ReadProgressRequests.Count());
+        Assert.Empty(await context.Host.Database.GetAllPendingKomgaReadProgressAsync());
+    }
+
+    [Fact]
+    public async Task StripWolfServer_WrongBookOrder_FallsBackToOneRequestPerComic()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = BatchCapabilities;
+        await AddQueuedComicsAsync(context, 2);
+        context.BatchResponder = _ => LoopbackResponse.Json("""
+            {"results":[{"bookId":"0BOOK11","status":"applied","current":null},{"bookId":"0BOOK10","status":"applied","current":null}]}
+            """);
+
+        Assert.Equal(2, await context.Sync.FlushPendingReadProgressAsync());
+        Assert.Equal(2, context.ReadProgressRequests.Count());
+    }
+
+    [Fact]
+    public async Task StripWolfServer_LargeQueue_IsSentInChunksOfTheServerLimit()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = BatchCapabilities.Replace("\"readProgressBatchMaxItems\":1000", "\"readProgressBatchMaxItems\":2", StringComparison.Ordinal);
+        await AddQueuedComicsAsync(context, 5);
+
+        Assert.Equal(5, await context.Sync.FlushPendingReadProgressAsync());
+
+        Assert.Equal(new[] { 2, 2, 1 }, context.BatchRequests.Select(request => BatchItems(request).Count));
+        Assert.Empty(await context.Host.Database.GetAllPendingKomgaReadProgressAsync());
+    }
+
+    [Fact]
+    public async Task StripWolfServer_SecondChunkFails_OnlyTheRestIsSentPerComic()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = BatchCapabilities.Replace("\"readProgressBatchMaxItems\":1000", "\"readProgressBatchMaxItems\":2", StringComparison.Ordinal);
+        await AddQueuedComicsAsync(context, 4);
+        var batches = 0;
+        context.BatchResponder = request => Interlocked.Increment(ref batches) == 1 ? BatchAnswer(request, _ => "applied") : LoopbackResponse.Status(503);
+
+        Assert.Equal(4, await context.Sync.FlushPendingReadProgressAsync());
+
+        Assert.Equal(2, context.BatchRequests.Count());
+        Assert.Equal(2, context.ReadProgressRequests.Count());
+    }
+
+    [Fact]
+    public async Task StripWolfServer_ChangeQueuedDuringTheBatch_StaysQueued()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = BatchCapabilities;
+        var comic = (await AddQueuedComicsAsync(context, 1)).Single();
+        context.BatchResponder = request =>
+        {
+            // The reader turns a page while the batch is on its way
+            context.Host.Database.SavePendingKomgaReadProgressAsync(comic.Id, "0BOOK10", ServerId, 7, false, DateTime.UtcNow).GetAwaiter().GetResult();
+            return BatchAnswer(request, _ => "applied");
+        };
+
+        await context.Sync.FlushPendingReadProgressAsync();
+
+        var pending = await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id);
+        Assert.NotNull(pending);
+        Assert.Equal(7, pending.Page);
+    }
+
+    [Fact]
+    public async Task StripWolfServerWithoutTheFeature_SendsOneRequestPerComic()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = """{"server":"StripWolf","version":"0.0.9","api":1,"features":["sync"],"limits":{}}""";
+        await AddQueuedComicsAsync(context, 2);
+
+        Assert.Equal(2, await context.Sync.FlushPendingReadProgressAsync());
+
+        Assert.Empty(context.BatchRequests);
+        Assert.Equal(2, context.ReadProgressRequests.Count());
+    }
+
+    [Fact]
+    public async Task Komga_SendsOneRequestPerComic_AndIsAskedOnlyOnce()
+    {
+        await using var context = await Context.CreateAsync();
+        await AddQueuedComicsAsync(context, 2);
+
+        Assert.Equal(2, await context.Sync.FlushPendingReadProgressAsync());
+        await AddQueuedComicsAsync(context, 1, firstIndex: 2);
+        Assert.Equal(1, await context.Sync.FlushPendingReadProgressAsync());
+
+        Assert.Empty(context.BatchRequests);
+        Assert.Equal(3, context.ReadProgressRequests.Count());
+        // The 404 of the detection is remembered for the server
+        Assert.Single(context.CapabilitiesRequests);
+    }
+
+    #endregion
 }
