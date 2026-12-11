@@ -54,7 +54,7 @@ public class CloudLibraryService : ICloudLibraryService
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(bookmark)));
     }
 
-    public async Task<IStorageFolder?> SelectAndBookmarkFolderAsync(IStorageProvider storageProvider)
+    public async Task<BookmarkedFolder?> SelectAndBookmarkFolderAsync(IStorageProvider storageProvider)
     {
         try
         {
@@ -99,7 +99,7 @@ public class CloudLibraryService : ICloudLibraryService
                 });
             }
 
-            return folder;
+            return new BookmarkedFolder(bookmark ?? string.Empty, folder);
         }
         catch (Exception ex)
         {

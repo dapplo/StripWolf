@@ -323,34 +323,27 @@
           <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"/>
         </Border>
 
-        <!-- Pending Imports Section -->
-        <StackPanel Spacing="8" IsVisible="{Binding PendingImports.Count}">
-          <TextBlock Text="{Binding Importing, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold"/>
-          <ItemsControl ItemsSource="{Binding PendingImports}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="models:PendingImport">
-                <Border CornerRadius="8" Padding="12"
-                        Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
-                  <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto">
-                    <Border Grid.Column="0" Grid.RowSpan="3" Width="48" Height="48" 
-                            CornerRadius="8" Background="Black" Margin="0,0,12,0"
-                            VerticalAlignment="Center">
-                      <Image Source="{StaticResource Icon.Document}" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <TextBlock Grid.Column="1" Grid.Row="0" Text="{Binding FileName}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding Status}" FontSize="12" Foreground="Gray"/>
-                    <ProgressBar Grid.Column="1" Grid.Row="2" Minimum="0" Maximum="1" Value="{Binding Progress}" Height="6" Margin="0,4,0,0" IsVisible="{Binding IsProcessing}"/>
-                    <TextBlock Grid.Column="1" Grid.Row="2" Text="{Binding ErrorMessage}" FontSize="10" Foreground="#C62828" Margin="0,4,0,0" IsVisible="{Binding IsFailed}" TextWrapping="Wrap"/>
-                    <Button Grid.Column="2" Grid.RowSpan="3" FontSize="12" Padding="8,4" VerticalAlignment="Center" IsVisible="{Binding IsFailed}" Command="{Binding RemovePendingImportCommand, ElementName=Root}" CommandParameter="{Binding}">
-                      <Image Source="{StaticResource Icon.Close}" Width="16" Height="16"/>
-                    </Button>
-                    <Image Source="{StaticResource Icon.Read}" Width="24" Height="24" Grid.Column="2" Grid.RowSpan="3" VerticalAlignment="Center" IsVisible="{Binding IsCompleted}"/>
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
+        <!-- Import summary: the whole list with every file and its state is in the Activity tab -->
+        <Border CornerRadius="8" Padding="12" IsVisible="{Binding HasImports}"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+            <Image Grid.Column="0" Grid.RowSpan="3" Source="{StaticResource Icon.Document}" Width="24" Height="24"
+                   VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <StackPanel Grid.Column="1" Grid.Row="0" Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding Imports, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold"/>
+              <TextBlock Text="{Binding ImportSummaryText}" VerticalAlignment="Center" Foreground="Gray"/>
+            </StackPanel>
+            <ProgressBar Grid.Column="1" Grid.Row="1" Minimum="0" Maximum="1" Value="{Binding ImportProgress}" Height="6"
+                         IsVisible="{Binding IsImportRunning}"/>
+            <WrapPanel Grid.Column="1" Grid.Row="2" Orientation="Horizontal">
+              <Button Content="{Binding ShowAllImports, Source={x:Static res:Loc.Instance}}" Command="{Binding ShowImportsCommand}" Margin="0,0,8,0"/>
+              <Button Content="{Binding RetryFailed, Source={x:Static res:Loc.Instance}}" Command="{Binding RetryFailedImportsCommand}"
+                      IsVisible="{Binding HasFailedImports}" Margin="0,0,8,0"/>
+              <Button Content="{Binding ClearFinishedImports, Source={x:Static res:Loc.Instance}}" Command="{Binding ClearFinishedImportsCommand}"
+                      IsVisible="{Binding HasFinishedImports}"/>
+            </WrapPanel>
+          </Grid>
+        </Border>
 
         <!-- Main Content (hidden when searching) -->
         <Grid IsVisible="{Binding !IsSearching}" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="24">

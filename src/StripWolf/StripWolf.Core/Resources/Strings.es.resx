@@ -1989,4 +1989,22 @@
   <data name="StripWolfServerDetected" xml:space="preserve">
     <value>StripWolf Server {0}</value>
   </data>
+  <data name="ImportNotificationTitle" xml:space="preserve">
+    <value>Importando cómics</value>
+  </data>
+  <data name="ImportSummary" xml:space="preserve">
+    <value>{0} de {1} importados</value>
+  </data>
+  <data name="ImportSummaryFailed" xml:space="preserve">
+    <value>{0} fallidos</value>
+  </data>
+  <data name="ImportSourceUnavailable" xml:space="preserve">
+    <value>El archivo ya no se puede abrir, impórtalo de nuevo.</value>
+  </data>
+  <data name="ClearFinishedImports" xml:space="preserve">
+    <value>Quitar terminados</value>
+  </data>
+  <data name="ShowAllImports" xml:space="preserve">
+    <value>Ver todo</value>
+  </data>
 </root>

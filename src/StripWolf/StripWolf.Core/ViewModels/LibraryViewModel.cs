@@ -40,6 +40,7 @@ public partial class LibraryViewModel : ViewModelBase
     private readonly LibraryService _libraryService;
     private readonly ComicReaderService _comicReaderService;
     private readonly ImportQueueService _importQueueService;
+    private readonly LocalImportService _localImportService;
     private readonly SettingsService _settingsService;
     private readonly KomgaApiServiceFactory _komgaApiServiceFactory;
     private readonly KomgaSyncService _komgaSyncService;
@@ -99,6 +100,11 @@ public partial class LibraryViewModel : ViewModelBase
     /// Event raised when a comic should be opened in the reader
     /// </summary>
     public event EventHandler<int>? ComicOpenRequested;
+
+    /// <summary>
+    /// The user wants to see the whole import list (in the Activity tab)
+    /// </summary>
+    public event EventHandler? ShowImportsRequested;
 
     /// <summary>
     /// Event raised when a request is made to view a specific Komga series
@@ -179,7 +185,8 @@ public partial class LibraryViewModel : ViewModelBase
         KomgaSyncService komgaSyncService,
         IExternalLinkService externalLinkService,
         DatabaseService databaseService,
-        ICloudLibraryService cloudLibraryService)
+        ICloudLibraryService cloudLibraryService,
+        LocalImportService localImportService)
     {
         _libraryService = libraryService;
         _comicReaderService = comicReaderService;
@@ -190,7 +197,22 @@ public partial class LibraryViewModel : ViewModelBase
         _externalLinkService = externalLinkService;
         _databaseService = databaseService;
         _cloudLibraryService = cloudLibraryService;
+        _localImportService = localImportService;
         Title = Loc.Instance.Library;
+
+        _localImportService.ComicImported += OnComicImported;
+        PendingImports.CollectionChanged += (_, e) =>
+        {
+            foreach (var item in e.NewItems?.OfType<PendingImport>() ?? [])
+            {
+                item.PropertyChanged += OnPendingImportPropertyChanged;
+            }
+            foreach (var item in e.OldItems?.OfType<PendingImport>() ?? [])
+            {
+                item.PropertyChanged -= OnPendingImportPropertyChanged;
+            }
+            OnImportQueueChanged();
+        };
 
         RegisterSectionLayoutState(ContinueReadingSection);
         RegisterSectionLayoutState(NewComicsSection);
@@ -422,16 +444,27 @@ public partial class LibraryViewModel : ViewModelBase
                 _ = _komgaSyncService.SyncAllComicsAsync();
             }
 
-            // Trigger background scanning of bookmarked cloud folders
+            // Continue an import which was interrupted (app closed or killed), then add the new files of the
+            // bookmarked cloud folders to the import list
             _ = Task.Run(async () =>
             {
+                // Files from the Android file picker are opened again with the storage provider of the TopLevel
+                for (int i = 0; i < 50 && App.TopLevel is null; i++)
+                {
+                    await Task.Delay(100);
+                }
+
                 try
                 {
-                    for (int i = 0; i < 50 && App.TopLevel is null; i++)
-                    {
-                        await Task.Delay(100);
-                    }
+                    await _localImportService.ResumeAsync();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[LibraryViewModel] Failed to resume the imports: {ex.Message}");
+                }
 
+                try
+                {
                     if (App.TopLevel?.StorageProvider is { } storageProvider)
                     {
                         await ScanBookmarkedFoldersAsync(storageProvider);
@@ -853,7 +886,7 @@ public partial class LibraryViewModel : ViewModelBase
         await ImportFilesCoreAsync(filePaths, directoryPath, seriesNameFallback, suppressAutomaticDirectoryFallback);
     }
 
-    public async Task ImportCloudFolderWithOptionsAsync(IStorageFolder folder, string? seriesNameFallback)
+    public async Task ImportCloudFolderWithOptionsAsync(BookmarkedFolder folder, string? seriesNameFallback)
     {
         if (folder is null)
         {
@@ -862,10 +895,10 @@ public partial class LibraryViewModel : ViewModelBase
 
         ErrorMessage = null;
 
-        var files = new List<IStorageFile>();
+        var files = new List<ComicStorageFile>();
         try
         {
-            await foreach (var file in _cloudLibraryService.EnumerateComicFilesAsync(folder))
+            await foreach (var file in _cloudLibraryService.EnumerateComicFilesWithRelativePathAsync(folder.Folder))
             {
                 files.Add(file);
             }
@@ -882,103 +915,26 @@ public partial class LibraryViewModel : ViewModelBase
             return;
         }
 
-        var pendingItems = new List<PendingImport>();
+        var fallback = string.IsNullOrEmpty(seriesNameFallback)
+            ? LibraryService.GetSuggestedSeriesNameFromDirectoryName(folder.Folder.Name)
+            : seriesNameFallback;
+
+        // Files which are in the import list already (e.g. the same folder imported twice) aren't added again
+        var newFiles = new List<ComicStorageFile>();
         foreach (var file in files)
         {
-            var pending = new PendingImport
+            if (string.IsNullOrEmpty(folder.Bookmark) || !await _localImportService.ContainsFolderFileAsync(folder.Bookmark, file.RelativePath))
             {
-                FileName = file.Name,
-                FilePath = file.TryGetLocalPath() ?? file.Path.ToString(),
-                StorageFile = file,
-                Status = Resources.Loc.Instance.Waiting
-            };
-            pendingItems.Add(pending);
-            await _importQueueService.EnqueueAsync(pending);
-        }
-
-        using var deferredLibraryChanged = _libraryService.DeferLibraryChanged();
-
-        foreach (var pending in pendingItems)
-        {
-            pending.IsProcessing = true;
-            try
-            {
-                pending.Status = Resources.Loc.Instance.StreamingFile;
-                pending.Progress = 0.05;
-
-                string? localPath = null;
-                if (pending.StorageFile is not null)
-                {
-                    localPath = await _cloudLibraryService.CopyToLocalDirectoryAsync(pending.StorageFile, _libraryService.ComicsDirectory);
-                }
-
-                if (string.IsNullOrEmpty(localPath) || !File.Exists(localPath))
-                {
-                    throw new FileNotFoundException("Failed to stream/copy the file to local storage.");
-                }
-
-                pending.FilePath = localPath;
-
-                var format = ComicReaderService.GetComicFormat(pending.FilePath);
-                var useLazyUnsupportedFormats = _settingsService.LoadSettings().UnsupportedFormatHandlingMode == UnsupportedFormatHandlingMode.ConvertWhileReading;
-                var isLazyEpubImport = useLazyUnsupportedFormats && format == ComicFormat.Epub;
-                
-                pending.Status = format switch
-                {
-                    ComicFormat.Epub when isLazyEpubImport => "Analyzing EPUB...",
-                    ComicFormat.Pdf => "Converting PDF...",
-                    ComicFormat.Epub => "Converting EPUB...",
-                    _ => "Importing..."
-                };
-
-                var progress = UiProgressThrottle.Create(p =>
-                {
-                    pending.Progress = 0.2 + (p * 0.8);
-                    pending.Status = isLazyEpubImport
-                        ? p switch
-                        {
-                            < 0.7 => $"Preparing EPUB... {p:P0}",
-                            < 0.95 => $"Copying EPUB... {p:P0}",
-                            _ => $"Finalizing EPUB... {p:P0}"
-                        }
-                        : $"Converting... {p:P0}";
-                });
-
-                var fallback = seriesNameFallback;
-                if (string.IsNullOrEmpty(fallback))
-                {
-                    fallback = LibraryService.GetSuggestedSeriesNameFromDirectoryName(folder.Name);
-                }
-
-                var comic = await _libraryService.ImportLocalComicAsync(
-                    pending.FilePath,
-                    progress,
-                    fallback);
-
-                pending.IsProcessing = false;
-                pending.IsCompleted = true;
-                pending.Status = Resources.Loc.Instance.Completed;
-                pending.Progress = 1.0;
-
-                if (!NewComics.Any(c => c.Id == comic.Id))
-                {
-                    NewComics.Insert(0, comic);
-                }
-
-                RefreshSeriesGroups();
-                ScheduleCompletedImportRemoval(pending);
-            }
-            catch (Exception ex)
-            {
-                pending.IsProcessing = false;
-                pending.IsFailed = true;
-                pending.Status = Resources.Loc.Instance.Failed;
-                pending.ErrorMessage = ex.Message;
-                ErrorMessage = string.Format(Resources.Loc.Instance.ImportFailedForFile, pending.FileName, ex.Message);
+                newFiles.Add(file);
             }
         }
+
+        await _localImportService.EnqueueFolderFilesAsync(folder.Bookmark, newFiles, fallback);
     }
 
+    /// <summary>
+    /// Adds the new files of the bookmarked folders to the import list
+    /// </summary>
     public async Task ScanBookmarkedFoldersAsync(IStorageProvider storageProvider)
     {
         if (!await _scanSemaphore.WaitAsync(0))
@@ -989,89 +945,29 @@ public partial class LibraryViewModel : ViewModelBase
         try
         {
             var bookmarkedFolders = await _cloudLibraryService.GetBookmarkedFoldersAsync(storageProvider);
-            if (bookmarkedFolders.Count == 0)
-            {
-                return;
-            }
-
             foreach (var (bookmark, folder) in bookmarkedFolders)
             {
                 try
                 {
-                    var files = new List<ComicStorageFile>();
-                    await foreach (var file in _cloudLibraryService.EnumerateComicFilesWithRelativePathAsync(folder))
-                    {
-                        files.Add(file);
-                    }
-
-                    if (files.Count == 0)
-                    {
-                        continue;
-                    }
-
                     // Source files which were imported before are skipped, even if the comic is no longer in the
                     // library: previously a comic the user deleted was copied and imported again by the next scan.
                     // Like before, a changed source file (same path, other size/date) is not imported again.
-                    var bookmarkKey = CloudLibraryService.GetBookmarkKey(bookmark);
-                    var importedFiles = await _databaseService.GetImportedBookmarkedFilesAsync(bookmarkKey);
+                    var importedFiles = await _databaseService.GetImportedBookmarkedFilesAsync(CloudLibraryService.GetBookmarkKey(bookmark));
 
-                    using var deferredLibraryChanged = _libraryService.DeferLibraryChanged();
-                    foreach (var (file, relativePath) in files)
+                    var newFiles = new List<ComicStorageFile>();
+                    await foreach (var file in _cloudLibraryService.EnumerateComicFilesWithRelativePathAsync(folder))
                     {
-                        if (importedFiles.Contains(relativePath))
+                        // Files in the import list (waiting, or failed and waiting for a retry by the user) are not
+                        // added a second time
+                        if (!importedFiles.Contains(file.RelativePath) &&
+                            !await _localImportService.ContainsFolderFileAsync(bookmark, file.RelativePath))
                         {
-                            continue;
-                        }
-
-                        var sanitizedName = LibraryService.SanitizeFileName(file.Name);
-                        var targetPath = Path.Combine(_libraryService.ComicsDirectory, sanitizedName);
-
-                        if (!File.Exists(targetPath))
-                        {
-                            var copiedPath = await _cloudLibraryService.CopyToLocalDirectoryAsync(file, _libraryService.ComicsDirectory);
-                            if (!string.IsNullOrEmpty(copiedPath))
-                            {
-                                var fallback = LibraryService.GetSuggestedSeriesNameFromDirectoryName(folder.Name);
-                                var comic = await _libraryService.ImportLocalComicAsync(copiedPath, seriesNameFallback: fallback);
-                                await MarkBookmarkedFileImportedAsync(bookmarkKey, file, relativePath);
-                                
-                                Dispatcher.UIThread.Post(() =>
-                                {
-                                    if (!NewComics.Any(c => c.Id == comic.Id))
-                                    {
-                                        NewComics.Insert(0, comic);
-                                    }
-                                });
-                            }
-                        }
-                        else
-                        {
-                            var existing = await _databaseService.GetComicByFilePathAsync(targetPath);
-                            if (existing is null)
-                            {
-                                var fallback = LibraryService.GetSuggestedSeriesNameFromDirectoryName(folder.Name);
-                                var comic = await _libraryService.ImportLocalComicAsync(targetPath, seriesNameFallback: fallback);
-                                
-                                Dispatcher.UIThread.Post(() =>
-                                {
-                                    if (!NewComics.Any(c => c.Id == comic.Id))
-                                    {
-                                        NewComics.Insert(0, comic);
-                                    }
-                                });
-                            }
-
-                            // Also covers comics imported before this tracking existed: remember them, so deleting
-                            // them later doesn't bring them back
-                            await MarkBookmarkedFileImportedAsync(bookmarkKey, file, relativePath);
+                            newFiles.Add(file);
                         }
                     }
 
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        RefreshSeriesGroups();
-                        RefreshSectionVisibilityState();
-                    });
+                    await _localImportService.EnqueueFolderFilesAsync(bookmark, newFiles,
+                        LibraryService.GetSuggestedSeriesNameFromDirectoryName(folder.Name));
                 }
                 catch (Exception ex)
                 {
@@ -1085,25 +981,6 @@ public partial class LibraryViewModel : ViewModelBase
         }
     }
 
-    private async Task MarkBookmarkedFileImportedAsync(string bookmarkKey, IStorageFile file, string relativePath)
-    {
-        long? size = null;
-        DateTimeOffset? modified = null;
-        try
-        {
-            var properties = await file.GetBasicPropertiesAsync();
-            size = properties.Size is { } fileSize ? (long)fileSize : null;
-            modified = properties.DateModified;
-        }
-        catch (Exception ex)
-        {
-            // Size and date are informational only
-            System.Diagnostics.Debug.WriteLine($"[LibraryViewModel] Failed to read properties of '{relativePath}': {ex.Message}");
-        }
-
-        await _databaseService.MarkBookmarkedFileImportedAsync(bookmarkKey, relativePath, size, modified);
-    }
-
     private async Task ImportFilesCoreAsync(
         IList<string> filePaths,
         string? importRootDirectory,
@@ -1111,102 +988,85 @@ public partial class LibraryViewModel : ViewModelBase
         bool suppressAutomaticDirectoryFallback = false)
     {
         ErrorMessage = null;
-
-        // Create pending import items for each file
-        var pendingItems = new List<PendingImport>();
-        foreach (var filePath in filePaths)
-        {
-            var pending = new PendingImport
-            {
-                FilePath = filePath,
-                FileName = GetImportDisplayName(filePath, importRootDirectory),
-                Status = Resources.Loc.Instance.Waiting
-            };
-            pendingItems.Add(pending);
-            await _importQueueService.EnqueueAsync(pending);
-        }
-
-        using var deferredLibraryChanged = _libraryService.DeferLibraryChanged();
-
-        // Process files sequentially
-        foreach (var pending in pendingItems)
-        {
-            pending.IsProcessing = true;
-            var format = ComicReaderService.GetComicFormat(pending.FilePath);
-            var useLazyUnsupportedFormats = _settingsService.LoadSettings().UnsupportedFormatHandlingMode == UnsupportedFormatHandlingMode.ConvertWhileReading;
-            var isLazyEpubImport = useLazyUnsupportedFormats && format == ComicFormat.Epub;
-            pending.Status = format switch
-            {
-                ComicFormat.Epub when isLazyEpubImport => "Analyzing EPUB...",
-                ComicFormat.Pdf => "Converting PDF...",
-                ComicFormat.Epub => "Converting EPUB...",
-                _ => "Importing..."
-            };
-
-            try
-            {
-                var progress = UiProgressThrottle.Create(p =>
-                {
-                    pending.Progress = p;
-                    pending.Status = isLazyEpubImport
-                        ? p switch
-                        {
-                            < 0.7 => $"Preparing EPUB... {p:P0}",
-                            < 0.95 => $"Copying EPUB... {p:P0}",
-                            _ => $"Finalizing EPUB... {p:P0}"
-                        }
-                        : $"Converting... {p:P0}";
-                });
-
-                var comic = await _libraryService.ImportLocalComicAsync(
-                    pending.FilePath,
-                    progress,
-                    suppressAutomaticDirectoryFallback
-                        ? seriesNameFallbackOverride
-                        : seriesNameFallbackOverride ?? LibraryService.GetDirectorySeriesNameFallback(pending.FilePath, importRootDirectory ?? string.Empty));
-                
-                pending.IsProcessing = false;
-                pending.IsCompleted = true;
-                pending.Status = Resources.Loc.Instance.Completed;
-                pending.Progress = 1.0;
-
-                if (!NewComics.Any(c => c.Id == comic.Id))
-                {
-                    NewComics.Insert(0, comic);
-                }
-
-                RefreshSeriesGroups();
-
-                ScheduleCompletedImportRemoval(pending);
-            }
-            catch (Exception ex)
-            {
-                pending.IsProcessing = false;
-                pending.IsFailed = true;
-                pending.Status = Resources.Loc.Instance.Failed;
-                pending.ErrorMessage = ex.Message;
-                ErrorMessage = string.Format(Resources.Loc.Instance.ImportFailedForFile, pending.FileName, ex.Message);
-            }
-        }
+        await _localImportService.EnqueueLocalFilesAsync(filePaths, importRootDirectory, seriesNameFallbackOverride, suppressAutomaticDirectoryFallback);
     }
 
-    private static string GetImportDisplayName(string filePath, string? importRootDirectory)
+    /// <summary>
+    /// Files from the system file picker without a local path (Android): copied and imported by the import queue
+    /// </summary>
+    public async Task ImportStorageFilesAsync(IReadOnlyList<IStorageFile> files)
     {
-        if (string.IsNullOrWhiteSpace(importRootDirectory))
-        {
-            return Path.GetFileName(filePath);
-        }
-
-        var relativePath = Path.GetRelativePath(importRootDirectory, filePath);
-        if (string.IsNullOrWhiteSpace(relativePath) ||
-            relativePath == "." ||
-            relativePath.StartsWith("..", StringComparison.Ordinal))
-        {
-            return Path.GetFileName(filePath);
-        }
-
-        return relativePath;
+        ErrorMessage = null;
+        await _localImportService.EnqueueStorageFilesAsync(files);
     }
+
+    private void OnComicImported(object? sender, Comic comic)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!NewComics.Any(c => c.Id == comic.Id))
+            {
+                NewComics.Insert(0, comic);
+            }
+
+            RefreshSeriesGroups();
+        });
+    }
+
+    private void OnImportQueueChanged()
+    {
+        var (total, completed, failed) = _localImportService.GetCounts();
+        ImportTotalCount = total;
+        ImportCompletedCount = completed;
+        ImportFailedCount = failed;
+    }
+
+    /// <summary>
+    /// All files in the import list (waiting, imported and failed)
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ImportSummaryText), nameof(HasImports), nameof(ImportProgress), nameof(IsImportRunning), nameof(HasFinishedImports))]
+    private int _importTotalCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ImportSummaryText), nameof(ImportProgress), nameof(IsImportRunning), nameof(HasFinishedImports))]
+    private int _importCompletedCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ImportSummaryText), nameof(ImportProgress), nameof(IsImportRunning), nameof(HasFailedImports), nameof(HasFinishedImports))]
+    private int _importFailedCount;
+
+    public bool HasImports => ImportTotalCount > 0;
+    public bool HasFailedImports => ImportFailedCount > 0;
+    public bool HasFinishedImports => ImportCompletedCount + ImportFailedCount > 0;
+    public bool IsImportRunning => ImportCompletedCount + ImportFailedCount < ImportTotalCount;
+    public double ImportProgress => ImportTotalCount == 0 ? 0 : (double)(ImportCompletedCount + ImportFailedCount) / ImportTotalCount;
+
+    /// <summary>
+    /// "12 of 175 imported · 2 failed"
+    /// </summary>
+    public string ImportSummaryText
+    {
+        get
+        {
+            var text = string.Format(Resources.Loc.Instance.ImportSummary, ImportCompletedCount, ImportTotalCount);
+            return ImportFailedCount > 0
+                ? $"{text} · {string.Format(Resources.Loc.Instance.ImportSummaryFailed, ImportFailedCount)}"
+                : text;
+        }
+    }
+
+    [RelayCommand]
+    private Task RetryFailedImportsAsync() => _localImportService.RetryFailedAsync();
+
+    [RelayCommand]
+    private Task RetryImportAsync(PendingImport? pending) => pending is null ? Task.CompletedTask : _localImportService.RetryAsync(pending);
+
+    [RelayCommand]
+    private Task ClearFinishedImportsAsync() => _localImportService.ClearFinishedAsync();
+
+    [RelayCommand]
+    private void ShowImports() => ShowImportsRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
     private void OpenComic(Comic? comic)
@@ -1601,11 +1461,29 @@ public partial class LibraryViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void RemovePendingImport(PendingImport? pending)
+    private async Task RemovePendingImportAsync(PendingImport? pending)
     {
-        if (pending is not null)
+        if (pending is null)
+        {
+            return;
+        }
+
+        if (pending.JobId is not null || !pending.IsFinished)
+        {
+            // A local import: also removes the stored job (a waiting file can't be removed)
+            await _localImportService.RemoveAsync(pending);
+        }
+        else
         {
             PendingImports.Remove(pending);
+        }
+    }
+
+    private void OnPendingImportPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(PendingImport.IsCompleted) or nameof(PendingImport.IsFailed))
+        {
+            OnImportQueueChanged();
         }
     }
 

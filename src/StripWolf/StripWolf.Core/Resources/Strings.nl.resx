@@ -1999,4 +1999,22 @@
   <data name="StripWolfServerDetected" xml:space="preserve">
     <value>StripWolf Server {0}</value>
   </data>
+  <data name="ImportNotificationTitle" xml:space="preserve">
+    <value>Strips importeren</value>
+  </data>
+  <data name="ImportSummary" xml:space="preserve">
+    <value>{0} van {1} geïmporteerd</value>
+  </data>
+  <data name="ImportSummaryFailed" xml:space="preserve">
+    <value>{0} mislukt</value>
+  </data>
+  <data name="ImportSourceUnavailable" xml:space="preserve">
+    <value>Het bestand kan niet meer worden geopend, importeer het opnieuw.</value>
+  </data>
+  <data name="ClearFinishedImports" xml:space="preserve">
+    <value>Voltooide wissen</value>
+  </data>
+  <data name="ShowAllImports" xml:space="preserve">
+    <value>Alles tonen</value>
+  </data>
 </root>

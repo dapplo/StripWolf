@@ -178,6 +178,7 @@ public partial class MainViewModel : ViewModelBase
 
         // Subscribe to events
         _libraryViewModel.ComicOpenRequested += OnComicOpenRequested;
+        _libraryViewModel.ShowImportsRequested += (_, _) => ActivateTab(2);
         _libraryViewModel.ViewKomgaSeriesRequested += OnViewKomgaSeriesRequested;
         _komgaViewModel.ConfigureServerRequested += OnConfigureKomgaServerRequested;
         _komgaViewModel.OpenSettingsRequested += OnOpenKomgaSettingsRequested;

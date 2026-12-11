@@ -88,6 +88,17 @@
               Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
         <StackPanel Spacing="8">
           <TextBlock Text="{Binding Imports, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold"/>
+          <StackPanel Spacing="6" IsVisible="{Binding Library.HasImports}">
+            <TextBlock Text="{Binding Library.ImportSummaryText}" Foreground="Gray"/>
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding Library.ImportProgress}" Height="6"
+                         IsVisible="{Binding Library.IsImportRunning}"/>
+            <WrapPanel Orientation="Horizontal">
+              <Button Content="{Binding RetryFailed, Source={x:Static res:Loc.Instance}}" Command="{Binding Library.RetryFailedImportsCommand}"
+                      IsVisible="{Binding Library.HasFailedImports}" Margin="0,0,8,0"/>
+              <Button Content="{Binding ClearFinishedImports, Source={x:Static res:Loc.Instance}}" Command="{Binding Library.ClearFinishedImportsCommand}"
+                      IsVisible="{Binding Library.HasFinishedImports}"/>
+            </WrapPanel>
+          </StackPanel>
           <repeater:ItemsRepeater ItemsSource="{Binding PendingImports}">
             <repeater:ItemsRepeater.Layout>
               <layout:StackLayout Orientation="Vertical" Spacing="8"/>
@@ -102,12 +113,20 @@
                     <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding Status}" FontSize="12" Foreground="Gray"/>
                     <ProgressBar Grid.Column="1" Grid.Row="2" Value="{Binding Progress}" Maximum="1" Height="5" IsVisible="{Binding IsProcessing}"/>
                     <TextBlock Grid.Column="1" Grid.Row="2" Text="{Binding ErrorMessage}" FontSize="10" Foreground="#C62828" IsVisible="{Binding IsFailed}" TextWrapping="Wrap"/>
-                    <Button Grid.Column="2" Grid.RowSpan="3" FontSize="12" Padding="8,4"
-                            IsVisible="{Binding IsFailed}"
-                            Command="{Binding ((vm:ActivityViewModel)DataContext).Library.RemovePendingImportCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}">
-                      <Image Source="{StaticResource Icon.Close}" Width="16" Height="16"/>
-                    </Button>
+                    <StackPanel Grid.Column="2" Grid.RowSpan="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
+                                IsVisible="{Binding IsFailed}">
+                      <Button FontSize="12" Padding="8,4"
+                              ToolTip.Tip="{Binding RetryFailed, Source={x:Static res:Loc.Instance}}"
+                              Command="{Binding ((vm:ActivityViewModel)DataContext).Library.RetryImportCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                              CommandParameter="{Binding}">
+                        <Image Source="{StaticResource Icon.Refresh}" Width="16" Height="16"/>
+                      </Button>
+                      <Button FontSize="12" Padding="8,4"
+                              Command="{Binding ((vm:ActivityViewModel)DataContext).Library.RemovePendingImportCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                              CommandParameter="{Binding}">
+                        <Image Source="{StaticResource Icon.Close}" Width="16" Height="16"/>
+                      </Button>
+                    </StackPanel>
                     <Image Source="{StaticResource Icon.Read}" Width="24" Height="24" Grid.Column="2" Grid.RowSpan="3" VerticalAlignment="Center" IsVisible="{Binding IsCompleted}"/>
                   </Grid>
                 </Border>
