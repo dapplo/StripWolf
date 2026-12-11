@@ -70,6 +70,9 @@ public class DatabaseService : IAsyncDisposable
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(BookmarkedFileImport))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(ImportJob))]
     private async Task<SQLiteAsyncConnection> GetDatabaseAsync()
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
@@ -110,6 +113,7 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<UsageCounter>();
             await MigrateUsageStatsAsync(_database);
             await _database.CreateTableAsync<BookmarkedFileImport>();
+            await _database.CreateTableAsync<ImportJob>();
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_FilePath ON Comic(FilePath)");
             // Looked up for every Komga book shown, downloaded and synced
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_KomgaId ON Comic(KomgaId)");
@@ -632,6 +636,62 @@ public class DatabaseService : IAsyncDisposable
             Size = size,
             ModifiedUtcTicks = modified?.UtcTicks,
             ImportedUtcTicks = DateTime.UtcNow.Ticks
+        });
+    }
+
+    #endregion
+
+    #region Import jobs
+
+    /// <summary>
+    /// All import jobs (queued, completed and failed) in the order they were added
+    /// </summary>
+    public async Task<List<ImportJob>> GetImportJobsAsync()
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<ImportJob>().OrderBy(job => job.Id).ToListAsync();
+    }
+
+    /// <summary>
+    /// Stores new jobs in one transaction, their Id is set afterwards
+    /// </summary>
+    public async Task AddImportJobsAsync(IReadOnlyCollection<ImportJob> jobs)
+    {
+        if (jobs.Count == 0)
+        {
+            return;
+        }
+
+        var db = await GetDatabaseAsync();
+        await db.RunInTransactionAsync(connection =>
+        {
+            foreach (var job in jobs)
+            {
+                connection.Insert(job);
+            }
+        });
+    }
+
+    public async Task UpdateImportJobAsync(ImportJob job)
+    {
+        var db = await GetDatabaseAsync();
+        await db.UpdateAsync(job);
+    }
+
+    public async Task DeleteImportJobsAsync(IReadOnlyCollection<int> ids)
+    {
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var db = await GetDatabaseAsync();
+        await db.RunInTransactionAsync(connection =>
+        {
+            foreach (var id in ids)
+            {
+                connection.Delete<ImportJob>(id);
+            }
         });
     }
 

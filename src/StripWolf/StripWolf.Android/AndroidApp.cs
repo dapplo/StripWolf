@@ -47,6 +47,8 @@ public class AndroidApp : AvaloniaAndroidApplication<App>
             services.AddSingleton<INetworkConnectionService, AndroidNetworkConnectionService>();
         App.RegisterFullScreenService = services =>
             services.AddSingleton<IFullScreenService, AndroidFullScreenService>();
+        App.RegisterBackgroundWorkService = services =>
+            services.AddSingleton<IBackgroundWorkService, AndroidBackgroundWorkService>();
 #if !PLAY_STORE_BUILD
         App.RegisterAppUpdateInstaller = services =>
             services.AddSingleton<IAppUpdateInstaller, AndroidAppUpdateInstaller>();

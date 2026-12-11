@@ -43,8 +43,8 @@ public interface ICloudLibraryService
     /// Prompts the user to select a folder, saves its security-scoped bookmark, and persists it in settings.
     /// </summary>
     /// <param name="storageProvider">The platform storage provider.</param>
-    /// <returns>The selected folder storage item, or null if cancelled.</returns>
-    Task<IStorageFolder?> SelectAndBookmarkFolderAsync(IStorageProvider storageProvider);
+    /// <returns>The selected folder with its bookmark (empty when it couldn't be bookmarked), or null if cancelled.</returns>
+    Task<BookmarkedFolder?> SelectAndBookmarkFolderAsync(IStorageProvider storageProvider);
 
     /// <summary>
     /// Restores all active folders from the persisted bookmarks.

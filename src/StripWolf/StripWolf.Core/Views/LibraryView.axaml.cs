@@ -405,30 +405,31 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
         if (files.Count > 0 && DataContext is LibraryViewModel viewModel)
         {
+            // Desktop: the local paths are imported in place. Android: the content URIs are copied by the import
+            // queue, which also continues after a restart (the files used to be copied here first, all of them before
+            // the first import started, and nothing was left of it when the app was closed in between).
             var paths = new List<string>();
-
+            var storageFiles = new List<IStorageFile>();
             foreach (var file in files)
             {
                 var localPath = file.TryGetLocalPath();
                 if (!string.IsNullOrEmpty(localPath))
                 {
-                    // Desktop: use the local path directly
                     paths.Add(localPath);
                 }
                 else
                 {
-                    // Android/other platforms: copy file to local storage
-                    var copiedPath = await CopyFileToLocalStorageAsync(file);
-                    if (!string.IsNullOrEmpty(copiedPath))
-                    {
-                        paths.Add(copiedPath);
-                    }
+                    storageFiles.Add(file);
                 }
             }
-            
+
             if (paths.Count > 0)
             {
                 await viewModel.ImportFilesCommand.ExecuteAsync(paths);
+            }
+            if (storageFiles.Count > 0)
+            {
+                await viewModel.ImportStorageFilesAsync(storageFiles);
             }
         }
     }
@@ -457,7 +458,7 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
         var owner = topLevel as Window;
         if (owner is not null)
         {
-            var folderName = folder.Name;
+            var folderName = folder.Folder.Name;
             var prompt = new DirectoryImportSeriesPromptWindow(
                 folderName,
                 LibraryService.GetSuggestedSeriesNameFromDirectoryName(folderName));
@@ -474,44 +475,4 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
         await viewModel.ImportCloudFolderWithOptionsAsync(folder, seriesName);
     }
-
-    /// <summary>
-    /// Copies a file from a storage provider (e.g., Android content URI) to local app storage.
-    /// </summary>
-    private async Task<string?> CopyFileToLocalStorageAsync(IStorageFile file)
-    {
-        try
-        {
-            var libraryService = App.Services?.GetService<LibraryService>();
-            if (libraryService is null)
-            {
-                return null;
-            }
-
-            var sanitizedName = LibraryService.SanitizeFileName(file.Name);
-            var targetPath = Path.Combine(libraryService.ComicsDirectory, sanitizedName);
-            
-            // Ensure unique filename if file already exists
-            var counter = 1;
-            var baseName = Path.GetFileNameWithoutExtension(sanitizedName);
-            var extension = Path.GetExtension(sanitizedName);
-            while (File.Exists(targetPath))
-            {
-                targetPath = Path.Combine(libraryService.ComicsDirectory, $"{baseName}_{counter}{extension}");
-                counter++;
-            }
-
-            await using var sourceStream = await file.OpenReadAsync();
-            await using var targetStream = File.Create(targetPath);
-            await sourceStream.CopyToAsync(targetStream);
-            
-            return targetPath;
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"Failed to copy file to local storage: {ex.Message}");
-            return null;
-        }
-    }
 }
-

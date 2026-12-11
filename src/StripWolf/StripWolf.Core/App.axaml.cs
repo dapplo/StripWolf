@@ -77,6 +77,12 @@ public partial class App : Application
     /// </summary>
     public static Action<IServiceCollection>? RegisterAppUpdateInstaller { get; set; }
 
+    /// <summary>
+    /// Platform specific service which keeps long work (imports) running in the background, e.g. an Android
+    /// foreground service. Without one, <see cref="DefaultBackgroundWorkService"/> is used.
+    /// </summary>
+    public static Action<IServiceCollection>? RegisterBackgroundWorkService { get; set; }
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -449,6 +455,15 @@ public partial class App : Application
         services.AddSingleton<StripWolf.Core.Editing.ComicEditorService>();
         services.AddSingleton<LibraryService>();
         services.AddSingleton<ImportQueueService>();
+        if (RegisterBackgroundWorkService is not null)
+        {
+            RegisterBackgroundWorkService(services);
+        }
+        else
+        {
+            services.AddSingleton<IBackgroundWorkService, DefaultBackgroundWorkService>();
+        }
+        services.AddSingleton<LocalImportService>();
         services.AddSingleton<KomgaSyncService>();
 
         // Register view models

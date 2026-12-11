@@ -186,7 +186,8 @@ public partial class ActivityViewModel : ViewModelBase
 
     private void RefreshActivityState()
     {
-        ActiveItemsCount = PendingImports.Count + DownloadQueueItems.Count + EpubConversions.Count;
+        // Imported and failed files stay in the import list to show the result, they aren't activity anymore
+        ActiveItemsCount = PendingImports.Count(item => !item.IsFinished) + DownloadQueueItems.Count + EpubConversions.Count;
 
         var inFlightImports = PendingImports.Where(item => item.IsProcessing).Select(item => item.Progress);
         var inFlightDownloads = DownloadQueueItems.Where(item => item.IsDownloading).Select(item => item.Progress);

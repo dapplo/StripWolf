@@ -314,6 +314,12 @@ public class Loc : INotifyPropertyChanged
     public string EpubConversions => GetString();
     public string PagesReady => GetString();
     public string Waiting => GetString();
+    public string ImportNotificationTitle => GetString();
+    public string ImportSummary => GetString();
+    public string ImportSummaryFailed => GetString();
+    public string ImportSourceUnavailable => GetString();
+    public string ClearFinishedImports => GetString();
+    public string ShowAllImports => GetString();
     public string NoServersConfigured => GetString();
 
     // Errors

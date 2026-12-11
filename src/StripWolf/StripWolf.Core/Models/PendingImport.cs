@@ -44,6 +44,12 @@ public partial class PendingImport : ObservableObject
     public IStorageFile? StorageFile { get; set; }
 
     /// <summary>
+    /// The stored <see cref="ImportJob"/> of a local import, null for imports which aren't stored (Komga downloads,
+    /// EPUB conversions)
+    /// </summary>
+    public int? JobId { get; set; }
+
+    /// <summary>
     /// Import progress (0-1)
     /// </summary>
     [ObservableProperty]
@@ -59,18 +65,21 @@ public partial class PendingImport : ObservableObject
     /// Whether the import is currently in progress
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFinished))]
     private bool _isProcessing;
 
     /// <summary>
     /// Whether the import completed successfully
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFinished))]
     private bool _isCompleted;
 
     /// <summary>
     /// Whether the import failed
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFinished))]
     private bool _isFailed;
 
     /// <summary>
@@ -78,5 +87,9 @@ public partial class PendingImport : ObservableObject
     /// </summary>
     [ObservableProperty]
     private string? _errorMessage;
-}
 
+    /// <summary>
+    /// Completed or failed: no work left, it only stays in the list to show the result
+    /// </summary>
+    public bool IsFinished => IsCompleted || IsFailed;
+}
