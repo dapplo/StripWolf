@@ -57,7 +57,8 @@
   
   <UserControl.Resources>
     <DataTemplate x:Key="ComicTemplate" x:DataType="models:Comic">
-      <Border Classes="comic-card" CornerRadius="8" ClipToBounds="True" Width="150"
+      <!-- No fixed width: the UniformGridLayout (ItemsStretch=Fill) sizes the card to its cell, at least MinItemWidth wide -->
+      <Border Classes="comic-card" CornerRadius="8" ClipToBounds="True"
                Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
         <Grid RowDefinitions="200,Auto,Auto,Auto">
           <!-- Cover with click handler -->
@@ -248,8 +249,9 @@
         <repeater:ItemsRepeater ItemsSource="{Binding Comics}" ItemTemplate="{StaticResource ComicTemplate}" Margin="0,8,0,0" HorizontalAlignment="Stretch">
           <repeater:ItemsRepeater.Layout>
             <layout:UniformGridLayout Orientation="Horizontal"
-                                      MinItemWidth="162"
-                                      MinItemHeight="356"
+                                      MinItemWidth="150"
+                                      ItemsStretch="Fill"
+                                      MinItemHeight="366"
                                       MinColumnSpacing="12"
                                       MinRowSpacing="12"/>
           </repeater:ItemsRepeater.Layout>
@@ -309,8 +311,9 @@
                                   ItemTemplate="{StaticResource ComicTemplate}">
             <repeater:ItemsRepeater.Layout>
               <layout:UniformGridLayout Orientation="Horizontal"
-                                        MinItemWidth="162"
-                                        MinItemHeight="356"
+                                        MinItemWidth="150"
+                                        ItemsStretch="Fill"
+                                        MinItemHeight="366"
                                         MinColumnSpacing="12"
                                         MinRowSpacing="12"/>
             </repeater:ItemsRepeater.Layout>
@@ -359,8 +362,9 @@
             <repeater:ItemsRepeater ItemsSource="{Binding InProgressComics}" ItemTemplate="{StaticResource ComicTemplate}" Margin="0,8,0,0">
               <repeater:ItemsRepeater.Layout>
                 <layout:UniformGridLayout Orientation="Horizontal"
-                                          MinItemWidth="162"
-                                          MinItemHeight="356"
+                                          MinItemWidth="150"
+                                          ItemsStretch="Fill"
+                                          MinItemHeight="366"
                                           MinColumnSpacing="12"
                                           MinRowSpacing="12"/>
               </repeater:ItemsRepeater.Layout>
@@ -390,8 +394,9 @@
                                       ItemTemplate="{StaticResource ComicTemplate}">
                 <repeater:ItemsRepeater.Layout>
                   <layout:UniformGridLayout Orientation="Horizontal"
-                                            MinItemWidth="162"
-                                            MinItemHeight="356"
+                                            MinItemWidth="150"
+                                            ItemsStretch="Fill"
+                                            MinItemHeight="366"
                                             MinColumnSpacing="12"
                                             MinRowSpacing="12"/>
                 </repeater:ItemsRepeater.Layout>
@@ -413,8 +418,9 @@
             <repeater:ItemsRepeater ItemsSource="{Binding FavoriteComics}" ItemTemplate="{StaticResource ComicTemplate}" Margin="0,8,0,0">
               <repeater:ItemsRepeater.Layout>
                 <layout:UniformGridLayout Orientation="Horizontal"
-                                          MinItemWidth="162"
-                                          MinItemHeight="356"
+                                          MinItemWidth="150"
+                                          ItemsStretch="Fill"
+                                          MinItemHeight="366"
                                           MinColumnSpacing="12"
                                           MinRowSpacing="12"/>
               </repeater:ItemsRepeater.Layout>
@@ -452,8 +458,9 @@
             <repeater:ItemsRepeater ItemsSource="{Binding CompletedComics}" ItemTemplate="{StaticResource ComicTemplate}" Margin="0,8,0,0">
               <repeater:ItemsRepeater.Layout>
                 <layout:UniformGridLayout Orientation="Horizontal"
-                                          MinItemWidth="162"
-                                          MinItemHeight="356"
+                                          MinItemWidth="150"
+                                          ItemsStretch="Fill"
+                                          MinItemHeight="366"
                                           MinColumnSpacing="12"
                                           MinRowSpacing="12"/>
               </repeater:ItemsRepeater.Layout>
