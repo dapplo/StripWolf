@@ -66,7 +66,7 @@ public sealed class LocalImportService
         SettingsService settingsService,
         IBackgroundWorkService backgroundWorkService)
         : this(libraryService, cloudLibraryService, databaseService, importQueueService, settingsService, backgroundWorkService,
-            () => App.TopLevel?.StorageProvider, RunOnUiThread, apply => UiProgressThrottle.Create(apply))
+            () => App.TopLevel?.StorageProvider, RunOnUiThread, apply => UiProgressThrottle.Create(apply, minIntervalMilliseconds: 125, minDelta: 0.02))
     {
     }
 
