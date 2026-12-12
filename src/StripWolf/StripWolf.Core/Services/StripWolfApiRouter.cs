@@ -20,13 +20,12 @@
 namespace StripWolf.Core.Services;
 
 /// <summary>
-/// Sends the Komga API requests of <see cref="KomgaApiService"/> to the StripWolf API when the server is a StripWolf Server.
+/// Sends the Komga API requests of <see cref="KomgaApiService"/> to the StripWolf API; only used for a server stored as a
+/// StripWolf Server (<see cref="Models.ServerType.StripWolf"/>).
 /// <para>
 /// StripWolf Server keeps <c>/api/v1</c> and <c>/api/v2</c> strictly Komga compatible; everything StripWolf adds (thumbnail ids,
 /// ComicInfo data, page types, the StripWolf roles and search conditions) is only served under <c>/api/stripwolf/v1</c>, which
-/// mirrors every Komga endpoint: <c>/api/v1/X</c> and <c>/api/v2/X</c> are <c>/api/stripwolf/v1/X</c> there. Before the first Komga
-/// request of a configuration the server kind is found out once (<see cref="KomgaApiService.EnsureServerKindAsync"/>); requests
-/// to a StripWolf Server are then rewritten, requests to Komga (or while the kind could not be found out) go out unchanged.
+/// mirrors every Komga endpoint: <c>/api/v1/X</c> and <c>/api/v2/X</c> are <c>/api/stripwolf/v1/X</c> there.
 /// </para>
 /// </summary>
 internal sealed class StripWolfApiRouter : DelegatingHandler
@@ -34,29 +33,25 @@ internal sealed class StripWolfApiRouter : DelegatingHandler
     internal const string StripWolfApiPath = "api/stripwolf/v1/";
     private static readonly string[] KomgaApiPaths = ["api/v1/", "api/v2/"];
 
-    private readonly KomgaApiService _service;
     private readonly string _basePath;
 
-    /// <param name="service">The service that knows the server kind</param>
     /// <param name="basePath">The absolute path of the server's base address, ending with '/'</param>
     /// <param name="innerHandler">The handler that sends the requests</param>
-    public StripWolfApiRouter(KomgaApiService service, string basePath, HttpMessageHandler innerHandler) : base(innerHandler)
+    public StripWolfApiRouter(string basePath, HttpMessageHandler innerHandler) : base(innerHandler)
     {
-        _service = service;
         _basePath = basePath.EndsWith('/') ? basePath : basePath + "/";
     }
 
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var uri = request.RequestUri;
-        if (uri is { IsAbsoluteUri: true } && TryGetKomgaApiRest(uri.AbsolutePath, out var rest)
-            && await _service.EnsureServerKindAsync(cancellationToken).ConfigureAwait(false))
+        if (uri is { IsAbsoluteUri: true } && TryGetKomgaApiRest(uri.AbsolutePath, out var rest))
         {
             // Built as a string: the path and query are already escaped and must stay exactly as they are
             request.RequestUri = new Uri(uri.GetLeftPart(UriPartial.Authority) + _basePath + StripWolfApiPath + rest + uri.Query);
         }
 
-        return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        return base.SendAsync(request, cancellationToken);
     }
 
     /// <summary>

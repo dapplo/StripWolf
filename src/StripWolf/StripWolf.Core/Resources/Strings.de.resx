@@ -2007,4 +2007,19 @@
   <data name="ShowAllImports" xml:space="preserve">
     <value>Alle anzeigen</value>
   </data>
+  <data name="ServerTypeLabel" xml:space="preserve">
+    <value>Servertyp</value>
+  </data>
+  <data name="ServerTypeKomga" xml:space="preserve">
+    <value>Komga</value>
+  </data>
+  <data name="ServerTypeStripWolf" xml:space="preserve">
+    <value>StripWolf Server</value>
+  </data>
+  <data name="ServerTypeHint" xml:space="preserve">
+    <value>Das Koppeln per QR-Code fügt immer einen StripWolf Server hinzu.</value>
+  </data>
+  <data name="NotAStripWolfServer" xml:space="preserve">
+    <value>Dieser Server hat nicht als StripWolf Server geantwortet. Wenn es ein Komga-Server ist, wähle Komga als Servertyp.</value>
+  </data>
 </root>

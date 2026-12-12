@@ -92,19 +92,9 @@ public class KomgaApiService : IDisposable
     private const int ListApiUnsupported = 2;
     private int _listApiState = ListApiUnknown;
 
-    // Whether the server is a StripWolf Server (GET api/stripwolf/v1/capabilities), see GetStripWolfCapabilitiesAsync.
-    // Unknown until asked, reset by Configure. Only a clear answer is kept, a failed request is asked again next time.
-    private const int ServerKindUnknown = 0;
-    private const int ServerKindKomga = 1;
-    private const int ServerKindStripWolf = 2;
-    private int _serverKindState = ServerKindUnknown;
+    // The features and limits of a StripWolf Server (GET api/stripwolf/v1/capabilities), see GetStripWolfCapabilitiesAsync.
+    // Null until asked, reset by Configure. Only a clear answer is kept, a failed request is asked again next time.
     private StripWolfCapabilities? _stripWolfCapabilities;
-
-    // The automatic detection before the first Komga request (EnsureServerKindAsync): one at a time, and after an unclear
-    // answer not again before this Environment.TickCount64, so an unreachable server or refused credentials don't double every request.
-    private readonly SemaphoreSlim _serverKindDetectionLock = new(1, 1);
-    private long _serverKindRetryAfterTicks;
-    private static readonly TimeSpan ServerKindRetryDelay = TimeSpan.FromMinutes(1);
 
     /// <summary>
     /// Largest capabilities answer that is read (the real one has a few hundred bytes)
@@ -163,8 +153,6 @@ public class KomgaApiService : IDisposable
         _currentServer = server;
         Volatile.Write(ref _listApiState, ListApiUnknown);
         _stripWolfCapabilities = null;
-        Volatile.Write(ref _serverKindState, ServerKindUnknown);
-        Volatile.Write(ref _serverKindRetryAfterTicks, 0);
         
         HttpMessageHandler messageHandler;
         if (_handlerFactory is not null)
@@ -192,8 +180,11 @@ public class KomgaApiService : IDisposable
         
         var baseAddress = new Uri(NormalizeServerBaseUrl(server.BaseUrl).TrimEnd('/') + "/");
 
-        // Komga requests go to the StripWolf API when the server is a StripWolf Server
-        messageHandler = new StripWolfApiRouter(this, baseAddress.IsAbsoluteUri ? baseAddress.AbsolutePath : "/", messageHandler);
+        // A StripWolf Server gets every Komga request on its own API; Komga (and a server whose type isn't stored yet) stays on the Komga API
+        if (server.Type == ServerType.StripWolf)
+        {
+            messageHandler = new StripWolfApiRouter(baseAddress.IsAbsoluteUri ? baseAddress.AbsolutePath : "/", messageHandler);
+        }
 
         _httpClient?.Dispose();
         _httpClient = new HttpClient(messageHandler)
@@ -1372,42 +1363,75 @@ public class KomgaApiService : IDisposable
     #region StripWolf Server
 
     /// <summary>
-    /// What is known about the kind of server: <see cref="StripWolfServerKind.Unknown"/> until
-    /// <see cref="GetStripWolfCapabilitiesAsync"/> got a clear answer.
+    /// The type of the configured server, as stored with its settings (<see cref="KomgaServer.Type"/>)
     /// </summary>
-    public StripWolfServerKind ServerKind => Volatile.Read(ref _serverKindState) switch
-    {
-        ServerKindStripWolf => StripWolfServerKind.StripWolf,
-        ServerKindKomga => StripWolfServerKind.Komga,
-        _ => StripWolfServerKind.Unknown
-    };
+    public ServerType ServerType => _currentServer?.Type ?? ServerType.Unknown;
 
     /// <summary>
-    /// The capabilities of a StripWolf Server, once known (null for Komga or while unknown)
+    /// Whether the configured server is a StripWolf Server: then every request goes to the StripWolf API
     /// </summary>
-    public StripWolfCapabilities? KnownStripWolfCapabilities => ServerKind == StripWolfServerKind.StripWolf ? _stripWolfCapabilities : null;
+    public bool IsStripWolfServer => ServerType == ServerType.StripWolf;
 
     /// <summary>
-    /// Finds out (once per configuration) whether the server is a StripWolf Server: <c>GET api/stripwolf/v1/capabilities</c>
-    /// answers 200 with <c>"server": "StripWolf"</c> there; a 404 or any other answer means Komga (no message, nothing breaks).
-    /// A clear answer is remembered; 401/403, 408/429, server errors and connection problems leave it unknown, it is asked
-    /// again the next time.
+    /// The capabilities of a StripWolf Server, once read (null for Komga or before <see cref="GetStripWolfCapabilitiesAsync"/>)
     /// </summary>
-    /// <returns>The capabilities of a StripWolf Server, null for Komga or when it could not be found out</returns>
+    public StripWolfCapabilities? KnownStripWolfCapabilities => IsStripWolfServer ? _stripWolfCapabilities : null;
+
+    /// <summary>
+    /// Reads which features and limits a StripWolf Server has (<c>GET api/stripwolf/v1/capabilities</c>, once per
+    /// configuration). Komga is never asked: for a server that isn't stored as a StripWolf Server this returns null
+    /// without a request. A failed request is asked again the next time.
+    /// </summary>
+    /// <returns>The capabilities, null for Komga or when they could not be read</returns>
     public async Task<StripWolfCapabilities?> GetStripWolfCapabilitiesAsync(CancellationToken cancellationToken = default)
     {
-        switch (Volatile.Read(ref _serverKindState))
+        if (!IsStripWolfServer)
         {
-            case ServerKindStripWolf:
-                return _stripWolfCapabilities;
-            case ServerKindKomga:
-                return null;
+            return null;
         }
 
+        if (_stripWolfCapabilities is { } known)
+        {
+            return known;
+        }
+
+        var (_, capabilities) = await ReadCapabilitiesAsync(cancellationToken).ConfigureAwait(false);
+        if (capabilities is not null && IsStripWolfServer)
+        {
+            _stripWolfCapabilities = capabilities;
+        }
+        return capabilities;
+    }
+
+    /// <summary>
+    /// Finds out once whether a server stored before its type was asked (<see cref="ServerType.Unknown"/>) is a StripWolf
+    /// Server, so the type can be saved with the server: <c>GET api/stripwolf/v1/capabilities</c> answers 200 with
+    /// <c>"server": "StripWolf"</c> there; a 404 or any other answer means Komga. 401/403, 408/429, server errors and connection
+    /// problems are no clear answer. Not used for servers with a stored type.
+    /// </summary>
+    /// <returns>The type, <see cref="ServerType.Unknown"/> when there was no clear answer</returns>
+    public async Task<ServerType> DetectServerTypeAsync(CancellationToken cancellationToken = default)
+    {
+        var (isClear, capabilities) = await ReadCapabilitiesAsync(cancellationToken).ConfigureAwait(false);
+        if (!isClear)
+        {
+            return ServerType.Unknown;
+        }
+
+        return capabilities is null ? ServerType.Komga : ServerType.StripWolf;
+    }
+
+    /// <summary>
+    /// <c>GET api/stripwolf/v1/capabilities</c>
+    /// </summary>
+    /// <returns>IsClear: false for 401/403, 408/429, server errors and connection problems. Capabilities: the answer of a
+    /// StripWolf Server, null for any other answer</returns>
+    private async Task<(bool IsClear, StripWolfCapabilities? Capabilities)> ReadCapabilitiesAsync(CancellationToken cancellationToken)
+    {
         var httpClient = _httpClient;
         if (!IsConfigured || httpClient is null)
         {
-            return null;
+            return (false, null);
         }
 
         try
@@ -1421,7 +1445,7 @@ public class KomgaApiService : IDisposable
                 || statusCode >= 500)
             {
                 // No clear answer: credentials refused, or the server (or a proxy in front of it) has a problem
-                return null;
+                return (false, null);
             }
 
             StripWolfCapabilities? capabilities = null;
@@ -1443,14 +1467,11 @@ public class KomgaApiService : IDisposable
 
             if (capabilities is { IsStripWolf: true })
             {
-                _stripWolfCapabilities = capabilities;
-                Volatile.Write(ref _serverKindState, ServerKindStripWolf);
                 Logger.Info($"Server '{_currentServer?.Name}' is StripWolf Server {capabilities.Version} (API {capabilities.Api})");
-                return capabilities;
+                return (true, capabilities);
             }
 
-            Volatile.Write(ref _serverKindState, ServerKindKomga);
-            return null;
+            return (true, null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -1458,58 +1479,15 @@ public class KomgaApiService : IDisposable
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException)
         {
-            Logger.Info($"StripWolf Server detection failed: {ex.Message}");
-            return null;
+            Logger.Info($"Reading the StripWolf Server capabilities failed: {ex.Message}");
+            return (false, null);
         }
     }
 
     /// <summary>
-    /// Finds out the server kind before the first Komga request (called by <see cref="StripWolfApiRouter"/>): the Komga API
-    /// requests go to <c>api/stripwolf/v1</c> on a StripWolf Server. Concurrent first requests wait for one detection; after an
-    /// unclear answer (offline, credentials refused) the requests use the Komga API, which StripWolf Server serves too, and the
-    /// detection is tried again after <see cref="ServerKindRetryDelay"/>.
+    /// The API path for URLs built without a request (thumbnail URLs): the StripWolf API for a StripWolf Server, else the Komga API
     /// </summary>
-    /// <returns>true when the requests are to go to the StripWolf API</returns>
-    internal async ValueTask<bool> EnsureServerKindAsync(CancellationToken cancellationToken)
-    {
-        switch (Volatile.Read(ref _serverKindState))
-        {
-            case ServerKindStripWolf:
-                return true;
-            case ServerKindKomga:
-                return false;
-        }
-
-        if (Environment.TickCount64 < Volatile.Read(ref _serverKindRetryAfterTicks))
-        {
-            return false;
-        }
-
-        await _serverKindDetectionLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            if (Volatile.Read(ref _serverKindState) == ServerKindUnknown && Environment.TickCount64 >= Volatile.Read(ref _serverKindRetryAfterTicks))
-            {
-                await GetStripWolfCapabilitiesAsync(cancellationToken).ConfigureAwait(false);
-                if (Volatile.Read(ref _serverKindState) == ServerKindUnknown)
-                {
-                    Volatile.Write(ref _serverKindRetryAfterTicks, Environment.TickCount64 + (long)ServerKindRetryDelay.TotalMilliseconds);
-                }
-            }
-        }
-        finally
-        {
-            _serverKindDetectionLock.Release();
-        }
-
-        return Volatile.Read(ref _serverKindState) == ServerKindStripWolf;
-    }
-
-    /// <summary>
-    /// The API path for URLs built without a request (thumbnail URLs): the StripWolf API once the server is known to be a
-    /// StripWolf Server, else the Komga API (which StripWolf Server serves too).
-    /// </summary>
-    private string KnownApiPath => ServerKind == StripWolfServerKind.StripWolf ? StripWolfApiRouter.StripWolfApiPath : "api/v1/";
+    private string KnownApiPath => IsStripWolfServer ? StripWolfApiRouter.StripWolfApiPath : "api/v1/";
 
     /// <summary>
     /// Sends several reading progress changes in one <c>PUT api/stripwolf/v1/read-progress</c> (StripWolf Server with the
@@ -1906,7 +1884,6 @@ public class KomgaApiService : IDisposable
     {
         _httpClient?.Dispose();
         _httpClient = null;
-        _serverKindDetectionLock.Dispose();
     }
 }
 

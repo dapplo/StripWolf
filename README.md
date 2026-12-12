@@ -171,8 +171,9 @@ Configure your server URL and credentials in the Settings page to:
 
 ## StripWolf Server
 
-[StripWolf Server](https://github.com/dapplo/StripWolf-Server) is a Komga-compatible server made for StripWolf. It is added
-like a Komga server, with a few extras:
+[StripWolf Server](https://github.com/dapplo/StripWolf-Server) is a Komga-compatible server made for StripWolf. When you add a
+server by hand, choose its **Server type**: Komga or StripWolf Server. Pairing (below) always adds a StripWolf Server. The
+extras:
 
 - **Pairing instead of typing credentials**: on the server, open your account page and create a pairing code. Scan the QR
   code with the camera app of your phone or tablet (or click the link on a desktop): StripWolf opens and shows the server
@@ -185,11 +186,13 @@ like a Komga server, with a few extras:
 - **Faster progress sync**: reading progress made offline is sent in one request (last change wins), instead of one request
   per book.
 
-StripWolf recognizes a StripWolf Server automatically ("Test connection" shows its version): before its first request to a
-server it asks `GET /api/stripwolf/v1/capabilities`, which answers only on StripWolf Server. With a StripWolf Server every
-request goes to its own API (`/api/stripwolf/v1/...`), which offers everything Komga's API does plus the StripWolf extras;
-the server keeps `/api/v1` strictly Komga compatible. Komga servers work as before through `/api/v1`, and so does a StripWolf
-Server while it cannot be recognized (for example offline; StripWolf asks again a minute later).
+The server type is stored with the server and decides which API StripWolf uses; it never guesses per request. With a
+StripWolf Server every request goes to its own API (`/api/stripwolf/v1/...`), which offers everything Komga's API does plus
+the StripWolf extras ("Test connection" shows its version, or warns when the server doesn't answer as a StripWolf Server); the
+server keeps `/api/v1` strictly Komga compatible. Komga servers use `/api/v1` as always and are never asked anything
+StripWolf-specific. Servers added before StripWolf asked for the type are checked once (`GET /api/stripwolf/v1/capabilities`,
+which answers only on StripWolf Server) the next time they are opened, and the result is saved; until then they are used as
+Komga.
 
 A StripWolf Server is also faster to keep in sync, on code paths of their own (Komga keeps the ones it always had):
 

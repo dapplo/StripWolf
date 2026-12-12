@@ -229,7 +229,7 @@ public class AppSettings
     /// Changes when a server is added, removed or edited (not including the secrets)
     /// </summary>
     public string GetServerListKey() => string.Join(";", Servers.Select(s =>
-        $"{s.Id}|{s.Name}|{s.BaseUrl}|{s.Username}|{s.BypassSslValidation}|{s.CustomHeaders.Count}")) + $"#{ActiveServerId}";
+        $"{s.Id}|{s.Name}|{s.BaseUrl}|{s.Username}|{s.BypassSslValidation}|{s.Type}|{s.CustomHeaders.Count}")) + $"#{ActiveServerId}";
 
     /// <summary>
     /// Changes when a setting which the Komga tab shows changes (except the servers, see <see cref="GetServerListKey"/>)
@@ -255,7 +255,8 @@ public class AppSettings
                 CustomHeaders = s.CustomHeaders.Select(h => new KomgaHeader { Name = h.Name, Value = h.Value }).ToList(),
                 LastConnected = s.LastConnected,
                 // Was missing: the "bypass SSL validation" option was lost on every load/save
-                BypassSslValidation = s.BypassSslValidation
+                BypassSslValidation = s.BypassSslValidation,
+                Type = s.Type
             }).ToList(),
             ActiveServerId = ActiveServerId,
             NextServerId = NextServerId,

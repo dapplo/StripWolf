@@ -1536,6 +1536,7 @@ public partial class KomgaViewModel : ViewModelBase
                string.Equals(current.Password, updated.Password, StringComparison.Ordinal) &&
                string.Equals(current.ApiKey, updated.ApiKey, StringComparison.Ordinal) &&
                current.BypassSslValidation == updated.BypassSslValidation &&
+               current.Type == updated.Type &&
                current.CustomHeaders.Count == updated.CustomHeaders.Count &&
                current.CustomHeaders.Zip(updated.CustomHeaders).All(pair =>
                    string.Equals(pair.First.Name, pair.Second.Name, StringComparison.Ordinal) &&
@@ -1618,8 +1619,46 @@ public partial class KomgaViewModel : ViewModelBase
         await LoadSmartListsAsync(useCache);
         await UpdateServerUpdateHintAsync(activeKomgaApiService);
 
-        // Find out once whether this is a StripWolf Server (e.g. for the batched reading progress), the service keeps the answer
-        _ = Task.Run(() => activeKomgaApiService.GetStripWolfCapabilitiesAsync());
+        if (activeServer.Type == ServerType.Unknown)
+        {
+            // A server added before the type was asked: find it out once and save it with the server
+            _ = Task.Run(() => SaveDetectedServerTypeAsync(activeServer.Id, activeKomgaApiService));
+        }
+        else if (activeServer.Type == ServerType.StripWolf)
+        {
+            // Read the features of the StripWolf Server (e.g. for the batched reading progress), the service keeps the answer
+            _ = Task.Run(() => activeKomgaApiService.GetStripWolfCapabilitiesAsync());
+        }
+    }
+
+    /// <summary>
+    /// Stores the type of a server that was added before StripWolf asked for it (<see cref="ServerType.Unknown"/>). Saving
+    /// it changes the connection settings, so the server is applied again with the right API. Without a clear answer
+    /// (offline, credentials refused) nothing is saved and the server stays on the Komga API until the next connection.
+    /// </summary>
+    private async Task SaveDetectedServerTypeAsync(int serverId, KomgaApiService apiService)
+    {
+        try
+        {
+            var type = await apiService.DetectServerTypeAsync();
+            if (type == ServerType.Unknown)
+            {
+                return;
+            }
+
+            await _settingsService.UpdateSettingsAsync(settings =>
+            {
+                if (settings.Servers.FirstOrDefault(server => server.Id == serverId) is { Type: ServerType.Unknown } server)
+                {
+                    server.Type = type;
+                }
+            });
+            Logger.Info($"Saved the type of server {serverId}: {type}");
+        }
+        catch (Exception ex)
+        {
+            Logger.Info($"Finding out the type of server {serverId} failed: {ex.Message}");
+        }
     }
 
     /// <summary>

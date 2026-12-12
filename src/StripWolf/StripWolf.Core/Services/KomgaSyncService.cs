@@ -325,7 +325,7 @@ public class KomgaSyncService
     /// </list>
     /// Komga is never asked for any of this: it has no change log, its comics are listed as before.
     /// </summary>
-    /// <returns>False when the server isn't (known to be) a StripWolf Server with the sync feature, or refused the sync:
+    /// <returns>False when the server isn't stored as a StripWolf Server with the sync feature, or refused the sync:
     /// the comics are then listed as for Komga</returns>
     private async Task<bool> TrySyncWithChangeLogAsync(KomgaServer server, KomgaApiService komgaApiService, List<Comic> comics)
     {
@@ -336,7 +336,7 @@ public class KomgaSyncService
         }
         catch (Exception ex)
         {
-            Logger.Info($"StripWolf Server detection of '{server.Name}' failed: {ex.Message}");
+            Logger.Info($"Reading the capabilities of StripWolf Server '{server.Name}' failed: {ex.Message}");
             return false;
         }
 
@@ -919,7 +919,7 @@ public class KomgaSyncService
         }
         catch (Exception ex)
         {
-            Logger.Info($"StripWolf Server detection of '{server.Name}' failed: {ex.Message}");
+            Logger.Info($"Reading the capabilities of StripWolf Server '{server.Name}' failed: {ex.Message}");
             return (0, pending);
         }
 

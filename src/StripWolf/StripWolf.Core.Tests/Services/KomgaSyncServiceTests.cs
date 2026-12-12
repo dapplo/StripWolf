@@ -75,7 +75,16 @@ public sealed class KomgaSyncServiceTests
         /// <summary>
         /// GET api/stripwolf/v1/capabilities answers 200 with this, null: 404 (Komga)
         /// </summary>
-        public string? CapabilitiesJson { get; set; }
+        public string? CapabilitiesJson { get; private set; }
+
+        /// <summary>
+        /// Makes the loopback server a StripWolf Server with these capabilities, and stores the server as one
+        /// </summary>
+        public Task UseStripWolfServerAsync(string capabilitiesJson)
+        {
+            CapabilitiesJson = capabilitiesJson;
+            return Host.Settings.UpdateSettingsAsync(settings => settings.Servers.Single(server => server.Id == ServerId).Type = ServerType.StripWolf);
+        }
 
         /// <summary>
         /// Answers PUT api/stripwolf/v1/read-progress (default: every item "applied")
@@ -96,7 +105,7 @@ public sealed class KomgaSyncServiceTests
         public IEnumerable<LoopbackRequest> ListRequests => Server.Requests.Where(request => request.Method == "POST" && request.PathAndQuery.Contains("/books/list", StringComparison.Ordinal));
 
         /// <summary>
-        /// The requests without the (one time) StripWolf Server detection
+        /// The requests without the capabilities of a StripWolf Server
         /// </summary>
         public IEnumerable<LoopbackRequest> RequestsWithoutDetection => Server.Requests.Except(CapabilitiesRequests);
 
@@ -372,7 +381,7 @@ public sealed class KomgaSyncServiceTests
 
         Assert.Equal(KomgaSyncState.Synced, comic.KomgaSyncState);
         Assert.Equal((1, false), ParseProgress(Assert.Single(context.ReadProgressRequests)));
-        var authorization = Assert.Single(context.RequestsWithoutDetection).Headers["Authorization"];
+        var authorization = Assert.Single(context.Server.Requests).Headers["Authorization"];
         Assert.StartsWith("Basic ", authorization);
     }
 
@@ -455,7 +464,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncAllComicsAsync();
 
-        Assert.Single(context.RequestsWithoutDetection, request => request.Method == "GET");
+        Assert.Single(context.Server.Requests, request => request.Method == "GET");
         Assert.NotNull(await context.Host.Database.GetComicAsync(first.Id));
     }
 
@@ -566,7 +575,7 @@ public sealed class KomgaSyncServiceTests
 
         var stored = await context.Host.Database.GetComicAsync(comic.Id);
         Assert.Equal(19, stored!.CurrentPage);
-        var request = Assert.Single(context.RequestsWithoutDetection);
+        var request = Assert.Single(context.Server.Requests);
         Assert.Equal("POST", request.Method);
         Assert.Equal("/api/v1/books/list", request.PathAndQuery.Split('?')[0]);
         using var body = JsonDocument.Parse(request.Body);
@@ -586,7 +595,7 @@ public sealed class KomgaSyncServiceTests
         await context.Sync.SyncAllComicsAsync();
 
         Assert.Equal(19, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
-        Assert.Equal(new[] { "POST", "GET" }, context.RequestsWithoutDetection.Select(request => request.Method));
+        Assert.Equal(new[] { "POST", "GET" }, context.Server.Requests.Select(request => request.Method));
     }
 
     [Fact]
@@ -601,7 +610,7 @@ public sealed class KomgaSyncServiceTests
         await context.Sync.SyncAllComicsAsync();
 
         Assert.Equal(19, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
-        Assert.Equal(new[] { "POST", "GET" }, context.RequestsWithoutDetection.Select(request => request.Method));
+        Assert.Equal(new[] { "POST", "GET" }, context.Server.Requests.Select(request => request.Method));
     }
 
     private static Task QueueProgressAsync(Context context, Comic comic, int page)
@@ -622,8 +631,8 @@ public sealed class KomgaSyncServiceTests
         var pushed = await context.Sync.FlushPendingReadProgressAsync();
 
         Assert.Equal(1, pushed);
-        // Only the queued page is sent: nothing is listed or requested (besides asking once whether it is a StripWolf Server)
-        var request = Assert.Single(context.RequestsWithoutDetection);
+        // Only the queued page is sent: nothing is listed or requested
+        var request = Assert.Single(context.Server.Requests);
         Assert.Equal((5, false), ParseProgress(request));
         Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(queued.Id));
         Assert.NotNull(await context.Host.Database.GetPendingKomgaReadProgressAsync(open.Id));
@@ -668,7 +677,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncAfterReconnectAsync();
 
-        Assert.Equal(new[] { "PATCH", "POST" }, context.RequestsWithoutDetection.Select(request => request.Method));
+        Assert.Equal(new[] { "PATCH", "POST" }, context.Server.Requests.Select(request => request.Method));
         Assert.Equal((7, false), ParseProgress(context.ReadProgressRequests.Single()));
         Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
     }
@@ -686,7 +695,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncAfterReconnectAsync();
 
-        Assert.Equal(new[] { "POST", "PATCH" }, context.RequestsWithoutDetection.Select(request => request.Method));
+        Assert.Equal(new[] { "POST", "PATCH" }, context.Server.Requests.Select(request => request.Method));
         Assert.Equal((7, false), ParseProgress(context.ReadProgressRequests.Single()));
     }
 
@@ -736,7 +745,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_SendsTheWholeQueueInOneBatch()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = BatchCapabilities;
+        await context.UseStripWolfServerAsync(BatchCapabilities);
         var comics = await AddQueuedComicsAsync(context, 3);
         var completed = await context.AddKomgaComicAsync(currentPage: 19, readProgressLastModified: DateTime.UtcNow, isCompleted: true, fileName: "done.cbz",
             configure: c => c.KomgaId = "0DONE");
@@ -766,7 +775,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_StaleResult_TakesOverTheNewerServerProgress()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = BatchCapabilities;
+        await context.UseStripWolfServerAsync(BatchCapabilities);
         var comic = (await AddQueuedComicsAsync(context, 1)).Single();
         var serverTime = new DateTime(2026, 12, 10, 10, 0, 0, DateTimeKind.Utc);
         context.BatchResponder = request => BatchAnswer(request, _ => "stale",
@@ -786,7 +795,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_StaleResultWithoutProgress_MarksTheComicUnread()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = BatchCapabilities;
+        await context.UseStripWolfServerAsync(BatchCapabilities);
         var comic = (await AddQueuedComicsAsync(context, 1)).Single();
         context.BatchResponder = request => BatchAnswer(request, _ => "stale");
 
@@ -804,7 +813,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_RefusedItem_LeavesTheQueue_WithoutRetrying(string status)
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = BatchCapabilities;
+        await context.UseStripWolfServerAsync(BatchCapabilities);
         var comics = await AddQueuedComicsAsync(context, 2);
         context.BatchResponder = request => BatchAnswer(request, item => item.GetProperty("bookId").GetString() == "0BOOK10" ? status : "applied");
 
@@ -827,7 +836,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_FailedBatch_FallsBackToOneRequestPerComic(int statusCode, string body)
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = BatchCapabilities;
+        await context.UseStripWolfServerAsync(BatchCapabilities);
         await AddQueuedComicsAsync(context, 3);
         context.BatchResponder = _ => new LoopbackResponse(statusCode, body);
 
@@ -842,7 +851,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_WrongBookOrder_FallsBackToOneRequestPerComic()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = BatchCapabilities;
+        await context.UseStripWolfServerAsync(BatchCapabilities);
         await AddQueuedComicsAsync(context, 2);
         context.BatchResponder = _ => LoopbackResponse.Json("""
             {"results":[{"bookId":"0BOOK11","status":"applied","current":null},{"bookId":"0BOOK10","status":"applied","current":null}]}
@@ -856,7 +865,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_LargeQueue_IsSentInChunksOfTheServerLimit()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = BatchCapabilities.Replace("\"readProgressBatchMaxItems\":1000", "\"readProgressBatchMaxItems\":2", StringComparison.Ordinal);
+        await context.UseStripWolfServerAsync(BatchCapabilities.Replace("\"readProgressBatchMaxItems\":1000", "\"readProgressBatchMaxItems\":2", StringComparison.Ordinal));
         await AddQueuedComicsAsync(context, 5);
 
         Assert.Equal(5, await context.Sync.FlushPendingReadProgressAsync());
@@ -869,7 +878,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_SecondChunkFails_OnlyTheRestIsSentPerComic()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = BatchCapabilities.Replace("\"readProgressBatchMaxItems\":1000", "\"readProgressBatchMaxItems\":2", StringComparison.Ordinal);
+        await context.UseStripWolfServerAsync(BatchCapabilities.Replace("\"readProgressBatchMaxItems\":1000", "\"readProgressBatchMaxItems\":2", StringComparison.Ordinal));
         await AddQueuedComicsAsync(context, 4);
         var batches = 0;
         context.BatchResponder = request => Interlocked.Increment(ref batches) == 1 ? BatchAnswer(request, _ => "applied") : LoopbackResponse.Status(503);
@@ -884,7 +893,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_ChangeQueuedDuringTheBatch_StaysQueued()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = BatchCapabilities;
+        await context.UseStripWolfServerAsync(BatchCapabilities);
         var comic = (await AddQueuedComicsAsync(context, 1)).Single();
         context.BatchResponder = request =>
         {
@@ -904,7 +913,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServerWithoutTheFeature_SendsOneRequestPerComic()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = """{"server":"StripWolf","version":"0.0.9","api":1,"features":["sync"],"limits":{}}""";
+        await context.UseStripWolfServerAsync("""{"server":"StripWolf","version":"0.0.9","api":1,"features":["sync"],"limits":{}}""");
         await AddQueuedComicsAsync(context, 2);
 
         Assert.Equal(2, await context.Sync.FlushPendingReadProgressAsync());
@@ -914,7 +923,7 @@ public sealed class KomgaSyncServiceTests
     }
 
     [Fact]
-    public async Task Komga_SendsOneRequestPerComic_AndIsAskedOnlyOnce()
+    public async Task Komga_SendsOneRequestPerComic_AndIsNeverAskedForCapabilities()
     {
         await using var context = await Context.CreateAsync();
         await AddQueuedComicsAsync(context, 2);
@@ -925,8 +934,8 @@ public sealed class KomgaSyncServiceTests
 
         Assert.Empty(context.BatchRequests);
         Assert.Equal(3, context.ReadProgressRequests.Count());
-        // The 404 of the detection is remembered for the server
-        Assert.Single(context.CapabilitiesRequests);
+        // The server is stored as Komga (here: no type yet, which is used as Komga): no StripWolf request at all
+        Assert.Empty(context.CapabilitiesRequests);
     }
 
     #endregion
@@ -952,7 +961,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_FirstSync_TakesTheCursor_ThenListsTheDownloadedBooks()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = SyncCapabilities;
+        await context.UseStripWolfServerAsync(SyncCapabilities);
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
             configure: c => c.KomgaSeriesId = "0SER1");
@@ -973,7 +982,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_WithCursor_ReadsOnlyTheChanges()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = SyncCapabilities;
+        await context.UseStripWolfServerAsync(SyncCapabilities);
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
             configure: c => c.KomgaSeriesId = "0SER1");
         await SaveCursorAsync(context, 100);
@@ -994,7 +1003,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_ChangedBook_IsComparedWithItsFile()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = SyncCapabilities;
+        await context.UseStripWolfServerAsync(SyncCapabilities);
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3));
         await SaveCursorAsync(context, 100);
         context.SyncResponder = _ => SyncAnswer(130, books: KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow)));
@@ -1011,7 +1020,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_NoChangeOfADownloadedComic_OnlyMovesTheCursor()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = SyncCapabilities;
+        await context.UseStripWolfServerAsync(SyncCapabilities);
         var comic = await context.AddKomgaComicAsync(currentPage: 3, readProgressLastModified: DateTime.UtcNow.AddDays(-3));
         await SaveCursorAsync(context, 100);
         context.SyncResponder = _ => SyncAnswer(140,
@@ -1029,7 +1038,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_MorePages_AreReadAtOnce_TheLaterStateWins()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = SyncCapabilities;
+        await context.UseStripWolfServerAsync(SyncCapabilities);
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3));
         await SaveCursorAsync(context, 100);
         context.SyncResponder = request => QueryValue(request, "since") == "100"
@@ -1047,7 +1056,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_Resync_StartsOverWithTheListing()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = SyncCapabilities;
+        await context.UseStripWolfServerAsync(SyncCapabilities);
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
             configure: c => c.KomgaSeriesId = "0SER1");
@@ -1065,7 +1074,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_RefusedCursor_StartsOverWithTheListing()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = SyncCapabilities;
+        await context.UseStripWolfServerAsync(SyncCapabilities);
         await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.KomgaSeriesId = "0SER1");
         await SaveCursorAsync(context, 100);
         context.SyncResponder = request => QueryValue(request, "since") == "100" ? LoopbackResponse.Status(400) : SyncAnswer(7);
@@ -1080,7 +1089,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_CursorOfAnotherAddress_IsNotUsed()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = SyncCapabilities;
+        await context.UseStripWolfServerAsync(SyncCapabilities);
         await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.KomgaSeriesId = "0SER1");
         await context.Host.Database.SaveStripWolfSyncStateAsync(ServerId, "https://elsewhere.example|reader|", 100);
 
@@ -1094,7 +1103,7 @@ public sealed class KomgaSyncServiceTests
     public async Task StripWolfServer_QueuedProgress_IsSentBeforeTheChangesAreRead()
     {
         await using var context = await Context.CreateAsync();
-        context.CapabilitiesJson = SyncCapabilities;
+        await context.UseStripWolfServerAsync(SyncCapabilities);
         var comic = await context.AddKomgaComicAsync(currentPage: 6, readProgressLastModified: DateTime.UtcNow);
         await QueueProgressAsync(context, comic, 6);
         await SaveCursorAsync(context, 100);

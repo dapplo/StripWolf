@@ -781,6 +781,18 @@
         </StackPanel>
 
         <StackPanel Spacing="4">
+          <TextBlock Text="{Binding ServerTypeLabel, Source={x:Static res:Loc.Instance}}"/>
+          <StackPanel Orientation="Horizontal" Spacing="16">
+            <RadioButton GroupName="ServerType" IsChecked="{Binding IsKomgaServerType}"
+                         Content="{Binding ServerTypeKomga, Source={x:Static res:Loc.Instance}}"/>
+            <RadioButton GroupName="ServerType" IsChecked="{Binding IsStripWolfServerType}"
+                         Content="{Binding ServerTypeStripWolf, Source={x:Static res:Loc.Instance}}"/>
+          </StackPanel>
+          <TextBlock Text="{Binding ServerTypeHint, Source={x:Static res:Loc.Instance}}"
+                     Foreground="Gray" FontSize="10" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
           <TextBlock Text="{Binding ServerUrl, Source={x:Static res:Loc.Instance}}"/>
           <TextBox Text="{Binding ServerUrl}" PlaceholderText="https://komga.example.com"/>
         </StackPanel>

@@ -194,6 +194,8 @@ public sealed class StripWolfPairingService
         {
             // The API key is preferred over user name and password (KomgaApiService.Configure)
             existing.ApiKey = response.ApiKey;
+            // Pairing only works with a StripWolf Server, so this is one (whatever it was saved as)
+            existing.Type = ServerType.StripWolf;
             return existing;
         }
 
@@ -202,7 +204,8 @@ public sealed class StripWolfPairingService
         {
             Name = $"{serverName} ({PairingRules.GetDisplayHost(baseUrl)})",
             BaseUrl = baseUrl,
-            ApiKey = response.ApiKey
+            ApiKey = response.ApiKey,
+            Type = ServerType.StripWolf
         };
     }
 

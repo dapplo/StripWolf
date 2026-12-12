@@ -22,6 +22,7 @@ using SQLite;
 using CommunityToolkit.Mvvm.ComponentModel;
 using StripWolf.Core.Data;
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 
 namespace StripWolf.Core.Models;
 
@@ -48,6 +49,29 @@ public partial class KomgaHeader : ObservableObject
         get => _value;
         set => SetProperty(ref _value, value);
     }
+}
+
+/// <summary>
+/// The kind of server a configured server is. The user says it when adding the server (pairing with a StripWolf Server
+/// always means <see cref="StripWolf"/>); StripWolf never guesses it per request.
+/// </summary>
+public enum ServerType
+{
+    /// <summary>
+    /// Not stored yet: a server added before the type was asked. It is used as Komga (StripWolf Server serves the Komga
+    /// API too) until the type was found out once and saved (see <see cref="Services.KomgaApiService.DetectServerTypeAsync"/>).
+    /// </summary>
+    Unknown,
+
+    /// <summary>
+    /// Komga: only the Komga API (<c>/api/v1</c>, <c>/api/v2</c>)
+    /// </summary>
+    Komga,
+
+    /// <summary>
+    /// StripWolf Server: every request goes to the StripWolf API (<c>/api/stripwolf/v1</c>)
+    /// </summary>
+    StripWolf
 }
 
 /// <summary>
@@ -102,6 +126,12 @@ public class KomgaServer
     /// Gets or sets whether to bypass SSL/TLS certificate verification.
     /// </summary>
     public bool BypassSslValidation { get; set; }
+
+    /// <summary>
+    /// Whether this is a Komga server or a StripWolf Server, chosen when the server is added
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<ServerType>))]
+    public ServerType Type { get; set; }
 
     public override bool Equals(object? obj)
     {
