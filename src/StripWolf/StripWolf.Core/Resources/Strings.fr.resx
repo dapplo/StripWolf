@@ -1356,6 +1356,9 @@
   <data name="KomgaLoadSeriesFailed" xml:space="preserve">
     <value>Impossible de charger les séries : {0}</value>
   </data>
+  <data name="KomgaOfflineCatalogue" xml:space="preserve">
+    <value>Pas de connexion au serveur : affichage des bandes dessinées enregistrées sur cet appareil. Les BD téléchargées peuvent être lues, les autres dès que le serveur est de nouveau joignable.</value>
+  </data>
   <data name="KomgaLoadBooksFailed" xml:space="preserve">
     <value>Impossible de charger les livres : {0}</value>
   </data>

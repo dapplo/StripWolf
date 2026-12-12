@@ -493,6 +493,7 @@ public class Loc : INotifyPropertyChanged
     public string KomgaInitFailed => GetString();
     public string KomgaLoadLibrariesFailed => GetString();
     public string KomgaLoadSeriesFailed => GetString();
+    public string KomgaOfflineCatalogue => GetString();
     public string KomgaLoadBooksFailed => GetString();
     public string KomgaLoadReadListsFailed => GetString();
     public string KomgaLoadReadListBooksFailed => GetString();

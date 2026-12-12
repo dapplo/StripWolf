@@ -69,6 +69,12 @@ public class DatabaseService : IAsyncDisposable
         typeof(StripWolfSyncState))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(StripWolfCatalogueState))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(StripWolfCatalogueRow))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(UsageCounter))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
@@ -114,6 +120,7 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<KomgaPendingDownload>();
             await _database.CreateTableAsync<KomgaPendingReadProgress>();
             await _database.CreateTableAsync<StripWolfSyncState>();
+            await CreateCatalogueTablesAsync(_database);
             await _database.CreateTableAsync<UsageCounter>();
             await MigrateUsageStatsAsync(_database);
             await _database.CreateTableAsync<BookmarkedFileImport>();
@@ -434,6 +441,9 @@ public class DatabaseService : IAsyncDisposable
         await db.ExecuteAsync("DELETE FROM KomgaPendingReadProgress WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM KomgaPendingDownload WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM StripWolfSyncState WHERE ServerId = ?", serverId);
+        await db.ExecuteAsync("DELETE FROM StripWolfCatalogueState WHERE ServerId = ?", serverId);
+        await db.ExecuteAsync($"DELETE FROM {CatalogueSeriesTable} WHERE ServerId = ?", serverId);
+        await db.ExecuteAsync($"DELETE FROM {CatalogueBookTable} WHERE ServerId = ?", serverId);
         return comics;
     }
 
@@ -463,6 +473,241 @@ public class DatabaseService : IAsyncDisposable
     {
         var db = await GetDatabaseAsync();
         await db.DeleteAsync<StripWolfSyncState>(serverId);
+    }
+
+    #endregion
+
+    #region StripWolf Server catalogue
+
+    private const string CatalogueSeriesTable = "StripWolfCatalogueSeries";
+    private const string CatalogueBookTable = "StripWolfCatalogueBook";
+
+    private static async Task CreateCatalogueTablesAsync(SQLiteAsyncConnection db)
+    {
+        await db.CreateTableAsync<StripWolfCatalogueState>();
+        await db.ExecuteAsync($"""
+            CREATE TABLE IF NOT EXISTS {CatalogueSeriesTable} (
+                ServerId INTEGER NOT NULL, Id TEXT NOT NULL, LibraryId TEXT NOT NULL, TitleFold TEXT NOT NULL, SortKey TEXT NOT NULL,
+                SearchText TEXT NOT NULL, Deleted INTEGER NOT NULL, CreatedTicks INTEGER NOT NULL, ModifiedTicks INTEGER NOT NULL,
+                Pass INTEGER NOT NULL, Json TEXT NOT NULL, PRIMARY KEY (ServerId, Id))
+            """);
+        await db.ExecuteAsync($"""
+            CREATE TABLE IF NOT EXISTS {CatalogueBookTable} (
+                ServerId INTEGER NOT NULL, Id TEXT NOT NULL, SeriesId TEXT NOT NULL, LibraryId TEXT NOT NULL, TitleFold TEXT NOT NULL,
+                SortKey TEXT NOT NULL, NumberSort REAL NOT NULL, SearchText TEXT NOT NULL, Deleted INTEGER NOT NULL, InProgress INTEGER NOT NULL,
+                ReadTicks INTEGER NOT NULL, CreatedTicks INTEGER NOT NULL, ModifiedTicks INTEGER NOT NULL, Pass INTEGER NOT NULL,
+                Json TEXT NOT NULL, PRIMARY KEY (ServerId, Id))
+            """);
+        await db.ExecuteAsync($"CREATE INDEX IF NOT EXISTS IX_{CatalogueSeriesTable}_Library ON {CatalogueSeriesTable}(ServerId, LibraryId, SortKey)");
+        await db.ExecuteAsync($"CREATE INDEX IF NOT EXISTS IX_{CatalogueBookTable}_Series ON {CatalogueBookTable}(ServerId, SeriesId, NumberSort)");
+        await db.ExecuteAsync($"CREATE INDEX IF NOT EXISTS IX_{CatalogueBookTable}_Reading ON {CatalogueBookTable}(ServerId, InProgress, ReadTicks)");
+    }
+
+    public async Task<StripWolfCatalogueState?> GetStripWolfCatalogueStateAsync(int serverId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<StripWolfCatalogueState>().FirstOrDefaultAsync(state => state.ServerId == serverId);
+    }
+
+    public async Task SaveStripWolfCatalogueStateAsync(StripWolfCatalogueState state)
+    {
+        var db = await GetDatabaseAsync();
+        state.UpdatedAtUtc = DateTime.UtcNow;
+        await db.InsertOrReplaceAsync(state);
+    }
+
+    /// <summary>
+    /// Removes the local catalogue of a server (its rows and its state)
+    /// </summary>
+    public async Task DeleteStripWolfCatalogueAsync(int serverId)
+    {
+        var db = await GetDatabaseAsync();
+        await db.RunInTransactionAsync(connection =>
+        {
+            connection.Execute($"DELETE FROM {CatalogueSeriesTable} WHERE ServerId = ?", serverId);
+            connection.Execute($"DELETE FROM {CatalogueBookTable} WHERE ServerId = ?", serverId);
+            connection.Execute("DELETE FROM StripWolfCatalogueState WHERE ServerId = ?", serverId);
+        });
+    }
+
+    /// <summary>
+    /// Applies one page of the sync to the local catalogue in one transaction, together with the state it leads to: upserts
+    /// first, then the deletions; with <paramref name="removeOlderPasses"/> (the last page of a full pass) the rows an
+    /// older pass wrote and this one didn't are removed too.
+    /// </summary>
+    public async Task ApplyStripWolfCatalogueAsync(
+        StripWolfCatalogueState state,
+        IReadOnlyCollection<StripWolfCatalogueItem> series,
+        IReadOnlyCollection<StripWolfCatalogueItem> books,
+        IReadOnlyCollection<string> deletedSeries,
+        IReadOnlyCollection<string> deletedBooks,
+        bool removeOlderPasses = false)
+    {
+        var db = await GetDatabaseAsync();
+        state.UpdatedAtUtc = DateTime.UtcNow;
+        await db.RunInTransactionAsync(connection =>
+        {
+            var serverId = state.ServerId;
+            var pass = state.Generation;
+            foreach (var item in series)
+            {
+                connection.Execute(
+                    $"INSERT OR REPLACE INTO {CatalogueSeriesTable} (ServerId, Id, LibraryId, TitleFold, SortKey, SearchText, Deleted, CreatedTicks, ModifiedTicks, Pass, Json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    serverId, item.Id, item.LibraryId, item.TitleFold, item.SortKey, item.SearchText, item.Deleted, item.CreatedTicks, item.ModifiedTicks, pass, item.Json);
+            }
+
+            foreach (var item in books)
+            {
+                connection.Execute(
+                    $"INSERT OR REPLACE INTO {CatalogueBookTable} (ServerId, Id, SeriesId, LibraryId, TitleFold, SortKey, NumberSort, SearchText, Deleted, InProgress, ReadTicks, CreatedTicks, ModifiedTicks, Pass, Json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    serverId, item.Id, item.ParentId, item.LibraryId, item.TitleFold, item.SortKey, item.NumberSort, item.SearchText, item.Deleted, item.InProgress, item.ReadTicks, item.CreatedTicks, item.ModifiedTicks, pass, item.Json);
+            }
+
+            foreach (var id in deletedSeries)
+            {
+                connection.Execute($"DELETE FROM {CatalogueSeriesTable} WHERE ServerId = ? AND Id = ?", serverId, id);
+                connection.Execute($"DELETE FROM {CatalogueBookTable} WHERE ServerId = ? AND SeriesId = ?", serverId, id);
+            }
+
+            foreach (var id in deletedBooks)
+            {
+                connection.Execute($"DELETE FROM {CatalogueBookTable} WHERE ServerId = ? AND Id = ?", serverId, id);
+            }
+
+            if (removeOlderPasses)
+            {
+                connection.Execute($"DELETE FROM {CatalogueSeriesTable} WHERE ServerId = ? AND Pass < ?", serverId, pass);
+                connection.Execute($"DELETE FROM {CatalogueBookTable} WHERE ServerId = ? AND Pass < ?", serverId, pass);
+            }
+
+            connection.InsertOrReplace(state);
+        });
+    }
+
+    public async Task<int> CountStripWolfCatalogueBooksAsync(int serverId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.ExecuteScalarAsync<int>($"SELECT COUNT(*) FROM {CatalogueBookTable} WHERE ServerId = ? AND Deleted = 0", serverId);
+    }
+
+    public async Task<int> CountStripWolfCatalogueSeriesAsync(int serverId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.ExecuteScalarAsync<int>($"SELECT COUNT(*) FROM {CatalogueSeriesTable} WHERE ServerId = ? AND Deleted = 0", serverId);
+    }
+
+    /// <summary>
+    /// The stored JSON of one series, null when the catalogue doesn't have it
+    /// </summary>
+    public async Task<string?> GetStripWolfCatalogueSeriesAsync(int serverId, string seriesId)
+    {
+        var db = await GetDatabaseAsync();
+        var rows = await db.QueryAsync<StripWolfCatalogueRow>($"SELECT Json FROM {CatalogueSeriesTable} WHERE ServerId = ? AND Id = ?", serverId, seriesId);
+        return rows.Count > 0 ? rows[0].Json : null;
+    }
+
+    public async Task<string?> GetStripWolfCatalogueBookAsync(int serverId, string bookId)
+    {
+        var db = await GetDatabaseAsync();
+        var rows = await db.QueryAsync<StripWolfCatalogueRow>($"SELECT Json FROM {CatalogueBookTable} WHERE ServerId = ? AND Id = ?", serverId, bookId);
+        return rows.Count > 0 ? rows[0].Json : null;
+    }
+
+    /// <summary>
+    /// Series of the catalogue sorted by their sort title, optionally of one library and starting with a letter
+    /// (<paramref name="titlePrefix"/> folded, e.g. "a"; "0-9" for any digit)
+    /// </summary>
+    public async Task<List<string>> GetStripWolfCatalogueSeriesPageAsync(int serverId, string? libraryId, string? titlePrefix, int offset, int limit)
+    {
+        var db = await GetDatabaseAsync();
+        var sql = new System.Text.StringBuilder($"SELECT Json FROM {CatalogueSeriesTable} WHERE ServerId = ? AND Deleted = 0");
+        var parameters = new List<object> { serverId };
+        if (!string.IsNullOrEmpty(libraryId))
+        {
+            sql.Append(" AND LibraryId = ?");
+            parameters.Add(libraryId);
+        }
+
+        if (titlePrefix == "0-9")
+        {
+            sql.Append(" AND substr(TitleFold, 1, 1) BETWEEN '0' AND '9'");
+        }
+        else if (!string.IsNullOrEmpty(titlePrefix))
+        {
+            sql.Append(@" AND TitleFold LIKE ? ESCAPE '\'");
+            parameters.Add(EscapeLike(titlePrefix) + "%");
+        }
+
+        sql.Append(" ORDER BY SortKey, Id LIMIT ? OFFSET ?");
+        parameters.Add(limit);
+        parameters.Add(offset);
+        var rows = await db.QueryAsync<StripWolfCatalogueRow>(sql.ToString(), parameters.ToArray());
+        return rows.Select(row => row.Json).ToList();
+    }
+
+    /// <summary>
+    /// The (not deleted) books of a series, by number
+    /// </summary>
+    public async Task<List<string>> GetStripWolfCatalogueBooksOfSeriesAsync(int serverId, string seriesId)
+    {
+        var db = await GetDatabaseAsync();
+        var rows = await db.QueryAsync<StripWolfCatalogueRow>(
+            $"SELECT Json FROM {CatalogueBookTable} WHERE ServerId = ? AND SeriesId = ? AND Deleted = 0 ORDER BY NumberSort, Id", serverId, seriesId);
+        return rows.Select(row => row.Json).ToList();
+    }
+
+    /// <summary>
+    /// Series or books whose search text holds every one of the (folded) words
+    /// </summary>
+    public async Task<List<string>> SearchStripWolfCatalogueAsync(int serverId, bool books, IReadOnlyList<string> words, int limit)
+    {
+        var db = await GetDatabaseAsync();
+        var table = books ? CatalogueBookTable : CatalogueSeriesTable;
+        var sql = new System.Text.StringBuilder($"SELECT Json FROM {table} WHERE ServerId = ? AND Deleted = 0");
+        var parameters = new List<object> { serverId };
+        foreach (var word in words)
+        {
+            sql.Append(@" AND SearchText LIKE ? ESCAPE '\'");
+            parameters.Add("%" + EscapeLike(word) + "%");
+        }
+
+        sql.Append(books ? " ORDER BY SortKey, NumberSort, Id" : " ORDER BY SortKey, Id");
+        sql.Append(" LIMIT ?");
+        parameters.Add(limit);
+        var rows = await db.QueryAsync<StripWolfCatalogueRow>(sql.ToString(), parameters.ToArray());
+        return rows.Select(row => row.Json).ToList();
+    }
+
+    /// <summary>
+    /// The books being read (started, not finished), the last read first
+    /// </summary>
+    public async Task<List<string>> GetStripWolfCatalogueBooksInProgressAsync(int serverId, int limit)
+    {
+        var db = await GetDatabaseAsync();
+        var rows = await db.QueryAsync<StripWolfCatalogueRow>(
+            $"SELECT Json FROM {CatalogueBookTable} WHERE ServerId = ? AND InProgress = 1 AND Deleted = 0 ORDER BY ReadTicks DESC, Id LIMIT ?", serverId, limit);
+        return rows.Select(row => row.Json).ToList();
+    }
+
+    /// <summary>
+    /// The newest books (by <c>created</c>) or the last changed series (by <c>lastModified</c>), as the server's
+    /// <c>books/latest</c> and <c>series/latest</c> sort them
+    /// </summary>
+    public async Task<List<string>> GetStripWolfCatalogueLatestAsync(int serverId, bool books, int limit)
+    {
+        var db = await GetDatabaseAsync();
+        var sql = books
+            ? $"SELECT Json FROM {CatalogueBookTable} WHERE ServerId = ? AND Deleted = 0 ORDER BY CreatedTicks DESC, Id LIMIT ?"
+            : $"SELECT Json FROM {CatalogueSeriesTable} WHERE ServerId = ? AND Deleted = 0 ORDER BY ModifiedTicks DESC, Id LIMIT ?";
+        var rows = await db.QueryAsync<StripWolfCatalogueRow>(sql, serverId, limit);
+        return rows.Select(row => row.Json).ToList();
+    }
+
+    private static string EscapeLike(string value)
+    {
+        return value.Replace(@"\", @"\\", StringComparison.Ordinal)
+            .Replace("%", @"\%", StringComparison.Ordinal)
+            .Replace("_", @"\_", StringComparison.Ordinal);
     }
 
     #endregion
