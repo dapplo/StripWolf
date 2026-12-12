@@ -100,6 +100,12 @@ public class KomgaApiService : IDisposable
     private int _serverKindState = ServerKindUnknown;
     private StripWolfCapabilities? _stripWolfCapabilities;
 
+    // The automatic detection before the first Komga request (EnsureServerKindAsync): one at a time, and after an unclear
+    // answer not again before this Environment.TickCount64, so an unreachable server or refused credentials don't double every request.
+    private readonly SemaphoreSlim _serverKindDetectionLock = new(1, 1);
+    private long _serverKindRetryAfterTicks;
+    private static readonly TimeSpan ServerKindRetryDelay = TimeSpan.FromMinutes(1);
+
     /// <summary>
     /// Largest capabilities answer that is read (the real one has a few hundred bytes)
     /// </summary>
@@ -133,7 +139,7 @@ public class KomgaApiService : IDisposable
     /// </summary>
     public string GetSeriesThumbnailUrl(string seriesId)
     {
-        return GetAbsoluteApiUrl($"api/v1/series/{seriesId}/thumbnail");
+        return GetAbsoluteApiUrl($"{KnownApiPath}series/{seriesId}/thumbnail");
     }
 
     /// <summary>
@@ -141,7 +147,7 @@ public class KomgaApiService : IDisposable
     /// </summary>
     public string GetBookThumbnailUrl(string bookId)
     {
-        return GetAbsoluteApiUrl($"api/v1/books/{bookId}/thumbnail");
+        return GetAbsoluteApiUrl($"{KnownApiPath}books/{bookId}/thumbnail");
     }
 
     /// <summary>
@@ -158,6 +164,7 @@ public class KomgaApiService : IDisposable
         Volatile.Write(ref _listApiState, ListApiUnknown);
         _stripWolfCapabilities = null;
         Volatile.Write(ref _serverKindState, ServerKindUnknown);
+        Volatile.Write(ref _serverKindRetryAfterTicks, 0);
         
         HttpMessageHandler messageHandler;
         if (_handlerFactory is not null)
@@ -183,10 +190,15 @@ public class KomgaApiService : IDisposable
             messageHandler = OperatingSystem.IsAndroid() ? new BackgroundHttpHandler(handler) : handler;
         }
         
+        var baseAddress = new Uri(NormalizeServerBaseUrl(server.BaseUrl).TrimEnd('/') + "/");
+
+        // Komga requests go to the StripWolf API when the server is a StripWolf Server
+        messageHandler = new StripWolfApiRouter(this, baseAddress.IsAbsoluteUri ? baseAddress.AbsolutePath : "/", messageHandler);
+
         _httpClient?.Dispose();
         _httpClient = new HttpClient(messageHandler)
         {
-            BaseAddress = new Uri(NormalizeServerBaseUrl(server.BaseUrl).TrimEnd('/') + "/"),
+            BaseAddress = baseAddress,
             // Was 20 minutes, which made every call against an unreachable server hang for that long.
             // Book downloads use HttpCompletionOption.ResponseHeadersRead, the timeout then only covers the time
             // until the response headers arrive, not the download of the body.
@@ -1271,7 +1283,7 @@ public class KomgaApiService : IDisposable
     /// </summary>
     public string GetReadListThumbnailUrl(string readListId)
     {
-        return GetAbsoluteApiUrl($"api/v1/readlists/{readListId}/thumbnail");
+        return GetAbsoluteApiUrl($"{KnownApiPath}readlists/{readListId}/thumbnail");
     }
 
     #endregion
@@ -1441,6 +1453,54 @@ public class KomgaApiService : IDisposable
             return null;
         }
     }
+
+    /// <summary>
+    /// Finds out the server kind before the first Komga request (called by <see cref="StripWolfApiRouter"/>): the Komga API
+    /// requests go to <c>api/stripwolf/v1</c> on a StripWolf Server. Concurrent first requests wait for one detection; after an
+    /// unclear answer (offline, credentials refused) the requests use the Komga API, which StripWolf Server serves too, and the
+    /// detection is tried again after <see cref="ServerKindRetryDelay"/>.
+    /// </summary>
+    /// <returns>true when the requests are to go to the StripWolf API</returns>
+    internal async ValueTask<bool> EnsureServerKindAsync(CancellationToken cancellationToken)
+    {
+        switch (Volatile.Read(ref _serverKindState))
+        {
+            case ServerKindStripWolf:
+                return true;
+            case ServerKindKomga:
+                return false;
+        }
+
+        if (Environment.TickCount64 < Volatile.Read(ref _serverKindRetryAfterTicks))
+        {
+            return false;
+        }
+
+        await _serverKindDetectionLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (Volatile.Read(ref _serverKindState) == ServerKindUnknown && Environment.TickCount64 >= Volatile.Read(ref _serverKindRetryAfterTicks))
+            {
+                await GetStripWolfCapabilitiesAsync(cancellationToken).ConfigureAwait(false);
+                if (Volatile.Read(ref _serverKindState) == ServerKindUnknown)
+                {
+                    Volatile.Write(ref _serverKindRetryAfterTicks, Environment.TickCount64 + (long)ServerKindRetryDelay.TotalMilliseconds);
+                }
+            }
+        }
+        finally
+        {
+            _serverKindDetectionLock.Release();
+        }
+
+        return Volatile.Read(ref _serverKindState) == ServerKindStripWolf;
+    }
+
+    /// <summary>
+    /// The API path for URLs built without a request (thumbnail URLs): the StripWolf API once the server is known to be a
+    /// StripWolf Server, else the Komga API (which StripWolf Server serves too).
+    /// </summary>
+    private string KnownApiPath => ServerKind == StripWolfServerKind.StripWolf ? StripWolfApiRouter.StripWolfApiPath : "api/v1/";
 
     /// <summary>
     /// Sends several reading progress changes in one <c>PUT api/stripwolf/v1/read-progress</c> (StripWolf Server with the
@@ -1728,7 +1788,11 @@ public class KomgaApiService : IDisposable
         }
 
         var normalizedPath = parsedUri.AbsolutePath.TrimEnd('/');
-        if (normalizedPath.EndsWith("/api/v1", StringComparison.OrdinalIgnoreCase))
+        if (normalizedPath.EndsWith("/api/stripwolf/v1", StringComparison.OrdinalIgnoreCase))
+        {
+            normalizedPath = normalizedPath[..^17];
+        }
+        else if (normalizedPath.EndsWith("/api/v1", StringComparison.OrdinalIgnoreCase) || normalizedPath.EndsWith("/api/v2", StringComparison.OrdinalIgnoreCase))
         {
             normalizedPath = normalizedPath[..^7];
         }
@@ -1754,6 +1818,7 @@ public class KomgaApiService : IDisposable
     {
         _httpClient?.Dispose();
         _httpClient = null;
+        _serverKindDetectionLock.Dispose();
     }
 }
 

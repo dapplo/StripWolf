@@ -185,7 +185,11 @@ like a Komga server, with a few extras:
 - **Faster progress sync**: reading progress made offline is sent in one request (last change wins), instead of one request
   per book.
 
-StripWolf recognizes a StripWolf Server automatically ("Test connection" shows its version); Komga servers work as before.
+StripWolf recognizes a StripWolf Server automatically ("Test connection" shows its version): before its first request to a
+server it asks `GET /api/stripwolf/v1/capabilities`, which answers only on StripWolf Server. With a StripWolf Server every
+request goes to its own API (`/api/stripwolf/v1/...`), which offers everything Komga's API does plus the StripWolf extras;
+the server keeps `/api/v1` strictly Komga compatible. Komga servers work as before through `/api/v1`, and so does a StripWolf
+Server while it cannot be recognized (for example offline; StripWolf asks again a minute later).
 The `stripwolf://` links are registered by the Windows installer, the Linux `install.sh`, the macOS app and the Android and
 iOS apps.
 
