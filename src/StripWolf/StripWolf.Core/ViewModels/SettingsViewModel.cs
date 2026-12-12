@@ -144,6 +144,44 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     private bool _bypassSslValidation;
 
+    /// <summary>
+    /// The type chosen in the server form: Komga or StripWolf Server (<see cref="ServerType.Unknown"/> only while editing a
+    /// server saved before the type was asked, until its type is found out or chosen)
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsKomgaServerType), nameof(IsStripWolfServerType))]
+    private ServerType _editingServerType = ServerType.Komga;
+
+    public bool IsKomgaServerType
+    {
+        get => EditingServerType == ServerType.Komga;
+        set
+        {
+            if (value)
+            {
+                EditingServerType = ServerType.Komga;
+            }
+        }
+    }
+
+    public bool IsStripWolfServerType
+    {
+        get => EditingServerType == ServerType.StripWolf;
+        set
+        {
+            if (value)
+            {
+                EditingServerType = ServerType.StripWolf;
+            }
+        }
+    }
+
+    partial void OnEditingServerTypeChanged(ServerType value)
+    {
+        // A test result was for the other type
+        ConnectionStatus = null;
+    }
+
     [ObservableProperty]
     private bool _isPasswordVisible;
 
@@ -459,6 +497,15 @@ public partial class SettingsViewModel : ViewModelBase
             {
                 _appSettings = settings.Clone();
                 OnPropertyChanged(nameof(ActiveServerId));
+
+                // The Komga tab saves the type it found out for a server that was added before the type was asked
+                foreach (var server in Servers)
+                {
+                    if (server.Type == ServerType.Unknown && settings.Servers.FirstOrDefault(s => s.Id == server.Id) is { Type: not ServerType.Unknown } stored)
+                    {
+                        server.Type = stored.Type;
+                    }
+                }
 
                 // Settings are saved for many unrelated reasons (switching tabs, opening a comic...): only rebuild the
                 // section lists and reload the statistics (database) when something they show changed
@@ -964,7 +1011,8 @@ public partial class SettingsViewModel : ViewModelBase
             ApiKey = server.ApiKey,
             CustomHeaders = server.CustomHeaders.Select(h => new KomgaHeader { Name = h.Name, Value = h.Value }).ToList(),
             LastConnected = server.LastConnected,
-            BypassSslValidation = server.BypassSslValidation
+            BypassSslValidation = server.BypassSslValidation,
+            Type = server.Type
         };
     }
 
@@ -1008,6 +1056,7 @@ public partial class SettingsViewModel : ViewModelBase
         Password = string.Empty;
         ApiKey = string.Empty;
         BypassSslValidation = false;
+        EditingServerType = ServerType.Komga;
         CustomHeaders.Clear();
         ConnectionStatus = null;
         IsPasswordVisible = false;
@@ -1029,6 +1078,7 @@ public partial class SettingsViewModel : ViewModelBase
         Password = server.Password;
         ApiKey = server.ApiKey;
         BypassSslValidation = server.BypassSslValidation;
+        EditingServerType = server.Type;
         CustomHeaders.Clear();
         foreach (var header in server.CustomHeaders)
         {
@@ -1112,6 +1162,7 @@ public partial class SettingsViewModel : ViewModelBase
             server.Password = Password;
             server.ApiKey = ApiKey;
             server.BypassSslValidation = BypassSslValidation;
+            server.Type = EditingServerType;
             server.CustomHeaders = CustomHeaders.Where(h => !string.IsNullOrWhiteSpace(h.Name)).ToList();
 
             await PersistServerAsync(server, _editingServer);
@@ -1541,6 +1592,7 @@ public partial class SettingsViewModel : ViewModelBase
                 Password = Password,
                 ApiKey = ApiKey,
                 BypassSslValidation = BypassSslValidation,
+                Type = EditingServerType,
                 CustomHeaders = CustomHeaders.Where(h => !string.IsNullOrWhiteSpace(h.Name)).ToList()
             };
 
@@ -1555,16 +1607,25 @@ public partial class SettingsViewModel : ViewModelBase
 
             string? updateHint = null;
             string? serverKind = null;
+            string? typeWarning = null;
             if (result.Success)
             {
                 try
                 {
                     var compatibility = await Task.Run(() => testKomgaApiService.CheckServerCompatibilityAsync(testConnectionCts.Token));
                     updateHint = compatibility?.GetUpdateHint();
-                    var capabilities = await Task.Run(() => testKomgaApiService.GetStripWolfCapabilitiesAsync(testConnectionCts.Token));
-                    if (capabilities is not null)
+                    if (testServer.Type == ServerType.StripWolf)
                     {
-                        serverKind = string.Format(Loc.Instance.StripWolfServerDetected, capabilities.Version);
+                        // Only checks the type the user chose, StripWolf never picks one by itself
+                        var capabilities = await Task.Run(() => testKomgaApiService.GetStripWolfCapabilitiesAsync(testConnectionCts.Token));
+                        if (capabilities is not null)
+                        {
+                            serverKind = string.Format(Loc.Instance.StripWolfServerDetected, capabilities.Version);
+                        }
+                        else
+                        {
+                            typeWarning = Loc.Instance.NotAStripWolfServer;
+                        }
                     }
                 }
                 catch (OperationCanceledException)
@@ -1580,6 +1641,7 @@ public partial class SettingsViewModel : ViewModelBase
             ConnectionStatus = result.Success
                 ? "✓ " + Loc.Instance.ConnectionSuccessful
                   + (serverKind is null ? string.Empty : Environment.NewLine + serverKind)
+                  + (typeWarning is null ? string.Empty : Environment.NewLine + "⚠ " + typeWarning)
                   + (updateHint is null ? string.Empty : Environment.NewLine + "⚠ " + updateHint)
                 : string.IsNullOrWhiteSpace(result.ErrorMessage)
                     ? "✗ " + Loc.Instance.ConnectionFailed

@@ -123,6 +123,34 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ServerType_IsSavedAsText_AndMissingMeansUnknown()
+    {
+        var service = new SettingsService(SettingsDirectory);
+        await service.UpdateSettingsAsync(settings =>
+        {
+            var stripWolf = CreateServer(1);
+            stripWolf.Type = ServerType.StripWolf;
+            var komga = CreateServer(2);
+            komga.Type = ServerType.Komga;
+            settings.Servers.Add(stripWolf);
+            settings.Servers.Add(komga);
+            settings.Servers.Add(CreateServer(3));
+        });
+
+        var json = await File.ReadAllTextAsync(SettingsFile);
+        Assert.Contains("\"StripWolf\"", json, StringComparison.Ordinal);
+
+        var loaded = new SettingsService(SettingsDirectory).LoadSettings();
+        Assert.Equal(new[] { ServerType.StripWolf, ServerType.Komga, ServerType.Unknown }, loaded.Servers.Select(server => server.Type));
+
+        // A settings.json from before the type was asked has no "type": the server is Unknown until it is found out once
+        var root = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+        Assert.True(root["servers"]![0]!.AsObject().Remove("type"));
+        await File.WriteAllTextAsync(SettingsFile, root.ToJsonString());
+        Assert.Equal(ServerType.Unknown, new SettingsService(SettingsDirectory).LoadSettings().Servers[0].Type);
+    }
+
+    [Fact]
     public async Task UpdateSettingsAsync_RoundTripsThroughANewInstance()
     {
         var service = new SettingsService(SettingsDirectory);

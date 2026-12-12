@@ -112,27 +112,6 @@ public sealed class StripWolfCapabilitiesLimits
 }
 
 /// <summary>
-/// What StripWolf knows about the kind of a configured server
-/// </summary>
-public enum StripWolfServerKind
-{
-    /// <summary>
-    /// Not asked yet, or the server could not be asked (offline, credentials refused)
-    /// </summary>
-    Unknown,
-
-    /// <summary>
-    /// Komga, or any other server without the StripWolf extension API
-    /// </summary>
-    Komga,
-
-    /// <summary>
-    /// StripWolf Server
-    /// </summary>
-    StripWolf
-}
-
-/// <summary>
 /// Body of <c>PUT api/stripwolf/v1/read-progress</c>
 /// </summary>
 public sealed class ReadProgressBatchRequest

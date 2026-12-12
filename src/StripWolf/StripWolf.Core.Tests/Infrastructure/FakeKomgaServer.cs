@@ -66,17 +66,6 @@ internal sealed class FakeKomgaServer
 
     public IReadOnlyList<RecordedRequest> Requests => _requests.ToArray();
 
-    /// <summary>
-    /// true (default): a Komga server; KomgaApiService asks <c>GET api/stripwolf/v1/capabilities</c> once before its first Komga
-    /// request (StripWolf Server detection), the fake answers that with 404 itself and counts it in <see cref="DetectionRequests"/>
-    /// instead of <see cref="Requests"/>, so the tests see only the Komga traffic. false: the request goes to the responder.
-    /// </summary>
-    public bool AnswersDetectionAsKomga { get; set; } = true;
-
-    public int DetectionRequests => _detectionRequests;
-
-    private int _detectionRequests;
-
     public int HandlersCreated { get; private set; }
 
     public HttpMessageHandler CreateHandler()
@@ -112,13 +101,6 @@ internal sealed class FakeKomgaServer
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (server.AnswersDetectionAsKomga && request.Method == HttpMethod.Get
-                && request.RequestUri!.AbsolutePath.EndsWith("/api/stripwolf/v1/capabilities", StringComparison.Ordinal))
-            {
-                Interlocked.Increment(ref server._detectionRequests);
-                return new HttpResponseMessage(HttpStatusCode.NotFound) { RequestMessage = request };
-            }
-
             var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var header in request.Headers)
             {

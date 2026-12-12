@@ -686,4 +686,9 @@ public class Loc : INotifyPropertyChanged
     public string PairingTimedOut => GetString();
     public string PairingServerError => GetString();
     public string StripWolfServerDetected => GetString();
+    public string ServerTypeLabel => GetString();
+    public string ServerTypeKomga => GetString();
+    public string ServerTypeStripWolf => GetString();
+    public string ServerTypeHint => GetString();
+    public string NotAStripWolfServer => GetString();
 }

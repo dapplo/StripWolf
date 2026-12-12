@@ -27,7 +27,8 @@ using Xunit;
 namespace StripWolf.Core.Tests;
 
 /// <summary>
-/// KomgaApiService against a StripWolf Server: detection through GET api/stripwolf/v1/capabilities and the read progress batch
+/// KomgaApiService against a StripWolf Server: the stored server type chooses the API, the capabilities, the one time type
+/// detection of servers saved before the type was asked, and the read progress batch
 /// </summary>
 public sealed class StripWolfServerApiTests
 {
@@ -43,16 +44,17 @@ public sealed class StripWolfServerApiTests
         }
         """;
 
-    private static (KomgaApiService Service, FakeKomgaServer Server) Create(Func<RecordedRequest, HttpResponseMessage> responder)
+    private static (KomgaApiService Service, FakeKomgaServer Server) Create(Func<RecordedRequest, HttpResponseMessage> responder,
+        ServerType type = ServerType.StripWolf)
     {
-        var fake = new FakeKomgaServer(responder) { AnswersDetectionAsKomga = false };
+        var fake = new FakeKomgaServer(responder);
         var service = new KomgaApiService(fake.CreateHandler);
-        service.Configure(new KomgaServer { Id = 1, Name = "Test", BaseUrl = "https://comics.example.org/sw", ApiKey = "key" });
+        service.Configure(new KomgaServer { Id = 1, Name = "Test", BaseUrl = "https://comics.example.org/sw", ApiKey = "key", Type = type });
         return (service, fake);
     }
 
     [Fact]
-    public async Task StripWolfServer_IsDetected_AndRemembered()
+    public async Task StripWolfServer_CapabilitiesAreRead_AndRemembered()
     {
         var (service, server) = Create(_ => FakeKomgaServer.Json(CapabilitiesJson));
 
@@ -64,7 +66,7 @@ public sealed class StripWolfServerApiTests
         Assert.Equal("0.1.0", capabilities.Version);
         Assert.True(capabilities.HasFeature(StripWolfCapabilities.ReadProgressBatchFeature));
         Assert.Equal(1000, capabilities.ReadProgressBatchMaxItems);
-        Assert.Equal(StripWolfServerKind.StripWolf, service.ServerKind);
+        Assert.True(service.IsStripWolfServer);
         Assert.Same(capabilities, service.KnownStripWolfCapabilities);
         var request = Assert.Single(server.Requests);
         Assert.Equal("/sw/api/stripwolf/v1/capabilities", request.Path);
@@ -72,19 +74,54 @@ public sealed class StripWolfServerApiTests
     }
 
     [Theory]
+    [InlineData(ServerType.Komga)]
+    [InlineData(ServerType.Unknown)]
+    public async Task NotAStripWolfServer_IsNeverAskedForCapabilities(ServerType type)
+    {
+        var (service, server) = Create(_ => FakeKomgaServer.Json(CapabilitiesJson), type);
+
+        Assert.Null(await service.GetStripWolfCapabilitiesAsync());
+
+        Assert.False(service.IsStripWolfServer);
+        Assert.Null(service.KnownStripWolfCapabilities);
+        Assert.Empty(server.Requests);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.NotFound)]
-    [InlineData(HttpStatusCode.MethodNotAllowed)]
-    [InlineData(HttpStatusCode.BadRequest)]
-    public async Task Komga_IsDetectedSilently_AndRemembered(HttpStatusCode statusCode)
+    public async Task StripWolfServer_CapabilitiesNotRead_AreAskedAgain(HttpStatusCode statusCode)
     {
         var (service, server) = Create(_ => FakeKomgaServer.Status(statusCode));
 
         Assert.Null(await service.GetStripWolfCapabilitiesAsync());
-        Assert.Null(await service.GetStripWolfCapabilitiesAsync());
+        // Still a StripWolf Server: the stored type is never changed by an answer
+        Assert.True(service.IsStripWolfServer);
 
-        Assert.Equal(StripWolfServerKind.Komga, service.ServerKind);
-        Assert.Null(service.KnownStripWolfCapabilities);
-        Assert.Single(server.Requests);
+        server.Responder = (_, _) => Task.FromResult(FakeKomgaServer.Json(CapabilitiesJson));
+        Assert.NotNull(await service.GetStripWolfCapabilitiesAsync());
+        Assert.Equal(2, server.Requests.Count);
+    }
+
+    [Fact]
+    public async Task DetectServerType_StripWolfServer()
+    {
+        var (service, server) = Create(_ => FakeKomgaServer.Json(CapabilitiesJson), ServerType.Unknown);
+
+        Assert.Equal(ServerType.StripWolf, await service.DetectServerTypeAsync());
+        Assert.Equal("/sw/api/stripwolf/v1/capabilities", Assert.Single(server.Requests).Path);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.MethodNotAllowed)]
+    [InlineData(HttpStatusCode.BadRequest)]
+    public async Task DetectServerType_Komga(HttpStatusCode statusCode)
+    {
+        var (service, _) = Create(_ => FakeKomgaServer.Status(statusCode), ServerType.Unknown);
+
+        Assert.Equal(ServerType.Komga, await service.DetectServerTypeAsync());
     }
 
     [Theory]
@@ -92,12 +129,11 @@ public sealed class StripWolfServerApiTests
     [InlineData("""{"server": "Komga", "version": "1.20.0"}""")]
     [InlineData("""{"version": "1.0"}""")]
     [InlineData("[]")]
-    public async Task GarbageAnswer_IsKomga(string body)
+    public async Task DetectServerType_GarbageAnswer_IsKomga(string body)
     {
-        var (service, _) = Create(_ => FakeKomgaServer.Json(body));
+        var (service, _) = Create(_ => FakeKomgaServer.Json(body), ServerType.Unknown);
 
-        Assert.Null(await service.GetStripWolfCapabilitiesAsync());
-        Assert.Equal(StripWolfServerKind.Komga, service.ServerKind);
+        Assert.Equal(ServerType.Komga, await service.DetectServerTypeAsync());
     }
 
     [Theory]
@@ -106,37 +142,33 @@ public sealed class StripWolfServerApiTests
     [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.BadGateway)]
-    public async Task NoClearAnswer_StaysUnknown_AndIsAskedAgain(HttpStatusCode statusCode)
+    public async Task DetectServerType_NoClearAnswer_IsUnknown(HttpStatusCode statusCode)
     {
-        var (service, server) = Create(_ => FakeKomgaServer.Status(statusCode));
+        var (service, _) = Create(_ => FakeKomgaServer.Status(statusCode), ServerType.Unknown);
 
-        Assert.Null(await service.GetStripWolfCapabilitiesAsync());
-        Assert.Equal(StripWolfServerKind.Unknown, service.ServerKind);
-
-        server.Responder = (_, _) => Task.FromResult(FakeKomgaServer.Json(CapabilitiesJson));
-        Assert.NotNull(await service.GetStripWolfCapabilitiesAsync());
-        Assert.Equal(StripWolfServerKind.StripWolf, service.ServerKind);
-        Assert.Equal(2, server.Requests.Count);
+        Assert.Equal(ServerType.Unknown, await service.DetectServerTypeAsync());
     }
 
     [Fact]
-    public async Task ConnectionError_StaysUnknown()
+    public async Task DetectServerType_ConnectionError_IsUnknown()
     {
-        var (service, _) = Create(_ => throw new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused"));
+        var (service, _) = Create(_ => throw new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused"), ServerType.Unknown);
 
-        Assert.Null(await service.GetStripWolfCapabilitiesAsync());
-        Assert.Equal(StripWolfServerKind.Unknown, service.ServerKind);
+        Assert.Equal(ServerType.Unknown, await service.DetectServerTypeAsync());
     }
 
     [Fact]
-    public async Task Configure_ForgetsTheServerKind()
+    public async Task Configure_ForgetsTheCapabilities()
     {
-        var (service, _) = Create(_ => FakeKomgaServer.Json(CapabilitiesJson));
+        var (service, server) = Create(_ => FakeKomgaServer.Json(CapabilitiesJson));
         await service.GetStripWolfCapabilitiesAsync();
 
-        service.Configure(new KomgaServer { Id = 1, Name = "Other", BaseUrl = "https://komga.example.org", ApiKey = "key" });
+        service.Configure(new KomgaServer { Id = 1, Name = "Other", BaseUrl = "https://komga.example.org", ApiKey = "key", Type = ServerType.Komga });
 
-        Assert.Equal(StripWolfServerKind.Unknown, service.ServerKind);
+        Assert.False(service.IsStripWolfServer);
+        Assert.Null(service.KnownStripWolfCapabilities);
+        Assert.Null(await service.GetStripWolfCapabilitiesAsync());
+        Assert.Single(server.Requests);
     }
 
     [Fact]
@@ -213,7 +245,7 @@ public sealed class StripWolfServerApiTests
     }
 
     [Fact]
-    public async Task StripWolfServer_KomgaRequests_GoToTheStripWolfApi()
+    public async Task StripWolfServer_KomgaRequests_GoToTheStripWolfApi_WithoutAskingFirst()
     {
         var (service, server) = Create(StripWolfServer);
 
@@ -222,82 +254,38 @@ public sealed class StripWolfServerApiTests
         await service.GetBooksAsync(page: 0, size: 10);
 
         var requests = server.Requests;
-        Assert.Equal("/sw/api/stripwolf/v1/capabilities", requests[0].Path);
-        Assert.Equal("/sw/api/stripwolf/v1/libraries", requests[1].Path);
-        Assert.Equal("/sw/api/stripwolf/v1/series/list", requests[2].Path);
-        Assert.Equal("?page=2&size=50&sort=metadata.titleSort,asc", requests[2].Query);
-        Assert.Contains("LIB1", requests[2].Body);
-        Assert.StartsWith("/sw/api/stripwolf/v1/books", requests[3].Path);
-        Assert.Equal(4, requests.Count);
+        Assert.Equal("/sw/api/stripwolf/v1/libraries", requests[0].Path);
+        Assert.Equal("/sw/api/stripwolf/v1/series/list", requests[1].Path);
+        Assert.Equal("?page=2&size=50&sort=metadata.titleSort,asc", requests[1].Query);
+        Assert.Contains("LIB1", requests[1].Body);
+        Assert.StartsWith("/sw/api/stripwolf/v1/books", requests[2].Path);
+        Assert.Equal(3, requests.Count);
         Assert.All(requests, request => Assert.Equal("key", request.Header("X-API-Key")));
-        Assert.Equal(StripWolfServerKind.StripWolf, service.ServerKind);
     }
 
     [Fact]
-    public async Task StripWolfServer_ThumbnailUrls_UseTheStripWolfApiOnceKnown()
+    public void StripWolfServer_ThumbnailUrls_UseTheStripWolfApi()
     {
-        var (service, _) = Create(StripWolfServer);
-        Assert.Equal("https://comics.example.org/sw/api/v1/books/B1/thumbnail", service.GetBookThumbnailUrl("B1"));
-
-        await service.GetLibrariesAsync();
+        var (service, server) = Create(StripWolfServer);
 
         Assert.Equal("https://comics.example.org/sw/api/stripwolf/v1/books/B1/thumbnail", service.GetBookThumbnailUrl("B1"));
         Assert.Equal("https://comics.example.org/sw/api/stripwolf/v1/series/S1/thumbnail", service.GetSeriesThumbnailUrl("S1"));
         Assert.Equal("https://comics.example.org/sw/api/stripwolf/v1/readlists/R1/thumbnail", service.GetReadListThumbnailUrl("R1"));
+        Assert.Empty(server.Requests);
     }
 
-    [Fact]
-    public async Task Komga_KomgaRequests_StayOnTheKomgaApi_AndAreDetectedOnce()
+    [Theory]
+    [InlineData(ServerType.Komga)]
+    [InlineData(ServerType.Unknown)]
+    public async Task Komga_KomgaRequests_StayOnTheKomgaApi_WithoutAskingFirst(ServerType type)
     {
-        var (service, server) = Create(request => request.Path.EndsWith("/capabilities", StringComparison.Ordinal)
-            ? FakeKomgaServer.Status(HttpStatusCode.NotFound)
-            : FakeKomgaServer.Json("[]"));
+        var (service, server) = Create(_ => FakeKomgaServer.Json("[]"), type);
 
         await service.GetLibrariesAsync();
         await service.GetLibrariesAsync();
 
-        Assert.Equal(new[] { "/sw/api/stripwolf/v1/capabilities", "/sw/api/v1/libraries", "/sw/api/v1/libraries" }, server.Requests.Select(request => request.Path));
-        Assert.Equal(StripWolfServerKind.Komga, service.ServerKind);
+        Assert.Equal(new[] { "/sw/api/v1/libraries", "/sw/api/v1/libraries" }, server.Requests.Select(request => request.Path));
         Assert.Equal("https://comics.example.org/sw/api/v1/books/B1/thumbnail", service.GetBookThumbnailUrl("B1"));
-    }
-
-    [Fact]
-    public async Task NoClearAnswer_UsesTheKomgaApi_AndDoesNotAskBeforeEveryRequest()
-    {
-        var (service, server) = Create(request => request.Path.EndsWith("/capabilities", StringComparison.Ordinal)
-            ? FakeKomgaServer.Status(HttpStatusCode.BadGateway)
-            : FakeKomgaServer.Json("[]"));
-
-        await service.GetLibrariesAsync();
-        await service.GetLibrariesAsync();
-
-        Assert.Equal(new[] { "/sw/api/stripwolf/v1/capabilities", "/sw/api/v1/libraries", "/sw/api/v1/libraries" }, server.Requests.Select(request => request.Path));
-        Assert.Equal(StripWolfServerKind.Unknown, service.ServerKind);
-    }
-
-    [Fact]
-    public async Task ConcurrentFirstRequests_ShareOneDetection()
-    {
-        var release = new TaskCompletionSource();
-        var fake = new FakeKomgaServer(async (request, _) =>
-        {
-            if (request.Path.EndsWith("/capabilities", StringComparison.Ordinal))
-            {
-                await release.Task;
-                return FakeKomgaServer.Json(CapabilitiesJson);
-            }
-            return FakeKomgaServer.Json("[]");
-        }) { AnswersDetectionAsKomga = false };
-        using var service = new KomgaApiService(fake.CreateHandler);
-        service.Configure(new KomgaServer { Id = 1, Name = "Test", BaseUrl = "https://comics.example.org", ApiKey = "key" });
-
-        var calls = Enumerable.Range(0, 5).Select(_ => service.GetLibrariesAsync()).ToList();
-        await Task.Delay(50);
-        release.SetResult();
-        await Task.WhenAll(calls);
-
-        Assert.Single(fake.Requests, request => request.Path == "/api/stripwolf/v1/capabilities");
-        Assert.Equal(5, fake.Requests.Count(request => request.Path == "/api/stripwolf/v1/libraries"));
     }
 
     [Theory]
@@ -306,9 +294,9 @@ public sealed class StripWolfServerApiTests
     [InlineData("https://comics.example.org/sw/api/v2")]
     public async Task BaseUrl_WithAnApiPath_IsNormalized(string baseUrl)
     {
-        var fake = new FakeKomgaServer(StripWolfServer) { AnswersDetectionAsKomga = false };
+        var fake = new FakeKomgaServer(StripWolfServer);
         using var service = new KomgaApiService(fake.CreateHandler);
-        service.Configure(new KomgaServer { Id = 1, Name = "Test", BaseUrl = baseUrl, ApiKey = "key" });
+        service.Configure(new KomgaServer { Id = 1, Name = "Test", BaseUrl = baseUrl, ApiKey = "key", Type = ServerType.StripWolf });
 
         await service.GetLibrariesAsync();
 

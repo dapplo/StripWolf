@@ -272,12 +272,13 @@ public sealed class StripWolfPairingServiceTests
         Assert.Equal(string.Empty, server.Username);
         Assert.Equal(string.Empty, server.Password);
         Assert.Equal(0, server.Id);
+        Assert.Equal(ServerType.StripWolf, server.Type);
     }
 
     [Fact]
     public void ApplyPairing_ExistingServer_OnlyReplacesTheApiKey()
     {
-        var existing = new KomgaServer { Id = 3, Name = "My comics", BaseUrl = "https://Comics.Example.org/sw/", ApiKey = "old", BypassSslValidation = true };
+        var existing = new KomgaServer { Id = 3, Name = "My comics", BaseUrl = "https://Comics.Example.org/sw/", ApiKey = "old", BypassSslValidation = true, Type = ServerType.Komga };
         var servers = new List<KomgaServer> { new() { Id = 1, BaseUrl = "https://komga.example.org" }, existing };
 
         var found = StripWolfPairingService.FindServerWithBaseUrl(servers, BaseUrl);
@@ -289,6 +290,8 @@ public sealed class StripWolfPairingServiceTests
         Assert.Equal("My comics", server.Name);
         Assert.Equal("new-key", server.ApiKey);
         Assert.True(server.BypassSslValidation);
+        // Pairing only works with a StripWolf Server, so it is one now even if it was saved as Komga
+        Assert.Equal(ServerType.StripWolf, server.Type);
     }
 
     [Fact]

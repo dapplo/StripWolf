@@ -95,6 +95,7 @@ public sealed class KomgaApiServiceFactory : IDisposable
             server.Password ?? string.Empty,
             server.ApiKey ?? string.Empty,
             server.BypassSslValidation.ToString(),
+            server.Type.ToString(),
             headerPart);
     }
 
