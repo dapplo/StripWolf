@@ -29,6 +29,7 @@ using StripWolf.Core.Data;
 using StripWolf.Core.Editing;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
+using StripWolf.Core.Models.StripWolfApi;
 using StripWolf.Core.Services;
 using StripWolf.Core.Resources;
 using System.Diagnostics.CodeAnalysis;
@@ -1942,17 +1943,35 @@ public partial class KomgaViewModel : ViewModelBase
         var komgaApiService = _komgaApiService;
         var serverId = _activeServer?.Id ?? 0;
         Func<CancellationToken, Task<(byte[]? Bytes, string? CachePath)>> fetch;
+        // StripWolf Server names the current cover (thumbnailId, null on Komga): a cached cover with that id is used without
+        // a request, the others are collected into thumbnail batches when the server has them
+        var batcher = GetThumbnailBatcher(komgaApiService);
+        var batched = false;
         if (display is KomgaSeriesDisplay seriesDisplay)
         {
             var seriesId = seriesDisplay.Id;
+            var thumbnailId = seriesDisplay.Series.ThumbnailId;
+            Func<string?, CancellationToken, Task<KomgaThumbnailResponse>> single =
+                (eTag, token) => komgaApiService.GetSeriesThumbnailAsync(seriesId, eTag, token, thumbnailId);
+            batched = batcher is not null && thumbnailId is not null;
             fetch = ct => KomgaThumbnailCache.GetOrFetchAsync(serverId, "series", seriesId,
-                (eTag, token) => komgaApiService.GetSeriesThumbnailAsync(seriesId, eTag, token), ct);
+                batched
+                    ? (eTag, token) => batcher!.FetchAsync(ThumbnailBatchRequestItem.SeriesKind, seriesId, eTag, () => single(eTag, token))
+                    : single,
+                ct, thumbnailId);
         }
         else if (display is KomgaBookDisplay bookDisplay)
         {
             var bookId = bookDisplay.Id;
+            var thumbnailId = bookDisplay.Book.ThumbnailId;
+            Func<string?, CancellationToken, Task<KomgaThumbnailResponse>> single =
+                (eTag, token) => komgaApiService.GetBookThumbnailAsync(bookId, eTag, token, thumbnailId);
+            batched = batcher is not null && thumbnailId is not null;
             fetch = ct => KomgaThumbnailCache.GetOrFetchAsync(serverId, "books", bookId,
-                (eTag, token) => komgaApiService.GetBookThumbnailAsync(bookId, eTag, token), ct);
+                batched
+                    ? (eTag, token) => batcher!.FetchAsync(ThumbnailBatchRequestItem.BookKind, bookId, eTag, () => single(eTag, token))
+                    : single,
+                ct, thumbnailId);
         }
         else if (display is KomgaReadListDisplay readListDisplay)
         {
@@ -1966,25 +1985,55 @@ public partial class KomgaViewModel : ViewModelBase
             return;
         }
 
-        _ = Task.Run(() => LoadThumbnailAsync(display, version, fetch));
+        _ = Task.Run(() => LoadThumbnailAsync(display, version, fetch, batched));
+    }
+
+    private StripWolfThumbnailBatcher? _thumbnailBatcher;
+
+    /// <summary>
+    /// The thumbnail batcher of a StripWolf Server with thumbnail batches, null for Komga (one request per cover as before)
+    /// </summary>
+    private StripWolfThumbnailBatcher? GetThumbnailBatcher(KomgaApiService komgaApiService)
+    {
+        if (komgaApiService.KnownStripWolfCapabilities is not { } capabilities
+            || !capabilities.HasFeature(StripWolfCapabilities.ThumbnailBatchFeature))
+        {
+            return null;
+        }
+
+        var batcher = _thumbnailBatcher;
+        if (batcher is null || !ReferenceEquals(batcher.KomgaApiService, komgaApiService))
+        {
+            batcher = new StripWolfThumbnailBatcher(komgaApiService, capabilities.ThumbnailBatchMaxItems);
+            _thumbnailBatcher = batcher;
+        }
+        return batcher;
     }
 
     /// <summary>
     /// Fetches (disk cache or server) and decodes a thumbnail on a background thread, then applies it on the UI thread.
     /// </summary>
-    private async Task LoadThumbnailAsync(KomgaThumbnailDisplay display, int version, Func<CancellationToken, Task<(byte[]? Bytes, string? CachePath)>> fetch)
+    /// <param name="batched">The fetch is collected into a StripWolf Server thumbnail batch: it runs before taking one of the
+    /// load slots, otherwise a batch would never hold more covers than there are slots</param>
+    private async Task LoadThumbnailAsync(KomgaThumbnailDisplay display, int version, Func<CancellationToken, Task<(byte[]? Bytes, string? CachePath)>> fetch, bool batched = false)
     {
         Bitmap? thumbnail = null;
         var failed = false;
         try
         {
+            (byte[]? Bytes, string? CachePath)? prefetched = null;
+            if (batched && display.IsThumbnailLoadCurrent(version))
+            {
+                prefetched = await fetch(CancellationToken.None);
+            }
+
             await _thumbnailLoadSemaphore.WaitAsync();
             try
             {
                 // The card may have been recycled while this request waited for a slot
                 if (display.IsThumbnailLoadCurrent(version))
                 {
-                    var (thumbnailBytes, cachePath) = await fetch(CancellationToken.None);
+                    var (thumbnailBytes, cachePath) = prefetched ?? await fetch(CancellationToken.None);
                     if (thumbnailBytes is { Length: > 0 } && display.IsThumbnailLoadCurrent(version))
                     {
                         try

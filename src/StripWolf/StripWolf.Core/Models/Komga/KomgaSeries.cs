@@ -72,6 +72,13 @@ public class KomgaSeries
     public bool Oneshot { get; set; }
 
     /// <summary>
+    /// StripWolf Server only (null on Komga): the id of the cover <c>.../thumbnail</c> serves now, which is also its ETag.
+    /// A new cover gets a new id, so a cached cover with this ETag never needs to be asked for again.
+    /// </summary>
+    [JsonPropertyName("thumbnailId")]
+    public string? ThumbnailId { get; set; }
+
+    /// <summary>
     /// Gets the thumbnail URL for the series (computed from the server URL)
     /// </summary>
     [JsonIgnore]

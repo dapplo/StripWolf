@@ -50,6 +50,8 @@ namespace StripWolf.Core.Data;
 [JsonSerializable(typeof(StripWolfCapabilities))]
 [JsonSerializable(typeof(ReadProgressBatchRequest))]
 [JsonSerializable(typeof(ReadProgressBatchResponse))]
+[JsonSerializable(typeof(StripWolfSyncResponse))]
+[JsonSerializable(typeof(ThumbnailBatchRequest))]
 [JsonSerializable(typeof(PairingRedeemRequest))]
 [JsonSerializable(typeof(PairingRedeemResponse))]
 public partial class StripWolfJsonContext : JsonSerializerContext

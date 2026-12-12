@@ -87,6 +87,15 @@ public sealed class KomgaSyncServiceTests
         public IEnumerable<LoopbackRequest> BatchRequests => Server.Requests.Where(request => request.Method == "PUT");
 
         /// <summary>
+        /// Answers GET api/stripwolf/v1/sync (default: no changes, cursor 100)
+        /// </summary>
+        public Func<LoopbackRequest, LoopbackResponse> SyncResponder { get; set; } = _ => SyncAnswer(100);
+
+        public IEnumerable<LoopbackRequest> SyncRequests => Server.Requests.Where(request => request.PathAndQuery.StartsWith("/api/stripwolf/v1/sync", StringComparison.Ordinal));
+
+        public IEnumerable<LoopbackRequest> ListRequests => Server.Requests.Where(request => request.Method == "POST" && request.PathAndQuery.Contains("/books/list", StringComparison.Ordinal));
+
+        /// <summary>
         /// The requests without the (one time) StripWolf Server detection
         /// </summary>
         public IEnumerable<LoopbackRequest> RequestsWithoutDetection => Server.Requests.Except(CapabilitiesRequests);
@@ -126,6 +135,11 @@ public sealed class KomgaSyncServiceTests
             if (request.Method == "PUT" && path == "/api/stripwolf/v1/read-progress")
             {
                 return BatchResponder(request);
+            }
+
+            if (request.Method == "GET" && path == "/api/stripwolf/v1/sync")
+            {
+                return CapabilitiesJson is null ? LoopbackResponse.Status(404) : SyncResponder(request);
             }
 
             // A StripWolf Server serves the Komga endpoints under api/stripwolf/v1 too (the app uses them there)
@@ -916,4 +930,201 @@ public sealed class KomgaSyncServiceTests
     }
 
     #endregion
+
+    private static LoopbackResponse SyncAnswer(long cursor, string books = "", string readProgress = "", string deletedReadProgress = "", bool hasMore = false, bool resync = false)
+    {
+        return LoopbackResponse.Json($$"""
+            {"cursor":{{cursor}},"hasMore":{{(hasMore ? "true" : "false")}},"resync":{{(resync ? "true" : "false")}},"full":false,"continuation":null,
+             "series":[],"books":[{{books}}],"readProgress":[{{readProgress}}],"readLists":[],"collections":[],
+             "deleted":{"series":[],"books":[],"readProgress":[{{deletedReadProgress}}],"readLists":[],"collections":[]} }
+            """);
+    }
+
+    private static string QueryValue(LoopbackRequest request, string name)
+    {
+        var query = request.PathAndQuery.Split('?', 2) is [_, var q] ? q : string.Empty;
+        return query.Split('&').Select(part => part.Split('=', 2)).Where(part => part[0] == name).Select(part => Uri.UnescapeDataString(part[1])).SingleOrDefault() ?? string.Empty;
+    }
+
+    private const string SyncCapabilities = BatchCapabilities;
+
+    [Fact]
+    public async Task StripWolfServer_FirstSync_TakesTheCursor_ThenListsTheDownloadedBooks()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = SyncCapabilities;
+        context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
+        var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
+            configure: c => c.KomgaSeriesId = "0SER1");
+
+        await context.Sync.SyncAllComicsAsync();
+
+        Assert.Equal(19, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
+        // Only the cursor of a full pass is taken (one entity), the catalogue itself is not read
+        var syncRequest = Assert.Single(context.SyncRequests);
+        Assert.Equal("1", QueryValue(syncRequest, "limit"));
+        Assert.Equal(string.Empty, QueryValue(syncRequest, "since"));
+        Assert.Single(context.ListRequests);
+        var state = await context.Host.Database.GetStripWolfSyncStateAsync(ServerId);
+        Assert.Equal(100, state!.Cursor);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_WithCursor_ReadsOnlyTheChanges()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = SyncCapabilities;
+        var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
+            configure: c => c.KomgaSeriesId = "0SER1");
+        await SaveCursorAsync(context, 100);
+        context.SyncResponder = _ => SyncAnswer(120,
+            readProgress: $$"""{"bookId":"{{BookId}}","progress":{{KomgaJson.ReadProgress(page: 15, completed: false, DateTime.UtcNow)}}}""");
+
+        await context.Sync.SyncAllComicsAsync();
+
+        Assert.Equal(14, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
+        var syncRequest = Assert.Single(context.SyncRequests);
+        Assert.Equal("100", QueryValue(syncRequest, "since"));
+        Assert.Empty(context.ListRequests);
+        Assert.DoesNotContain(context.RequestsWithoutDetection, request => request.PathAndQuery.Contains("/books/" + BookId, StringComparison.Ordinal));
+        Assert.Equal(120, (await context.Host.Database.GetStripWolfSyncStateAsync(ServerId))!.Cursor);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_ChangedBook_IsComparedWithItsFile()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = SyncCapabilities;
+        var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3));
+        await SaveCursorAsync(context, 100);
+        context.SyncResponder = _ => SyncAnswer(130, books: KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow)));
+
+        await context.Sync.SyncAllComicsAsync();
+
+        var stored = await context.Host.Database.GetComicAsync(comic.Id);
+        Assert.Equal(19, stored!.CurrentPage);
+        Assert.True(stored.IsCompleted);
+        Assert.Empty(context.ListRequests);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_NoChangeOfADownloadedComic_OnlyMovesTheCursor()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = SyncCapabilities;
+        var comic = await context.AddKomgaComicAsync(currentPage: 3, readProgressLastModified: DateTime.UtcNow.AddDays(-3));
+        await SaveCursorAsync(context, 100);
+        context.SyncResponder = _ => SyncAnswer(140,
+            readProgress: $$"""{"bookId":"0OTHER","progress":{{KomgaJson.ReadProgress(page: 15, completed: false, DateTime.UtcNow)}}}""");
+
+        await context.Sync.SyncAllComicsAsync();
+
+        Assert.Equal(3, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
+        Assert.Single(context.SyncRequests);
+        Assert.Empty(context.RequestsWithoutDetection.Except(context.SyncRequests));
+        Assert.Equal(140, (await context.Host.Database.GetStripWolfSyncStateAsync(ServerId))!.Cursor);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_MorePages_AreReadAtOnce_TheLaterStateWins()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = SyncCapabilities;
+        var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3));
+        await SaveCursorAsync(context, 100);
+        context.SyncResponder = request => QueryValue(request, "since") == "100"
+            ? SyncAnswer(110, readProgress: $$"""{"bookId":"{{BookId}}","progress":{{KomgaJson.ReadProgress(page: 5, completed: false, DateTime.UtcNow.AddMinutes(-1))}}}""", hasMore: true)
+            : SyncAnswer(150, readProgress: $$"""{"bookId":"{{BookId}}","progress":{{KomgaJson.ReadProgress(page: 9, completed: false, DateTime.UtcNow)}}}""");
+
+        await context.Sync.SyncAllComicsAsync();
+
+        Assert.Equal(8, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
+        Assert.Equal(new[] { "100", "110" }, context.SyncRequests.Select(request => QueryValue(request, "since")));
+        Assert.Equal(150, (await context.Host.Database.GetStripWolfSyncStateAsync(ServerId))!.Cursor);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_Resync_StartsOverWithTheListing()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = SyncCapabilities;
+        context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
+        var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
+            configure: c => c.KomgaSeriesId = "0SER1");
+        await SaveCursorAsync(context, 100);
+        context.SyncResponder = request => QueryValue(request, "since") == "100" ? SyncAnswer(900, resync: true) : SyncAnswer(905);
+
+        await context.Sync.SyncAllComicsAsync();
+
+        Assert.Equal(19, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
+        Assert.Single(context.ListRequests);
+        Assert.Equal(905, (await context.Host.Database.GetStripWolfSyncStateAsync(ServerId))!.Cursor);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_RefusedCursor_StartsOverWithTheListing()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = SyncCapabilities;
+        await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.KomgaSeriesId = "0SER1");
+        await SaveCursorAsync(context, 100);
+        context.SyncResponder = request => QueryValue(request, "since") == "100" ? LoopbackResponse.Status(400) : SyncAnswer(7);
+
+        await context.Sync.SyncAllComicsAsync();
+
+        Assert.Single(context.ListRequests);
+        Assert.Equal(7, (await context.Host.Database.GetStripWolfSyncStateAsync(ServerId))!.Cursor);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_CursorOfAnotherAddress_IsNotUsed()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = SyncCapabilities;
+        await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.KomgaSeriesId = "0SER1");
+        await context.Host.Database.SaveStripWolfSyncStateAsync(ServerId, "https://elsewhere.example|reader|", 100);
+
+        await context.Sync.SyncAllComicsAsync();
+
+        Assert.Equal(string.Empty, QueryValue(Assert.Single(context.SyncRequests), "since"));
+        Assert.Single(context.ListRequests);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_QueuedProgress_IsSentBeforeTheChangesAreRead()
+    {
+        await using var context = await Context.CreateAsync();
+        context.CapabilitiesJson = SyncCapabilities;
+        var comic = await context.AddKomgaComicAsync(currentPage: 6, readProgressLastModified: DateTime.UtcNow);
+        await QueueProgressAsync(context, comic, 6);
+        await SaveCursorAsync(context, 100);
+
+        await context.Sync.SyncAllComicsAsync();
+
+        Assert.Single(context.BatchRequests);
+        Assert.Empty(await context.Host.Database.GetAllPendingKomgaReadProgressAsync());
+        var methods = context.RequestsWithoutDetection.Select(request => request.Method).ToList();
+        Assert.Equal(new[] { "PUT", "GET" }, methods);
+    }
+
+    [Fact]
+    public async Task Komga_IsNeverAskedForTheChangeLog()
+    {
+        await using var context = await Context.CreateAsync();
+        context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
+        await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.KomgaSeriesId = "0SER1");
+
+        await context.Sync.SyncAllComicsAsync();
+        await context.Sync.SyncAllComicsAsync(force: true);
+
+        Assert.Empty(context.SyncRequests);
+        Assert.Equal(2, context.ListRequests.Count());
+        Assert.Null(await context.Host.Database.GetStripWolfSyncStateAsync(ServerId));
+    }
+
+    private static async Task SaveCursorAsync(Context context, long cursor)
+    {
+        var server = context.Host.Settings.LoadSettings().Servers.Single(s => s.Id == ServerId);
+        await context.Host.Database.SaveStripWolfSyncStateAsync(ServerId, KomgaSyncService.GetSyncServerKey(server), cursor);
+    }
 }

@@ -66,6 +66,9 @@ public class DatabaseService : IAsyncDisposable
         typeof(KomgaPendingReadProgress))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(StripWolfSyncState))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(UsageCounter))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
@@ -110,6 +113,7 @@ public class DatabaseService : IAsyncDisposable
             await _database.ExecuteAsync("DROP TABLE IF EXISTS KomgaServer");
             await _database.CreateTableAsync<KomgaPendingDownload>();
             await _database.CreateTableAsync<KomgaPendingReadProgress>();
+            await _database.CreateTableAsync<StripWolfSyncState>();
             await _database.CreateTableAsync<UsageCounter>();
             await MigrateUsageStatsAsync(_database);
             await _database.CreateTableAsync<BookmarkedFileImport>();
@@ -429,7 +433,36 @@ public class DatabaseService : IAsyncDisposable
         var comics = await db.ExecuteAsync("UPDATE Comic SET KomgaServerId = NULL WHERE KomgaServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM KomgaPendingReadProgress WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM KomgaPendingDownload WHERE ServerId = ?", serverId);
+        await db.ExecuteAsync("DELETE FROM StripWolfSyncState WHERE ServerId = ?", serverId);
         return comics;
+    }
+
+    #endregion
+
+    #region StripWolf Server sync cursor
+
+    public async Task<StripWolfSyncState?> GetStripWolfSyncStateAsync(int serverId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<StripWolfSyncState>().FirstOrDefaultAsync(state => state.ServerId == serverId);
+    }
+
+    public async Task SaveStripWolfSyncStateAsync(int serverId, string serverKey, long cursor)
+    {
+        var db = await GetDatabaseAsync();
+        await db.InsertOrReplaceAsync(new StripWolfSyncState
+        {
+            ServerId = serverId,
+            ServerKey = serverKey,
+            Cursor = cursor,
+            UpdatedAtUtc = DateTime.UtcNow
+        });
+    }
+
+    public async Task DeleteStripWolfSyncStateAsync(int serverId)
+    {
+        var db = await GetDatabaseAsync();
+        await db.DeleteAsync<StripWolfSyncState>(serverId);
     }
 
     #endregion

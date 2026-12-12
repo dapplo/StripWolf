@@ -190,6 +190,15 @@ server it asks `GET /api/stripwolf/v1/capabilities`, which answers only on Strip
 request goes to its own API (`/api/stripwolf/v1/...`), which offers everything Komga's API does plus the StripWolf extras;
 the server keeps `/api/v1` strictly Komga compatible. Komga servers work as before through `/api/v1`, and so does a StripWolf
 Server while it cannot be recognized (for example offline; StripWolf asks again a minute later).
+
+A StripWolf Server is also faster to keep in sync, on code paths of their own (Komga keeps the ones it always had):
+
+- **Reading progress**: StripWolf remembers the position in the server's change log. The background sync asks only for what
+  changed since then (`GET /api/stripwolf/v1/sync?since=...`, usually one small request) instead of listing the books of every
+  series with downloaded comics. The first sync, or one the server asks to start over, lists them once as for Komga.
+- **Covers**: StripWolf Server names the current cover of every series and book. A cached cover with that name is shown
+  without asking the server at all (Komga covers are checked again after an hour), a changed cover is fetched at once, and the
+  covers a screen still needs come in one request (`POST /api/stripwolf/v1/thumbnails`) instead of one request each.
 The `stripwolf://` links are registered by the Windows installer, the Linux `install.sh`, the macOS app and the Android and
 iOS apps.
 

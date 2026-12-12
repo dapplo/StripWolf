@@ -426,9 +426,11 @@ public class KomgaApiService : IDisposable
     /// <summary>
     /// Gets the series thumbnail, conditionally: with an ETag the server answers 304 when the thumbnail didn't change
     /// </summary>
-    public Task<KomgaThumbnailResponse> GetSeriesThumbnailAsync(string seriesId, string? eTag, CancellationToken cancellationToken = default)
+    /// <param name="thumbnailId">StripWolf Server: the series' <see cref="KomgaSeries.ThumbnailId"/>, sent as <c>?v=</c> so the
+    /// server answers with a cover that may be cached for good (null for Komga)</param>
+    public Task<KomgaThumbnailResponse> GetSeriesThumbnailAsync(string seriesId, string? eTag, CancellationToken cancellationToken = default, string? thumbnailId = null)
     {
-        return GetThumbnailAsync($"api/v1/series/{seriesId}/thumbnail", eTag, cancellationToken);
+        return GetThumbnailAsync(WithVersion($"api/v1/series/{seriesId}/thumbnail", thumbnailId), eTag, cancellationToken);
     }
 
     /// <summary>
@@ -599,9 +601,16 @@ public class KomgaApiService : IDisposable
     /// <summary>
     /// Gets the book thumbnail, conditionally: with an ETag the server answers 304 when the thumbnail didn't change
     /// </summary>
-    public Task<KomgaThumbnailResponse> GetBookThumbnailAsync(string bookId, string? eTag, CancellationToken cancellationToken = default)
+    /// <param name="thumbnailId">StripWolf Server: the book's <see cref="KomgaBook.ThumbnailId"/>, sent as <c>?v=</c> so the
+    /// server answers with a cover that may be cached for good (null for Komga)</param>
+    public Task<KomgaThumbnailResponse> GetBookThumbnailAsync(string bookId, string? eTag, CancellationToken cancellationToken = default, string? thumbnailId = null)
     {
-        return GetThumbnailAsync($"api/v1/books/{bookId}/thumbnail", eTag, cancellationToken);
+        return GetThumbnailAsync(WithVersion($"api/v1/books/{bookId}/thumbnail", thumbnailId), eTag, cancellationToken);
+    }
+
+    private static string WithVersion(string url, string? thumbnailId)
+    {
+        return string.IsNullOrEmpty(thumbnailId) ? url : $"{url}?v={Uri.EscapeDataString(thumbnailId)}";
     }
 
     private async Task<KomgaThumbnailResponse> GetThumbnailAsync(string url, string? eTag, CancellationToken cancellationToken)
@@ -1539,6 +1548,85 @@ public class KomgaApiService : IDisposable
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// One page of <c>GET api/stripwolf/v1/sync</c> (StripWolf Server with the <see cref="StripWolfCapabilities.SyncFeature"/>
+    /// feature): with <paramref name="since"/> the changes since that cursor, with <paramref name="continuation"/> the next page of
+    /// a full pass, with neither the first page of a full pass. Connection errors are thrown.
+    /// </summary>
+    /// <returns>The page; a refused cursor (400) is answered like the server asking for a resync; null for any other refusal</returns>
+    public async Task<StripWolfSyncResponse?> GetSyncAsync(long? since, string? continuation, int limit, CancellationToken cancellationToken = default)
+    {
+        EnsureConfigured();
+
+        var url = $"api/stripwolf/v1/sync?limit={limit.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        if (since is { } cursor)
+        {
+            url += $"&since={cursor.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        }
+        else if (!string.IsNullOrEmpty(continuation))
+        {
+            url += $"&continuation={Uri.EscapeDataString(continuation)}";
+        }
+
+        using var response = await _httpClient!.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.BadRequest && since is not null)
+        {
+            // A cursor this server never gave out (e.g. its database was replaced): start over
+            Logger.Info($"StripWolf Server refused the sync cursor {since}, starting a full sync");
+            return new StripWolfSyncResponse { Resync = true };
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            Logger.Warning($"StripWolf Server refused the sync: {(int)response.StatusCode} {response.ReasonPhrase}");
+            return null;
+        }
+
+        try
+        {
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            return await JsonSerializer.DeserializeAsync(stream, StripWolfJsonContext.Default.StripWolfSyncResponse, cancellationToken);
+        }
+        catch (JsonException ex)
+        {
+            Logger.Warning($"StripWolf Server sent an unreadable sync answer: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Several covers in one <c>POST api/stripwolf/v1/thumbnails</c> (StripWolf Server with the
+    /// <see cref="StripWolfCapabilities.ThumbnailBatchFeature"/> feature). Connection errors are thrown.
+    /// </summary>
+    /// <returns>The records in request order (fewer than the items when the answer broke off), null when the server refused
+    /// the batch or answered something unexpected</returns>
+    public async Task<List<ThumbnailBatchRecord>?> GetThumbnailBatchAsync(IReadOnlyList<ThumbnailBatchRequestItem> items, CancellationToken cancellationToken = default)
+    {
+        EnsureConfigured();
+
+        var json = JsonSerializer.Serialize(new ThumbnailBatchRequest { Items = items.ToList() }, StripWolfJsonContext.Default.ThumbnailBatchRequest);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "api/stripwolf/v1/thumbnails");
+        request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(StripWolfThumbnailBatch.MediaType));
+        using var response = await _httpClient!.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            Logger.Warning($"StripWolf Server refused the thumbnail batch: {(int)response.StatusCode} {response.ReasonPhrase}");
+            return null;
+        }
+
+        try
+        {
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            return await StripWolfThumbnailBatch.ReadAsync(stream, items.Count, cancellationToken);
+        }
+        catch (InvalidDataException ex)
+        {
+            Logger.Warning($"StripWolf Server sent an unreadable thumbnail batch: {ex.Message}");
+            return null;
+        }
     }
 
     #endregion
