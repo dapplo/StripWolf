@@ -118,6 +118,27 @@ public sealed class KomgaSyncServiceTests
         private LoopbackResponse Handle(LoopbackRequest request)
         {
             var path = request.PathAndQuery.Split('?')[0];
+            if (request.Method == "GET" && path == "/api/stripwolf/v1/capabilities")
+            {
+                return CapabilitiesJson is null ? LoopbackResponse.Status(404) : LoopbackResponse.Json(CapabilitiesJson);
+            }
+
+            if (request.Method == "PUT" && path == "/api/stripwolf/v1/read-progress")
+            {
+                return BatchResponder(request);
+            }
+
+            // A StripWolf Server serves the Komga endpoints under api/stripwolf/v1 too (the app uses them there)
+            const string stripWolfApi = "/api/stripwolf/v1/";
+            if (path.StartsWith(stripWolfApi, StringComparison.Ordinal))
+            {
+                if (CapabilitiesJson is null)
+                {
+                    return LoopbackResponse.Status(404);
+                }
+                path = "/api/v1/" + path[stripWolfApi.Length..];
+            }
+
             if (request.Method == "GET" && path == $"/api/v1/books/{BookId}")
             {
                 if (BookStatus is { } status)
@@ -143,16 +164,6 @@ public sealed class KomgaSyncServiceTests
             if (request.Method == "PATCH" && path.StartsWith("/api/v1/books/", StringComparison.Ordinal) && path.EndsWith("/read-progress", StringComparison.Ordinal))
             {
                 return LoopbackResponse.Status(ReadProgressStatus);
-            }
-
-            if (request.Method == "GET" && path == "/api/stripwolf/v1/capabilities")
-            {
-                return CapabilitiesJson is null ? LoopbackResponse.Status(404) : LoopbackResponse.Json(CapabilitiesJson);
-            }
-
-            if (request.Method == "PUT" && path == "/api/stripwolf/v1/read-progress")
-            {
-                return BatchResponder(request);
             }
 
             return LoopbackResponse.Status(404);
@@ -347,7 +358,7 @@ public sealed class KomgaSyncServiceTests
 
         Assert.Equal(KomgaSyncState.Synced, comic.KomgaSyncState);
         Assert.Equal((1, false), ParseProgress(Assert.Single(context.ReadProgressRequests)));
-        var authorization = Assert.Single(context.Server.Requests).Headers["Authorization"];
+        var authorization = Assert.Single(context.RequestsWithoutDetection).Headers["Authorization"];
         Assert.StartsWith("Basic ", authorization);
     }
 
@@ -430,7 +441,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncAllComicsAsync();
 
-        Assert.Single(context.Server.Requests, request => request.Method == "GET");
+        Assert.Single(context.RequestsWithoutDetection, request => request.Method == "GET");
         Assert.NotNull(await context.Host.Database.GetComicAsync(first.Id));
     }
 
@@ -541,7 +552,7 @@ public sealed class KomgaSyncServiceTests
 
         var stored = await context.Host.Database.GetComicAsync(comic.Id);
         Assert.Equal(19, stored!.CurrentPage);
-        var request = Assert.Single(context.Server.Requests);
+        var request = Assert.Single(context.RequestsWithoutDetection);
         Assert.Equal("POST", request.Method);
         Assert.Equal("/api/v1/books/list", request.PathAndQuery.Split('?')[0]);
         using var body = JsonDocument.Parse(request.Body);
@@ -561,7 +572,7 @@ public sealed class KomgaSyncServiceTests
         await context.Sync.SyncAllComicsAsync();
 
         Assert.Equal(19, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
-        Assert.Equal(new[] { "POST", "GET" }, context.Server.Requests.Select(request => request.Method));
+        Assert.Equal(new[] { "POST", "GET" }, context.RequestsWithoutDetection.Select(request => request.Method));
     }
 
     [Fact]
@@ -576,7 +587,7 @@ public sealed class KomgaSyncServiceTests
         await context.Sync.SyncAllComicsAsync();
 
         Assert.Equal(19, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
-        Assert.Equal(new[] { "POST", "GET" }, context.Server.Requests.Select(request => request.Method));
+        Assert.Equal(new[] { "POST", "GET" }, context.RequestsWithoutDetection.Select(request => request.Method));
     }
 
     private static Task QueueProgressAsync(Context context, Comic comic, int page)

@@ -45,7 +45,7 @@ public sealed class StripWolfServerApiTests
 
     private static (KomgaApiService Service, FakeKomgaServer Server) Create(Func<RecordedRequest, HttpResponseMessage> responder)
     {
-        var fake = new FakeKomgaServer(responder);
+        var fake = new FakeKomgaServer(responder) { AnswersDetectionAsKomga = false };
         var service = new KomgaApiService(fake.CreateHandler);
         service.Configure(new KomgaServer { Id = 1, Name = "Test", BaseUrl = "https://comics.example.org/sw", ApiKey = "key" });
         return (service, fake);
@@ -198,5 +198,120 @@ public sealed class StripWolfServerApiTests
         var (service, _) = Create(_ => FakeKomgaServer.Json(body, (HttpStatusCode)statusCode));
 
         Assert.Null(await service.PutReadProgressBatchAsync([new ReadProgressBatchItem { BookId = "B1", Page = 1, Timestamp = DateTime.UtcNow }]));
+    }
+
+    private static HttpResponseMessage StripWolfServer(RecordedRequest request)
+    {
+        if (request.Path.EndsWith("/capabilities", StringComparison.Ordinal))
+        {
+            return FakeKomgaServer.Json(CapabilitiesJson);
+        }
+
+        return request.Path.EndsWith("/libraries", StringComparison.Ordinal)
+            ? FakeKomgaServer.Json("[]")
+            : FakeKomgaServer.Json("""{"content":[],"totalElements":0,"totalPages":0,"last":true,"size":20,"number":0,"first":true,"empty":true}""");
+    }
+
+    [Fact]
+    public async Task StripWolfServer_KomgaRequests_GoToTheStripWolfApi()
+    {
+        var (service, server) = Create(StripWolfServer);
+
+        await service.GetLibrariesAsync();
+        await service.GetSeriesAsync(page: 2, size: 50, libraryId: "LIB1");
+        await service.GetBooksAsync(page: 0, size: 10);
+
+        var requests = server.Requests;
+        Assert.Equal("/sw/api/stripwolf/v1/capabilities", requests[0].Path);
+        Assert.Equal("/sw/api/stripwolf/v1/libraries", requests[1].Path);
+        Assert.Equal("/sw/api/stripwolf/v1/series/list", requests[2].Path);
+        Assert.Equal("?page=2&size=50&sort=metadata.titleSort,asc", requests[2].Query);
+        Assert.Contains("LIB1", requests[2].Body);
+        Assert.StartsWith("/sw/api/stripwolf/v1/books", requests[3].Path);
+        Assert.Equal(4, requests.Count);
+        Assert.All(requests, request => Assert.Equal("key", request.Header("X-API-Key")));
+        Assert.Equal(StripWolfServerKind.StripWolf, service.ServerKind);
+    }
+
+    [Fact]
+    public async Task StripWolfServer_ThumbnailUrls_UseTheStripWolfApiOnceKnown()
+    {
+        var (service, _) = Create(StripWolfServer);
+        Assert.Equal("https://comics.example.org/sw/api/v1/books/B1/thumbnail", service.GetBookThumbnailUrl("B1"));
+
+        await service.GetLibrariesAsync();
+
+        Assert.Equal("https://comics.example.org/sw/api/stripwolf/v1/books/B1/thumbnail", service.GetBookThumbnailUrl("B1"));
+        Assert.Equal("https://comics.example.org/sw/api/stripwolf/v1/series/S1/thumbnail", service.GetSeriesThumbnailUrl("S1"));
+        Assert.Equal("https://comics.example.org/sw/api/stripwolf/v1/readlists/R1/thumbnail", service.GetReadListThumbnailUrl("R1"));
+    }
+
+    [Fact]
+    public async Task Komga_KomgaRequests_StayOnTheKomgaApi_AndAreDetectedOnce()
+    {
+        var (service, server) = Create(request => request.Path.EndsWith("/capabilities", StringComparison.Ordinal)
+            ? FakeKomgaServer.Status(HttpStatusCode.NotFound)
+            : FakeKomgaServer.Json("[]"));
+
+        await service.GetLibrariesAsync();
+        await service.GetLibrariesAsync();
+
+        Assert.Equal(new[] { "/sw/api/stripwolf/v1/capabilities", "/sw/api/v1/libraries", "/sw/api/v1/libraries" }, server.Requests.Select(request => request.Path));
+        Assert.Equal(StripWolfServerKind.Komga, service.ServerKind);
+        Assert.Equal("https://comics.example.org/sw/api/v1/books/B1/thumbnail", service.GetBookThumbnailUrl("B1"));
+    }
+
+    [Fact]
+    public async Task NoClearAnswer_UsesTheKomgaApi_AndDoesNotAskBeforeEveryRequest()
+    {
+        var (service, server) = Create(request => request.Path.EndsWith("/capabilities", StringComparison.Ordinal)
+            ? FakeKomgaServer.Status(HttpStatusCode.BadGateway)
+            : FakeKomgaServer.Json("[]"));
+
+        await service.GetLibrariesAsync();
+        await service.GetLibrariesAsync();
+
+        Assert.Equal(new[] { "/sw/api/stripwolf/v1/capabilities", "/sw/api/v1/libraries", "/sw/api/v1/libraries" }, server.Requests.Select(request => request.Path));
+        Assert.Equal(StripWolfServerKind.Unknown, service.ServerKind);
+    }
+
+    [Fact]
+    public async Task ConcurrentFirstRequests_ShareOneDetection()
+    {
+        var release = new TaskCompletionSource();
+        var fake = new FakeKomgaServer(async (request, _) =>
+        {
+            if (request.Path.EndsWith("/capabilities", StringComparison.Ordinal))
+            {
+                await release.Task;
+                return FakeKomgaServer.Json(CapabilitiesJson);
+            }
+            return FakeKomgaServer.Json("[]");
+        }) { AnswersDetectionAsKomga = false };
+        using var service = new KomgaApiService(fake.CreateHandler);
+        service.Configure(new KomgaServer { Id = 1, Name = "Test", BaseUrl = "https://comics.example.org", ApiKey = "key" });
+
+        var calls = Enumerable.Range(0, 5).Select(_ => service.GetLibrariesAsync()).ToList();
+        await Task.Delay(50);
+        release.SetResult();
+        await Task.WhenAll(calls);
+
+        Assert.Single(fake.Requests, request => request.Path == "/api/stripwolf/v1/capabilities");
+        Assert.Equal(5, fake.Requests.Count(request => request.Path == "/api/stripwolf/v1/libraries"));
+    }
+
+    [Theory]
+    [InlineData("https://comics.example.org/sw/api/stripwolf/v1")]
+    [InlineData("https://comics.example.org/sw/api/stripwolf/v1/")]
+    [InlineData("https://comics.example.org/sw/api/v2")]
+    public async Task BaseUrl_WithAnApiPath_IsNormalized(string baseUrl)
+    {
+        var fake = new FakeKomgaServer(StripWolfServer) { AnswersDetectionAsKomga = false };
+        using var service = new KomgaApiService(fake.CreateHandler);
+        service.Configure(new KomgaServer { Id = 1, Name = "Test", BaseUrl = baseUrl, ApiKey = "key" });
+
+        await service.GetLibrariesAsync();
+
+        Assert.Equal("https://comics.example.org/sw/api/stripwolf/v1/libraries", fake.Requests[^1].Uri.ToString());
     }
 }
