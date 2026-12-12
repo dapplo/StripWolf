@@ -465,6 +465,7 @@ public partial class App : Application
         }
         services.AddSingleton<LocalImportService>();
         services.AddSingleton<KomgaSyncService>();
+        services.AddSingleton<StripWolfCatalogueService>();
 
         // Register view models
         services.AddSingleton<LibraryViewModel>();

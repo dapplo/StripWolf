@@ -344,6 +344,12 @@
             <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"/>
           </Border>
 
+          <!-- StripWolf Server not reachable: its local catalogue is shown -->
+          <Border Background="#E3F2FD" CornerRadius="8" Padding="12"
+                  IsVisible="{Binding OfflineHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding OfflineHint}" Foreground="#0D47A1" TextWrapping="Wrap"/>
+          </Border>
+
           <!-- Komga server too old: StripWolf falls back to the deprecated API -->
           <Border Background="#FFF8E1" CornerRadius="8" Padding="12"
                   IsVisible="{Binding ServerUpdateHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

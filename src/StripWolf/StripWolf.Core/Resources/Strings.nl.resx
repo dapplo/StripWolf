@@ -1366,6 +1366,9 @@
   <data name="KomgaLoadSeriesFailed" xml:space="preserve">
     <value>Series laden mislukt: {0}</value>
   </data>
+  <data name="KomgaOfflineCatalogue" xml:space="preserve">
+    <value>Geen verbinding met de server: de strips die op dit apparaat zijn opgeslagen worden getoond. Gedownloade strips kunnen worden gelezen, andere zodra de server weer bereikbaar is.</value>
+  </data>
   <data name="KomgaLoadBooksFailed" xml:space="preserve">
     <value>Boeken laden mislukt: {0}</value>
   </data>

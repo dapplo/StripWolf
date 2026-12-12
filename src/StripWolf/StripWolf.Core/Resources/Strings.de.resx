@@ -1356,6 +1356,9 @@
   <data name="KomgaLoadSeriesFailed" xml:space="preserve">
     <value>Serien konnten nicht geladen werden: {0}</value>
   </data>
+  <data name="KomgaOfflineCatalogue" xml:space="preserve">
+    <value>Keine Verbindung zum Server: Es werden die auf diesem Gerät gespeicherten Comics angezeigt. Heruntergeladene Comics können gelesen werden, andere erst wieder mit Verbindung zum Server.</value>
+  </data>
   <data name="KomgaLoadBooksFailed" xml:space="preserve">
     <value>Bücher konnten nicht geladen werden: {0}</value>
   </data>

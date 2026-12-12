@@ -50,6 +50,7 @@ public partial class KomgaViewModel : ViewModelBase
     private readonly SettingsService _settingsService;
     private readonly DatabaseService _databaseService;
     private readonly IExternalLinkService _externalLinkService;
+    private readonly StripWolfCatalogueService _catalogue;
 
     public event EventHandler? ConfigureServerRequested;
 
@@ -159,6 +160,26 @@ public partial class KomgaViewModel : ViewModelBase
     /// </summary>
     [ObservableProperty]
     private string _serverUpdateHint = string.Empty;
+
+    /// <summary>
+    /// Shown while a StripWolf Server can't be reached and its local catalogue is browsed instead
+    /// </summary>
+    [ObservableProperty]
+    private string _offlineHint = string.Empty;
+
+    /// <summary>
+    /// The active server whose finished local catalogue (StripWolf Server only) is browsed and searched instead of asking the
+    /// server; null for Komga and until the first full pass of a StripWolf Server is done
+    /// </summary>
+    private int? _catalogueServerId;
+
+    /// <summary>
+    /// The active StripWolf Server could not be reached: everything shown comes from its local catalogue
+    /// </summary>
+    private bool _isOffline;
+
+    private DateTime _lastCatalogueSyncUtc = DateTime.MinValue;
+    private static readonly TimeSpan CatalogueSyncInterval = TimeSpan.FromMinutes(1);
 
     [ObservableProperty]
     private ObservableCollection<KomgaServer> _configuredServers = [];
@@ -737,7 +758,8 @@ public partial class KomgaViewModel : ViewModelBase
         ImportQueueService importQueueService,
         SettingsService settingsService,
         DatabaseService databaseService,
-        IExternalLinkService externalLinkService)
+        IExternalLinkService externalLinkService,
+        StripWolfCatalogueService catalogue)
     {
         _komgaApiServiceFactory = komgaApiServiceFactory;
         _komgaApiService = _inactiveKomgaApiService;
@@ -746,6 +768,8 @@ public partial class KomgaViewModel : ViewModelBase
         _settingsService = settingsService;
         _databaseService = databaseService;
         _externalLinkService = externalLinkService;
+        _catalogue = catalogue;
+        _catalogue.CatalogueChanged += OnCatalogueChanged;
         Title = Loc.Instance.Komga;
 
         RegisterHomeSectionLayoutState(KeepReadingSection);
@@ -1070,7 +1094,10 @@ public partial class KomgaViewModel : ViewModelBase
         try
         {
             // Search series
-            var seriesResults = await _komgaApiService.SearchSeriesAsync(SearchText, 0, _searchLimit);
+            var useCatalogue = TryGetCatalogueServer(out var catalogueServerId);
+            var seriesResults = useCatalogue
+                ? await _catalogue.SearchSeriesAsync(catalogueServerId, SearchText, _searchLimit)
+                : await _komgaApiService.SearchSeriesAsync(SearchText, 0, _searchLimit);
             ClearAndReleaseThumbnails(SearchSeriesResults);
             var newSeries = new List<KomgaSeriesDisplay>();
             foreach (var s in seriesResults.Content)
@@ -1086,7 +1113,9 @@ public partial class KomgaViewModel : ViewModelBase
             }
 
             // Search books
-            var bookResults = await _komgaApiService.SearchBooksAsync(SearchText, 0, _searchLimit);
+            var bookResults = useCatalogue
+                ? await _catalogue.SearchBooksAsync(catalogueServerId, SearchText, _searchLimit)
+                : await _komgaApiService.SearchBooksAsync(SearchText, 0, _searchLimit);
             ClearAndReleaseThumbnails(SearchBookResults);
             var newBooks = new List<KomgaBookDisplay>();
             foreach (var b in bookResults.Content)
@@ -1155,10 +1184,14 @@ public partial class KomgaViewModel : ViewModelBase
             return;
         }
 
-        if (_initializeTask is not null && IsConnected)
+        if (_initializeTask is not null && IsConnected && !_isOffline)
         {
             // Reading progress changes while reading, refresh the smart lists when their cache expired
             await LoadSmartListsAsync(useCache: true);
+            if (_activeServer is { } server && DateTime.UtcNow - _lastCatalogueSyncUtc > CatalogueSyncInterval)
+            {
+                _ = SyncCatalogueAsync(server, _komgaApiService);
+            }
             return;
         }
 
@@ -1274,7 +1307,9 @@ public partial class KomgaViewModel : ViewModelBase
         try
         {
             ClearAndReleaseThumbnails(KeepReadingBooks);
-            var keepReading = await _komgaApiService.GetBooksInProgressAsync(0, _smartListSize);
+            var keepReading = _isOffline && TryGetCatalogueServer(out var catalogueServerId)
+                ? await _catalogue.GetBooksInProgressAsync(catalogueServerId, _smartListSize)
+                : await _komgaApiService.GetBooksInProgressAsync(0, _smartListSize);
             HasKeepReading = keepReading.Content.Count > 0;
             
             var newDisplays = new List<KomgaBookDisplay>();
@@ -1311,7 +1346,10 @@ public partial class KomgaViewModel : ViewModelBase
         try
         {
             ClearAndReleaseThumbnails(OnDeckBooks);
-            var onDeck = await _komgaApiService.GetBooksOnDeckAsync(0, _smartListSize);
+            // On Deck needs the server's rules (next unread book of series in progress): nothing without a connection
+            var onDeck = _isOffline
+                ? new KomgaPage<KomgaBook>()
+                : await _komgaApiService.GetBooksOnDeckAsync(0, _smartListSize);
             HasOnDeck = onDeck.Content.Count > 0;
             
             var newDisplays = new List<KomgaBookDisplay>();
@@ -1348,7 +1386,9 @@ public partial class KomgaViewModel : ViewModelBase
         try
         {
             ClearAndReleaseThumbnails(RecentlyAddedBooks);
-            var recentBooks = await _komgaApiService.GetBooksLatestAsync(0, _smartListSize);
+            var recentBooks = _isOffline && TryGetCatalogueServer(out var catalogueServerId)
+                ? await _catalogue.GetBooksLatestAsync(catalogueServerId, _smartListSize)
+                : await _komgaApiService.GetBooksLatestAsync(0, _smartListSize);
             HasRecentBooks = recentBooks.Content.Count > 0;
             
             var newDisplays = new List<KomgaBookDisplay>();
@@ -1385,7 +1425,9 @@ public partial class KomgaViewModel : ViewModelBase
         try
         {
             ClearAndReleaseThumbnails(RecentlyAddedSeries);
-            var recentSeries = await _komgaApiService.GetSeriesLatestAsync(0, _smartListSize);
+            var recentSeries = _isOffline && TryGetCatalogueServer(out var catalogueServerId)
+                ? await _catalogue.GetSeriesLatestAsync(catalogueServerId, _smartListSize)
+                : await _komgaApiService.GetSeriesLatestAsync(0, _smartListSize);
             HasRecentSeries = recentSeries.Content.Count > 0;
             
             var newDisplays = new List<KomgaSeriesDisplay>();
@@ -1425,7 +1467,9 @@ public partial class KomgaViewModel : ViewModelBase
 
         try
         {
-            var libs = await _komgaApiService.GetLibrariesAsync();
+            var libs = _isOffline && TryGetCatalogueServer(out var catalogueServerId)
+                ? await _catalogue.GetLibrariesAsync(catalogueServerId) ?? []
+                : await _komgaApiService.GetLibrariesAsync();
             Libraries.Clear();
             foreach (var lib in libs)
             {
@@ -1471,7 +1515,15 @@ public partial class KomgaViewModel : ViewModelBase
             ClearAndReleaseThumbnails(Series);
             ClearAndReleaseThumbnails(Books);
 
-            var series = await _komgaApiService.GetSeriesAsync(seriesId);
+            KomgaSeries? series = null;
+            if (TryGetCatalogueServer(out var catalogueServerId))
+            {
+                series = await _catalogue.GetSeriesAsync(catalogueServerId, seriesId);
+            }
+            if (series is null && !_isOffline)
+            {
+                series = await _komgaApiService.GetSeriesAsync(seriesId);
+            }
             if (series != null)
             {
                 // Find and set the library
@@ -1549,6 +1601,9 @@ public partial class KomgaViewModel : ViewModelBase
         {
             _komgaApiService = _inactiveKomgaApiService;
             _activeServer = null;
+            _catalogueServerId = null;
+            _isOffline = false;
+            OfflineHint = string.Empty;
             UpdateSelectedServer(null);
             OnPropertyChanged(nameof(ServerUsername));
             OnPropertyChanged(nameof(ServerPassword));
@@ -1580,6 +1635,13 @@ public partial class KomgaViewModel : ViewModelBase
 
         var activeKomgaApiService = _komgaApiServiceFactory.GetForServer(activeServer);
         var isConnected = await Task.Run(() => activeKomgaApiService.TestConnectionAsync());
+        var hasCatalogue = await _catalogue.IsAvailableAsync(activeServer);
+        if (!isConnected && hasCatalogue)
+        {
+            await ApplyOfflineServerAsync(activeServer, activeKomgaApiService, previousServer);
+            return;
+        }
+
         if (!isConnected)
         {
             _komgaApiService = previousServer is not null ? previousKomgaApiService : _inactiveKomgaApiService;
@@ -1590,6 +1652,9 @@ public partial class KomgaViewModel : ViewModelBase
 
         _komgaApiService = activeKomgaApiService;
         _activeServer = activeServer;
+        _catalogueServerId = hasCatalogue ? activeServer.Id : null;
+        _isOffline = false;
+        OfflineHint = string.Empty;
         ServerUpdateHint = string.Empty;
         UpdateSelectedServer(activeServer);
         OnPropertyChanged(nameof(ServerUsername));
@@ -1626,8 +1691,9 @@ public partial class KomgaViewModel : ViewModelBase
         }
         else if (activeServer.Type == ServerType.StripWolf)
         {
-            // Read the features of the StripWolf Server (e.g. for the batched reading progress), the service keeps the answer
-            _ = Task.Run(() => activeKomgaApiService.GetStripWolfCapabilitiesAsync());
+            // Reads the features of the StripWolf Server (e.g. for the batched reading progress, the service keeps the
+            // answer) and brings its local catalogue up to date
+            _ = SyncCatalogueAsync(activeServer, activeKomgaApiService);
         }
     }
 
@@ -1659,6 +1725,110 @@ public partial class KomgaViewModel : ViewModelBase
         {
             Logger.Info($"Finding out the type of server {serverId} failed: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// The StripWolf Server can't be reached, but its catalogue is on the device: browse and search it (covers come from the
+    /// cover cache), until the next refresh finds the server again
+    /// </summary>
+    private async Task ApplyOfflineServerAsync(KomgaServer server, KomgaApiService apiService, KomgaServer? previousServer)
+    {
+        _komgaApiService = apiService;
+        _activeServer = server;
+        _catalogueServerId = server.Id;
+        _isOffline = true;
+        UpdateSelectedServer(server);
+        OnPropertyChanged(nameof(ServerUsername));
+        OnPropertyChanged(nameof(ServerPassword));
+        OnPropertyChanged(nameof(BrowsingServerName));
+        if (previousServer?.Id != server.Id)
+        {
+            ResetNavigationState();
+        }
+        else
+        {
+            ResetLoadingCancellation();
+        }
+
+        ResetCaches();
+        ErrorMessage = string.Empty;
+        ServerUpdateHint = string.Empty;
+        OfflineHint = Resources.Loc.Instance.KomgaOfflineCatalogue;
+        IsConnected = true;
+
+        await LoadLibrariesAsync();
+        await LoadSmartListsAsync(useCache: false);
+    }
+
+    /// <summary>
+    /// Updates the local catalogue of a StripWolf Server in the background (a no-op for Komga)
+    /// </summary>
+    private async Task SyncCatalogueAsync(KomgaServer server, KomgaApiService apiService)
+    {
+        _lastCatalogueSyncUtc = DateTime.UtcNow;
+        try
+        {
+            await Task.Run(() => _catalogue.SyncAsync(server, apiService));
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"The catalogue of '{server.Name}' could not be updated", ex);
+        }
+    }
+
+    private void OnCatalogueChanged(object? sender, int serverId)
+    {
+        Dispatcher.UIThread.Post(async () =>
+        {
+            // async void (posted async lambda): exceptions must not escape
+            try
+            {
+                if (_activeServer is not { } server || server.Id != serverId || _catalogueServerId == serverId)
+                {
+                    return;
+                }
+
+                // The first full pass finished: from now on browsing and search run on the device
+                if (await _catalogue.IsAvailableAsync(server) && _activeServer?.Id == serverId)
+                {
+                    _catalogueServerId = serverId;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("The catalogue state could not be read", ex);
+            }
+        });
+    }
+
+    /// <summary>
+    /// The id of the active server when its local catalogue is to be used
+    /// </summary>
+    private bool TryGetCatalogueServer(out int serverId)
+    {
+        if (_catalogueServerId is { } id && id == _activeServer?.Id)
+        {
+            serverId = id;
+            return true;
+        }
+
+        serverId = 0;
+        return false;
+    }
+
+    private Task<KomgaPage<KomgaSeries>> GetSeriesPageAsync(int page, int size, string? libraryId, string? searchPrefix)
+    {
+        return TryGetCatalogueServer(out var serverId)
+            ? _catalogue.GetSeriesAsync(serverId, page, size, libraryId, searchPrefix)
+            : _komgaApiService.GetSeriesAsync(page: page, size: size, libraryId: libraryId, searchPrefix: searchPrefix);
+    }
+
+    private Task<KomgaPage<KomgaBook>> GetBooksPageAsync(string seriesId, int page, int size)
+    {
+        // The catalogue has every book of the series in one page
+        return TryGetCatalogueServer(out var serverId)
+            ? _catalogue.GetBooksForSeriesAsync(serverId, seriesId)
+            : _komgaApiService.GetBooksForSeriesAsync(seriesId, page, size);
     }
 
     /// <summary>
@@ -1819,11 +1989,7 @@ public partial class KomgaViewModel : ViewModelBase
             var prefix = SelectedSeriesPrefix;
             var pageSize = Math.Max(1, _settingsService.LoadSettings().KomgaSeriesPageSize);
             
-            var result = await _komgaApiService.GetSeriesAsync(
-                page: _currentPage,
-                size: pageSize,
-                libraryId: SelectedLibrary?.Id,
-                searchPrefix: prefix);
+            var result = await GetSeriesPageAsync(_currentPage, pageSize, SelectedLibrary?.Id, prefix);
 
             if (!ct.IsCancellationRequested)
             {
@@ -2193,10 +2359,7 @@ public partial class KomgaViewModel : ViewModelBase
         {
             IsBusy = true;
             var pageSize = Math.Max(1, _settingsService.LoadSettings().KomgaSeriesPageSize);
-            var result = await _komgaApiService.GetBooksForSeriesAsync(
-                SelectedSeries.Id,
-                page: _currentPage,
-                size: pageSize);
+            var result = await GetBooksPageAsync(SelectedSeries.Id, _currentPage, pageSize);
 
             var newDisplays = new List<KomgaBookDisplay>();
             foreach (var b in result.Content)
@@ -2250,7 +2413,7 @@ public partial class KomgaViewModel : ViewModelBase
             {
                 var pageSize = Math.Max(1, _settingsService.LoadSettings().KomgaSeriesPageSize);
                 var page = _currentPage;
-                var result = await _komgaApiService.GetBooksForSeriesAsync(seriesId, page, pageSize);
+                var result = await GetBooksPageAsync(seriesId, page, pageSize);
 
                 if (ct.IsCancellationRequested)
                     break;

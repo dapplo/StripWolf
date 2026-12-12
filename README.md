@@ -202,6 +202,14 @@ A StripWolf Server is also faster to keep in sync, on code paths of their own (K
 - **Covers**: StripWolf Server names the current cover of every series and book. A cached cover with that name is shown
   without asking the server at all (Komga covers are checked again after an hour), a changed cover is fetched at once, and the
   covers a screen still needs come in one request (`POST /api/stripwolf/v1/thumbnails`) instead of one request each.
+- **Catalogue on the device**: StripWolf keeps a copy of every series and book of a StripWolf Server on the device. It is
+  filled once in large pages of the same change log (an interrupted first fill continues where it stopped) and then kept
+  current with the changes since the last sync, when the Servers tab opens or is refreshed. Libraries, series lists, the books
+  of a series and search then come from the device, fast also with many thousands of comics; covers still load only for the
+  visible cards. Search ignores case and accents and matches titles, series, numbers, authors and ISBNs. Without a connection
+  the saved catalogue is shown (with a note), together with Keep Reading and the newest books and series; downloaded comics
+  can be read. When the server asks to start over, the old catalogue stays in use until the new one is complete.
+
 The `stripwolf://` links are registered by the Windows installer, the Linux `install.sh`, the macOS app and the Android and
 iOS apps.
 
