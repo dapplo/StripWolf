@@ -27,6 +27,12 @@ namespace StripWolf.Core.Services;
 /// a changed cover shows up within the hour), entries without one are fetched again after <see cref="MaxAge"/>.
 /// Entries are written atomically (a write cut off by a kill left a truncated file which never decoded again),
 /// and the cache is kept below <see cref="MaxCacheBytes"/>.
+/// <para>
+/// StripWolf Server names the current cover of every series and book (<c>thumbnailId</c>, which is also the cover's ETag):
+/// with that id (<c>currentETag</c>) an entry with the same ETag is used without asking the server at all, however old it is,
+/// and an entry with another ETag is fetched again at once (the cover changed). Komga sends no such id, its entries are
+/// revalidated as before.
+/// </para>
 /// </summary>
 public static class KomgaThumbnailCache
 {
@@ -69,14 +75,39 @@ public static class KomgaThumbnailCache
     /// </summary>
     /// <param name="fetch">Requests the thumbnail, with the cached ETag (null when there is none) for If-None-Match</param>
     /// <returns>The bytes, and the cache file they are stored in (null when they couldn't be cached)</returns>
+    /// <param name="currentETag">StripWolf Server: the id of the current cover (<c>thumbnailId</c>), null for Komga</param>
     public static Task<(byte[]? Bytes, string? CachePath)> GetOrFetchAsync(int serverId, string type, string itemId,
-        Func<string?, CancellationToken, Task<KomgaThumbnailResponse>> fetch, CancellationToken ct)
+        Func<string?, CancellationToken, Task<KomgaThumbnailResponse>> fetch, CancellationToken ct, string? currentETag = null)
     {
-        return GetOrFetchAsync(GetPath(serverId, type, itemId), fetch, ct);
+        return GetOrFetchAsync(GetPath(serverId, type, itemId), fetch, ct, currentETag);
+    }
+
+    /// <summary>
+    /// Compares ETags without the quotes and the weak marker: the cache stores the header value (<c>"id"</c>), StripWolf
+    /// Server's <c>thumbnailId</c> is the bare id.
+    /// </summary>
+    internal static bool SameETag(string? first, string? second)
+    {
+        if (first is null || second is null)
+        {
+            return false;
+        }
+
+        return NormalizeETag(first).SequenceEqual(NormalizeETag(second));
+    }
+
+    private static ReadOnlySpan<char> NormalizeETag(string eTag)
+    {
+        var span = eTag.AsSpan().Trim();
+        if (span.StartsWith("W/", StringComparison.Ordinal))
+        {
+            span = span[2..];
+        }
+        return span.Trim('"');
     }
 
     internal static async Task<(byte[]? Bytes, string? CachePath)> GetOrFetchAsync(string cachePath,
-        Func<string?, CancellationToken, Task<KomgaThumbnailResponse>> fetch, CancellationToken ct)
+        Func<string?, CancellationToken, Task<KomgaThumbnailResponse>> fetch, CancellationToken ct, string? currentETag = null)
     {
         byte[]? cachedBytes = null;
         string? cachedETag = null;
@@ -96,10 +127,21 @@ public static class KomgaThumbnailCache
             if (cachedBytes is { Length: > 0 })
             {
                 cachedETag = ReadETag(cachePath);
-                var age = DateTime.UtcNow - cacheFile.LastWriteTimeUtc;
-                if (age < (cachedETag is null ? MaxAge : RevalidateAfter))
+                if (currentETag is not null)
                 {
-                    return (cachedBytes, cachePath);
+                    // StripWolf Server: the cover id says whether the cached cover is still the current one
+                    if (SameETag(cachedETag, currentETag))
+                    {
+                        return (cachedBytes, cachePath);
+                    }
+                }
+                else
+                {
+                    var age = DateTime.UtcNow - cacheFile.LastWriteTimeUtc;
+                    if (age < (cachedETag is null ? MaxAge : RevalidateAfter))
+                    {
+                        return (cachedBytes, cachePath);
+                    }
                 }
             }
         }

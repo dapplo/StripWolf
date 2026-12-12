@@ -182,4 +182,39 @@ public sealed class KomgaThumbnailCacheTests : IDisposable
         Assert.True(File.Exists(newest));
         Assert.True(File.Exists(newest + ".etag"));
     }
+
+    [Fact]
+    public async Task GetOrFetchAsync_StripWolfCoverId_SameAsTheCachedETag_UsesTheCacheHoweverOld()
+    {
+        var path = CreateCachedThumbnail([1, 2, 3], TimeSpan.FromDays(400), "\"0THUMB1\"");
+        var fetcher = new Fetcher(new KomgaThumbnailResponse(false, [9], "\"0THUMB1\""));
+
+        var (bytes, _) = await KomgaThumbnailCache.GetOrFetchAsync(path, fetcher.FetchAsync, CancellationToken.None, currentETag: "0THUMB1");
+
+        Assert.Equal(new byte[] { 1, 2, 3 }, bytes);
+        Assert.Empty(fetcher.ETags);
+    }
+
+    [Fact]
+    public async Task GetOrFetchAsync_StripWolfCoverId_Changed_FetchesAtOnce()
+    {
+        var path = CreateCachedThumbnail([1, 2, 3], TimeSpan.FromMinutes(1), "\"0THUMB1\"");
+        var fetcher = new Fetcher(new KomgaThumbnailResponse(false, [9], "\"0THUMB2\""));
+
+        var (bytes, _) = await KomgaThumbnailCache.GetOrFetchAsync(path, fetcher.FetchAsync, CancellationToken.None, currentETag: "0THUMB2");
+
+        Assert.Equal(new byte[] { 9 }, bytes);
+        Assert.Equal(new string?[] { "\"0THUMB1\"" }, fetcher.ETags);
+        Assert.Equal("\"0THUMB2\"", File.ReadAllText(path + ".etag"));
+    }
+
+    [Theory]
+    [InlineData("\"abc\"", "abc", true)]
+    [InlineData("W/\"abc\"", "abc", true)]
+    [InlineData("abc", "abd", false)]
+    [InlineData(null, "abc", false)]
+    public void SameETag_IgnoresQuotesAndTheWeakMarker(string? first, string second, bool expected)
+    {
+        Assert.Equal(expected, KomgaThumbnailCache.SameETag(first, second));
+    }
 }
