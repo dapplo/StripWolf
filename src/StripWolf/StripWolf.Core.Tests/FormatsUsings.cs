@@ -17,9 +17,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// The ACBF types of the shared NuGet package Dapplo.StripWolf.Formats. Aliases, not the namespace: the package's
+// The ACBF types and the ComicInfo Manga values of the shared NuGet package Dapplo.StripWolf.Formats. Aliases, not the namespace: the package's
 // StripWolf.Formats.Metadata also has a ComicInfo, which would clash with the app's model.
 global using AcbfDocument = StripWolf.Formats.Metadata.AcbfDocument;
 global using AcbfFrame = StripWolf.Formats.Metadata.AcbfFrame;
 global using AcbfPage = StripWolf.Formats.Metadata.AcbfPage;
 global using AcbfPoint = StripWolf.Formats.Metadata.AcbfPoint;
+global using Manga = StripWolf.Formats.Metadata.Manga;

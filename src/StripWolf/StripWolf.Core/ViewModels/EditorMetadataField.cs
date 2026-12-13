@@ -162,6 +162,7 @@ public sealed partial class EditorMetadataField : ObservableObject
         Text("Letterer", info, i => i.Letterer, (i, v) => i.Letterer = v),
         Text("CoverArtist", info, i => i.CoverArtist, (i, v) => i.CoverArtist = v),
         Text("Editor", info, i => i.Editor, (i, v) => i.Editor = v),
+        Text("Translator", info, i => i.Translator, (i, v) => i.Translator = v),
         Text("Publisher", info, i => i.Publisher, (i, v) => i.Publisher = v),
         Text("Imprint", info, i => i.Imprint, (i, v) => i.Imprint = v),
         Text("Genre", info, i => i.Genre, (i, v) => i.Genre = v),
@@ -170,7 +171,7 @@ public sealed partial class EditorMetadataField : ObservableObject
         Text("LanguageISO", info, i => i.LanguageISO, (i, v) => i.LanguageISO = v),
         Text("Format", info, i => i.Format, (i, v) => i.Format = v),
         Choice<YesNo>("BlackAndWhite", info, i => i.BlackAndWhite, (i, v) => i.BlackAndWhite = v),
-        Choice<YesNo>("Manga", info, i => i.Manga, (i, v) => i.Manga = v),
+        Choice<Manga>("Manga", info, i => i.Manga, (i, v) => i.Manga = v),
         Text("Characters", info, i => i.Characters, (i, v) => i.Characters = v),
         Text("Teams", info, i => i.Teams, (i, v) => i.Teams = v),
         Text("Locations", info, i => i.Locations, (i, v) => i.Locations = v),
@@ -182,6 +183,9 @@ public sealed partial class EditorMetadataField : ObservableObject
             i => i.CommunityRating?.ToString(CultureInfo.InvariantCulture),
             (i, v) => i.CommunityRating = decimal.TryParse(v, NumberStyles.Number, CultureInfo.InvariantCulture, out var rating) ? rating : null,
             v => decimal.TryParse(v, NumberStyles.Number, CultureInfo.InvariantCulture, out var rating) && rating is >= 0 and <= 5),
-        Text("ScanInformation", info, i => i.ScanInformation, (i, v) => i.ScanInformation = v)
+        Text("ScanInformation", info, i => i.ScanInformation, (i, v) => i.ScanInformation = v),
+        Text("MainCharacterOrTeam", info, i => i.MainCharacterOrTeam, (i, v) => i.MainCharacterOrTeam = v),
+        Text("Review", info, i => i.Review, (i, v) => i.Review = v, multiLine: true),
+        Text("GTIN", info, i => i.GTIN, (i, v) => i.GTIN = v)
     ];
 }

@@ -202,7 +202,7 @@ public sealed class ComicEditorService
             }
 
             project.ComicInfo = await ReadComicInfoAsync(comicPath) ?? new ComicInfo { Title = Path.GetFileNameWithoutExtension(comicPath) };
-            project.RightToLeft = project.ComicInfo.Manga == YesNo.Yes;
+            project.RightToLeft = project.ComicInfo.Manga is Manga.Yes or Manga.YesAndRightToLeft;
             ApplyPageInfo(project);
             if (!await Task.Run(() => LoadAcbfPanels(project), cancellationToken))
             {

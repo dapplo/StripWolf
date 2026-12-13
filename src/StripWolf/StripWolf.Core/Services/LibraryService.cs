@@ -983,16 +983,7 @@ public class LibraryService
                     // Create new entry
                     var entry = archive.CreateEntry("ComicInfo.xml", CompressionLevel.Optimal);
                     using var entryStream = entry.Open();
-
-                    var settings = new System.Xml.XmlWriterSettings
-                    {
-                        Indent = true,
-                        Encoding = System.Text.Encoding.UTF8,
-                        OmitXmlDeclaration = false
-                    };
-
-                    using var writer = System.Xml.XmlWriter.Create(entryStream, settings);
-                    WriteComicInfo(writer, comicInfo);
+                    ComicInfoXmlService.Write(entryStream, comicInfo);
                 }
             }
             catch (Exception ex)
@@ -1502,27 +1493,13 @@ public class LibraryService
         {
             try
             {
-                var settings = new System.Xml.XmlWriterSettings
-                {
-                    Indent = true,
-                    Encoding = System.Text.Encoding.UTF8,
-                    OmitXmlDeclaration = false
-                };
-
-                using var writer = System.Xml.XmlWriter.Create(sidecarPath, settings);
-                WriteComicInfo(writer, comicInfo);
+                ComicInfoXmlService.Write(sidecarPath, comicInfo);
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Failed to write sidecar ComicInfo for {comicFilePath}: {ex.Message}");
             }
         });
-    }
-
-    private static void WriteComicInfo(System.Xml.XmlWriter writer, ComicInfo info)
-    {
-        // This used to be a copy of ComicInfoXmlService.Write (with the same AgeRating bug), use the single implementation
-        ComicInfoXmlService.Write(writer, info);
     }
 
     internal static string SanitizeFileName(string fileName)
