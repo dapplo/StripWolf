@@ -57,6 +57,7 @@
     <!-- For CBR (RAR) file support -->
     <PackageReference Include="SharpCompress" />
     <PackageReference Include="Dapplo.StripWolf.Server.Contracts" />
+    <PackageReference Include="Dapplo.StripWolf.Formats" />
     <PackageReference Include="GitVersion.MsBuild">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

@@ -74,15 +74,9 @@ public class ComicPanelDataService
         int width = 0, height = 0;
         if (frames.Count > 0)
         {
-            try
+            if (!ImageSize.TryRead(pageData, out width, out height, out _))
             {
-                var info = SixLabors.ImageSharp.Image.Identify(pageData.AsSpan());
-                width = info.Width;
-                height = info.Height;
-            }
-            catch (Exception ex)
-            {
-                Logger.Warning($"ComicPanelDataService: could not read the size of page {pageIndex}: {ex.Message}");
+                Logger.Warning($"ComicPanelDataService: could not read the size of page {pageIndex}");
                 return null;
             }
         }

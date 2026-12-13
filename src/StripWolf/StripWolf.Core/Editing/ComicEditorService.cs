@@ -582,18 +582,22 @@ public sealed class ComicEditorService
 
     private static (string Extension, int Width, int Height) Identify(byte[] data, string pageName)
     {
-        var info = Image.Identify(data);
-        var extension = info.Metadata.DecodedImageFormat?.Name.ToUpperInvariant() switch
+        if (!ImageSize.TryRead(data, out int width, out int height, out string? mediaType))
         {
-            "JPEG" => ".jpg",
-            "PNG" => ".png",
-            "WEBP" => ".webp",
-            "GIF" => ".gif",
-            "BMP" => ".bmp",
-            "TIFF" => ".tif",
+            throw new InvalidDataException($"The page {pageName} is not an image this editor can read");
+        }
+
+        var extension = mediaType switch
+        {
+            "image/jpeg" => ".jpg",
+            "image/png" => ".png",
+            "image/webp" => ".webp",
+            "image/gif" => ".gif",
+            "image/bmp" => ".bmp",
+            "image/tiff" => ".tif",
             _ => Path.GetExtension(pageName).ToLowerInvariant()
         };
-        return (string.IsNullOrEmpty(extension) ? ".img" : extension, info.Width, info.Height);
+        return (string.IsNullOrEmpty(extension) ? ".img" : extension, width, height);
     }
 
     private static ComicInfo CloneComicInfo(ComicInfo comicInfo)

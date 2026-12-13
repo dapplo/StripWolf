@@ -23,6 +23,7 @@ using SharpCompress.Archives.Rar;
 using SharpCompress.Archives.SevenZip;
 using SharpCompress.Archives.Tar;
 using SharpCompress.Readers;
+using StripWolf.Formats.Sorting;
 
 namespace StripWolf.Core.Services;
 
@@ -456,7 +457,7 @@ public class ComicConverterService
             }
 
             pageCount++;
-            if (coverEntryName is null || ComicPageComparer.Instance.Compare(safeEntryName, coverEntryName) < 0)
+            if (coverEntryName is null || NaturalPathComparer.Instance.Compare(safeEntryName, coverEntryName) < 0)
             {
                 coverEntry = entry;
                 coverEntryName = safeEntryName;
@@ -657,7 +658,7 @@ public class ComicConverterService
 
             PageCount++;
             if (_coverEntryName is not null &&
-                ComicPageComparer.Instance.Compare(safeEntryName, _coverEntryName) >= 0)
+                NaturalPathComparer.Instance.Compare(safeEntryName, _coverEntryName) >= 0)
             {
                 return;
             }

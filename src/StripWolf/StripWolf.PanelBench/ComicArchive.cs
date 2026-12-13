@@ -20,6 +20,7 @@
 using System.IO.Compression;
 using SharpCompress.Archives.Rar;
 using StripWolf.Core.Services;
+using StripWolf.Formats.Sorting;
 
 namespace StripWolf.PanelBench;
 
@@ -45,7 +46,7 @@ public static class ComicArchive
         };
 
         return pages
-            .OrderBy(page => page.Name, ComicPageComparer.Instance)
+            .OrderBy(page => page.Name, NaturalPathComparer.Instance)
             .ToList();
     }
 
