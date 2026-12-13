@@ -29,6 +29,26 @@ namespace StripWolf.Core.Tests;
 /// </summary>
 public sealed class EpubToCbzConverterServiceTests
 {
+    /// <summary>
+    /// A picture book (every page one image) skips the WebView, so the rendering tests use a copy with text on its first page
+    /// </summary>
+    private static string TextEpub(TestServiceHost host) => TestFiles.CopyAsTextEpub(Path.Combine(host.Temp.CreateDirectory("text"), TestFiles.Epub));
+
+    [Fact]
+    public async Task ConvertEpubToCbzForImportAsync_PictureBook_CopiesTheImagesWithoutTheWebView()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+
+        using var importData = await host.EpubConverter.ConvertEpubToCbzForImportAsync(
+            TestFiles.Get(TestFiles.Epub), host.Temp.Combine("out"), cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Empty(host.WebView.Sessions);
+        Assert.Equal(ComicFormat.Cbz, importData.Format);
+        Assert.Equal(4, importData.PageCount);
+        Assert.Equal(TestFiles.EpubTitle, importData.ComicInfo?.Title);
+        Assert.Equal(new[] { "0001.jpg", "0002.png", "0003.jpg", "0004.jpg", "ComicInfo.xml" }, TestFiles.ZipEntryNames(importData.FilePath).Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public async Task AnalyzeEpubForImportAsync_ReadsMetadataAndCover_WithoutTheWebView()
     {
@@ -77,7 +97,7 @@ public sealed class EpubToCbzConverterServiceTests
         var progress = new RecordingProgress<double>();
 
         using var importData = await host.EpubConverter.ConvertEpubToCbzForImportAsync(
-            TestFiles.Get(TestFiles.Epub), outputDirectory, progress: progress, cancellationToken: TestContext.Current.CancellationToken);
+            TextEpub(host), outputDirectory, progress: progress, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(Path.Combine(outputDirectory, "comic.cbz"), importData.FilePath);
         Assert.Equal(ComicFormat.Cbz, importData.Format);
@@ -113,7 +133,7 @@ public sealed class EpubToCbzConverterServiceTests
         await using var host = await TestServiceHost.CreateAsync();
 
         using var importData = await host.EpubConverter.ConvertEpubToCbzForImportAsync(
-            TestFiles.Get(TestFiles.Epub), host.Temp.Combine("out"), cancellationToken: TestContext.Current.CancellationToken);
+            TextEpub(host), host.Temp.Combine("out"), cancellationToken: TestContext.Current.CancellationToken);
 
         var session = Assert.Single(host.WebView.Sessions);
         // The images referenced by the chapters existed on disk (relative to the injected <base href>) while rendering
@@ -142,7 +162,7 @@ public sealed class EpubToCbzConverterServiceTests
         await using var host = await TestServiceHost.CreateAsync(settings => settings.EpubConversionTheme = theme);
 
         using var importData = await host.EpubConverter.ConvertEpubToCbzForImportAsync(
-            TestFiles.Get(TestFiles.Epub), host.Temp.Combine("out"), cancellationToken: TestContext.Current.CancellationToken);
+            TextEpub(host), host.Temp.Combine("out"), cancellationToken: TestContext.Current.CancellationToken);
 
         var session = Assert.Single(host.WebView.Sessions);
         Assert.All(session.LoadedHtml, html => Assert.Contains($"background: {expectedBackground}", html));
@@ -157,7 +177,7 @@ public sealed class EpubToCbzConverterServiceTests
         await using var host = await TestServiceHost.CreateAsync(settings => settings.EpubOutputResolution = resolution);
 
         using var importData = await host.EpubConverter.ConvertEpubToCbzForImportAsync(
-            TestFiles.Get(TestFiles.Epub), host.Temp.Combine("out"), viewportWidth: 640, viewportHeight: 960, cancellationToken: TestContext.Current.CancellationToken);
+            TextEpub(host), host.Temp.Combine("out"), viewportWidth: 640, viewportHeight: 960, cancellationToken: TestContext.Current.CancellationToken);
 
         var session = Assert.Single(host.WebView.Sessions);
         Assert.Equal(expectedScale, session.RenderScale);
@@ -175,7 +195,7 @@ public sealed class EpubToCbzConverterServiceTests
             html.Contains("page2.png", StringComparison.Ordinal) ? 0 : 1;
 
         using var importData = await host.EpubConverter.ConvertEpubToCbzForImportAsync(
-            TestFiles.Get(TestFiles.Epub), host.Temp.Combine("out"), cancellationToken: TestContext.Current.CancellationToken);
+            TextEpub(host), host.Temp.Combine("out"), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(4, importData.PageCount);
         Assert.Equal(new[] { "ComicInfo.xml", "Page_001.png", "Page_002.png", "Page_003.png", "Page_004.png" },

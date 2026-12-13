@@ -275,8 +275,6 @@ public sealed class EpubToCbzConverterService
         IProgress<double>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        EnsureEpubSupportAvailable();
-
         if (!File.Exists(epubFilePath))
         {
             throw new FileNotFoundException("EPUB file not found.", epubFilePath);
@@ -294,6 +292,15 @@ public sealed class EpubToCbzConverterService
         {
             File.Delete(cbzPath);
         }
+
+        // A picture book (comic) needs no WebView: its page images go into the CBZ as they are. This also works where the
+        // WebView converter is not available (the Native AOT desktop build).
+        if (await Task.Run(() => PictureEpubConverter.TryConvert(epubFilePath, cbzPath, progress, cancellationToken), cancellationToken) is { } pictureBook)
+        {
+            return pictureBook;
+        }
+
+        EnsureEpubSupportAvailable();
 
         var tempRoot = Path.Combine(Path.GetTempPath(), $"StripWolf_EPUB_{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempRoot);
@@ -413,13 +420,30 @@ public sealed class EpubToCbzConverterService
         }
     }
 
+    /// <summary>
+    /// Prepares an EPUB for rendering while reading. A picture book (comic) is converted to a CBZ in
+    /// <paramref name="pictureBookDirectory"/> right away instead, when one is given: that is a quick copy of its images, and it
+    /// then reads like any CBZ, without a WebView.
+    /// </summary>
     public async Task<ComicImportData> AnalyzeEpubForImportAsync(
         string epubFilePath,
         int viewportWidth = DefaultViewportWidth,
         int viewportHeight = DefaultViewportHeight,
         IProgress<double>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? pictureBookDirectory = null)
     {
+        if (pictureBookDirectory is not null && File.Exists(epubFilePath))
+        {
+            Directory.CreateDirectory(pictureBookDirectory);
+            var cbzPath = Path.Combine(pictureBookDirectory, $"{Path.GetFileNameWithoutExtension(epubFilePath)}.cbz");
+            if (!File.Exists(cbzPath) &&
+                await Task.Run(() => PictureEpubConverter.TryConvert(epubFilePath, cbzPath, progress, cancellationToken), cancellationToken) is { } pictureBook)
+            {
+                return pictureBook;
+            }
+        }
+
         EnsureEpubSupportAvailable();
 
         cancellationToken.ThrowIfCancellationRequested();

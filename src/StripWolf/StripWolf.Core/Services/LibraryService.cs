@@ -409,7 +409,8 @@ public class LibraryService
 
         using var importData = await PrepareLocalImportAsync(filePath, format, progress);
         var actualFilePath = importData.FilePath;
-        var isLazyEpubImport = format == ComicFormat.Epub && ShouldRenderUnsupportedFormatWhileReading(format);
+        // A picture-book EPUB comes back as a CBZ (PictureEpubConverter): only a text EPUB is rendered while reading
+        var isLazyEpubImport = format == ComicFormat.Epub && importData.Format == ComicFormat.Epub && ShouldRenderUnsupportedFormatWhileReading(format);
         if (isLazyEpubImport)
         {
             progress?.Report(0.75);
@@ -636,7 +637,7 @@ public class LibraryService
                 else if (downloadedFile.Format == ComicFormat.Epub)
                 {
                     convertedImportData = renderWhileReading
-                        ? await _epubConverter.AnalyzeEpubForImportAsync(filePath, progress: progress, cancellationToken: cancellationToken)
+                        ? await _epubConverter.AnalyzeEpubForImportAsync(filePath, progress: progress, cancellationToken: cancellationToken, pictureBookDirectory: _comicsDirectory)
                         : await _epubConverter.ConvertEpubToCbzForImportAsync(filePath, _comicsDirectory, progress: progress, cancellationToken: cancellationToken);
                 }
                 else
@@ -704,7 +705,7 @@ public class LibraryService
                 {
                     if (convertedImportData?.CoverImageStream is not null)
                     {
-                        coverPath = renderWhileReading && downloadedFile.Format == ComicFormat.Epub
+                        coverPath = renderWhileReading && downloadedFile.Format == ComicFormat.Epub && convertedImportData?.Format == ComicFormat.Epub
                             ? await CreateCoverImageAsync(convertedImportData.CoverImageStream, downloadedFile.Book.Id, preferOriginal: true)
                             : await CreateCoverThumbnailAsync(convertedImportData.CoverImageStream, downloadedFile.Book.Id);
                     }
@@ -765,7 +766,7 @@ public class LibraryService
 
             await _databaseService.SaveComicAsync(comic);
 
-            if (renderWhileReading && downloadedFile.Format == ComicFormat.Epub)
+            if (renderWhileReading && downloadedFile.Format == ComicFormat.Epub && convertedImportData?.Format == ComicFormat.Epub)
             {
                 progress?.Report(0.9);
                 await _epubShadowConversionService.InitializePendingConversionAsync(comic, comicInfo);
@@ -1300,7 +1301,7 @@ public class LibraryService
             {
                 if (ShouldRenderUnsupportedFormatWhileReading(format))
                 {
-                    return await _epubConverter.AnalyzeEpubForImportAsync(filePath, progress: progress);
+                    return await _epubConverter.AnalyzeEpubForImportAsync(filePath, progress: progress, pictureBookDirectory: _comicsDirectory);
                 }
 
                 return await _epubConverter.ConvertEpubToCbzForImportAsync(filePath, _comicsDirectory, progress: progress);

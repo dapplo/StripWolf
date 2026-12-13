@@ -106,6 +106,28 @@ internal static class TestFiles
     /// <summary>
     /// Names of all entries of a ZIP/CBZ file
     /// </summary>
+    /// <summary>
+    /// Copies the EPUB fixture to <paramref name="targetPath"/> with a paragraph of text on its first page, so it is no
+    /// picture book and goes through the WebView conversion
+    /// </summary>
+    public static string CopyAsTextEpub(string targetPath)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
+        File.Copy(Get(Epub), targetPath);
+        using var zip = ZipFile.Open(targetPath, ZipArchiveMode.Update);
+        var entry = zip.GetEntry("OEBPS/pages/page1.xhtml")!;
+        string html;
+        using (var reader = new StreamReader(entry.Open()))
+        {
+            html = reader.ReadToEnd();
+        }
+
+        entry.Delete();
+        using var writer = new StreamWriter(zip.CreateEntry("OEBPS/pages/page1.xhtml").Open());
+        writer.Write(html.Replace("</body>", "<p>Once upon a time a wolf found a comic book in the forest.</p></body>", StringComparison.Ordinal));
+        return targetPath;
+    }
+
     public static List<string> ZipEntryNames(string zipPath)
     {
         using var archive = ZipFile.OpenRead(zipPath);
