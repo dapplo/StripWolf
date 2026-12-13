@@ -312,7 +312,7 @@ public class KomgaSyncService
     internal const int MaxSyncPages = 200;
 
     /// <summary>
-    /// The full sync of a StripWolf Server with the <see cref="StripWolfCapabilities.SyncFeature"/> feature, by its change log:
+    /// The full sync of a StripWolf Server with the <see cref="StripWolfFeatures.Sync"/> feature, by its change log:
     /// <list type="number">
     /// <item>The queued reading progress is sent first (batched), so the changes pulled afterwards can't undo it.</item>
     /// <item>Without a stored cursor (first sync, other address or account, or the server asked for a resync) the cursor is
@@ -329,7 +329,7 @@ public class KomgaSyncService
     /// the comics are then listed as for Komga</returns>
     private async Task<bool> TrySyncWithChangeLogAsync(KomgaServer server, KomgaApiService komgaApiService, List<Comic> comics)
     {
-        StripWolfCapabilities? capabilities;
+        CapabilitiesDto? capabilities;
         try
         {
             capabilities = await komgaApiService.GetStripWolfCapabilitiesAsync();
@@ -340,7 +340,7 @@ public class KomgaSyncService
             return false;
         }
 
-        if (capabilities is null || !capabilities.HasFeature(StripWolfCapabilities.SyncFeature))
+        if (capabilities is null || !capabilities.HasFeature(StripWolfFeatures.Sync))
         {
             return false;
         }
@@ -891,7 +891,7 @@ public class KomgaSyncService
 
     /// <summary>
     /// Sends the queued reading progress of one server in <c>PUT api/stripwolf/v1/read-progress</c> batches, when the server
-    /// is a StripWolf Server with the <see cref="StripWolfCapabilities.ReadProgressBatchFeature"/> feature. Each item carries
+    /// is a StripWolf Server with the <see cref="StripWolfFeatures.ReadProgressBatch"/> feature. Each item carries
     /// the time of the change, the server keeps the newer side ("last writer wins"). The results:
     /// <list type="bullet">
     /// <item><c>applied</c>: the entry leaves the queue</item>
@@ -912,7 +912,7 @@ public class KomgaSyncService
             return (0, pending);
         }
 
-        StripWolfCapabilities? capabilities;
+        CapabilitiesDto? capabilities;
         try
         {
             capabilities = await komgaApiService.GetStripWolfCapabilitiesAsync();
@@ -923,7 +923,7 @@ public class KomgaSyncService
             return (0, pending);
         }
 
-        if (capabilities is null || !capabilities.HasFeature(StripWolfCapabilities.ReadProgressBatchFeature))
+        if (capabilities is null || !capabilities.HasFeature(StripWolfFeatures.ReadProgressBatch))
         {
             return (0, pending);
         }
@@ -940,12 +940,12 @@ public class KomgaSyncService
         }
 
         var pushedCount = 0;
-        var maxItems = capabilities.ReadProgressBatchMaxItems;
+        var maxItems = capabilities.ReadProgressBatchMaxItems();
         using var deferredScope = _libraryService.DeferLibraryChanged();
         for (var offset = 0; offset < entries.Count; offset += maxItems)
         {
             var chunk = entries.Skip(offset).Take(maxItems).ToList();
-            ReadProgressBatchResponse? response;
+            ReadProgressBatchResponseDto? response;
             try
             {
                 response = await komgaApiService.PutReadProgressBatchAsync(chunk.Select(entry => ToBatchItem(entry.Pending)).ToList());
@@ -982,23 +982,21 @@ public class KomgaSyncService
         return (pushedCount, []);
     }
 
-    private static ReadProgressBatchItem ToBatchItem(KomgaPendingReadProgress pendingReadProgress)
+    private static ReadProgressBatchItemDto ToBatchItem(KomgaPendingReadProgress pendingReadProgress)
     {
-        return new ReadProgressBatchItem
-        {
-            BookId = pendingReadProgress.BookId,
+        return new ReadProgressBatchItemDto(
+            pendingReadProgress.BookId,
             // Exactly one of page (1-based) and completed
-            Page = pendingReadProgress.IsCompleted ? null : pendingReadProgress.Page + 1,
-            Completed = pendingReadProgress.IsCompleted ? true : null,
-            Timestamp = AsUtc(pendingReadProgress.ReadProgressLastModifiedUtc)!.Value
-        };
+            Page: pendingReadProgress.IsCompleted ? null : pendingReadProgress.Page + 1,
+            Completed: pendingReadProgress.IsCompleted ? true : null,
+            Timestamp: AsUtc(pendingReadProgress.ReadProgressLastModifiedUtc)!.Value);
     }
 
     /// <summary>
     /// Applies one result of a read progress batch, see <see cref="FlushBatchedAsync"/>
     /// </summary>
     /// <returns>True when the server stored the change</returns>
-    private async Task<bool> ApplyBatchResultAsync(KomgaPendingReadProgress sent, Comic comic, ReadProgressBatchResult result)
+    private async Task<bool> ApplyBatchResultAsync(KomgaPendingReadProgress sent, Comic comic, ReadProgressBatchResultDto result)
     {
         var semaphore = GetComicSemaphore(comic.Id);
         await semaphore.WaitAsync();
@@ -1035,7 +1033,7 @@ public class KomgaSyncService
                     await _databaseService.DeletePendingKomgaReadProgressAsync(comic.Id);
                     if (result.Current is { } current)
                     {
-                        await AdoptServerProgressAsync(comic, current);
+                        await AdoptServerProgressAsync(comic, new KomgaReadProgress { Page = current.Page, Completed = current.Completed, LastModified = current.LastModified });
                     }
                     else
                     {

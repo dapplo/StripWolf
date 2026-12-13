@@ -762,7 +762,7 @@ public sealed class KomgaSyncServiceTests
         var first = items.Single(item => item.GetProperty("bookId").GetString() == "0BOOK10");
         Assert.Equal(2, first.GetProperty("page").GetInt32());
         Assert.False(first.TryGetProperty("completed", out _));
-        Assert.False(first.TryGetProperty("deleted", out _));
+        Assert.False(first.GetProperty("deleted").GetBoolean());
         Assert.Equal(new DateTime(2026, 12, 10, 8, 15, 0, DateTimeKind.Utc), first.GetProperty("timestamp").GetDateTime().ToUniversalTime());
         var done = items.Single(item => item.GetProperty("bookId").GetString() == "0DONE");
         Assert.True(done.GetProperty("completed").GetBoolean());

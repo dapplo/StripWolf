@@ -45,6 +45,8 @@
     <PackageVersion Include="sqlite-net-pcl" Version="1.11.285" />
     <!-- For CBR (RAR) file support -->
     <PackageVersion Include="SharpCompress" Version="0.50.11" />
+    <!-- The StripWolf Server API types, published by dapplo/StripWolf-Server (docs/packages.md there) -->
+    <PackageVersion Include="Dapplo.StripWolf.Server.Contracts" Version="1.0.0" />
     <!-- OpenCV for panel detection -->
     <PackageVersion Include="OpenCvSharp4" Version="4.13.0.20261107" />
     <PackageVersion Include="OpenCvSharp4.runtime.win" Version="4.13.0.20261107" />

@@ -18,188 +18,71 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using StripWolf.Core.Models.Komga;
+using StripWolf.Server.Contracts.StripWolf;
 
 namespace StripWolf.Core.Models.StripWolfApi;
 
-// The JSON of the StripWolf extension API (/api/stripwolf/v1/..., docs/stripwolf-api.md of StripWolf Server).
-// Classes with settable properties (not records with constructors) like the Komga models: the source generated
-// StripWolfJsonContext reads and writes them without reflection, and unknown properties of newer servers are ignored.
+// The JSON of the StripWolf extension API (/api/stripwolf/v1/..., docs/stripwolf-api.md of StripWolf Server). The request and
+// response types come from the NuGet package Dapplo.StripWolf.Server.Contracts, published by StripWolf Server, and are read and
+// written with its source generated StripWolf.Server.Contracts.Json.StripWolfJsonContext. Only the sync answer stays here: it
+// carries the series and books as the app's Komga models, which the local catalogue stores.
 
 /// <summary>
-/// <c>GET api/stripwolf/v1/capabilities</c>: tells a StripWolf Server apart from Komga, with its optional features and limits
+/// Null-safe helpers for <see cref="CapabilitiesDto"/>: the package's records declare non-null lists, but an older or
+/// broken server may leave them out, and JSON reading does not enforce that.
 /// </summary>
-public sealed class StripWolfCapabilities
+public static class StripWolfCapabilities
 {
     /// <summary>
-    /// The value of <see cref="Server"/> for StripWolf Server
+    /// The value of <see cref="CapabilitiesDto.Server"/> for StripWolf Server
     /// </summary>
     public const string ServerName = "StripWolf";
 
     /// <summary>
-    /// Feature flag of <c>PUT api/stripwolf/v1/read-progress</c>
+    /// Items per <c>PUT read-progress</c> when the server names no limit; also the most the app sends at once
     /// </summary>
-    public const string ReadProgressBatchFeature = "readProgressBatch";
+    public const int DefaultReadProgressBatchMaxItems = 1000;
 
     /// <summary>
-    /// Feature flag of the pairing endpoints
-    /// </summary>
-    public const string PairingFeature = "pairing";
-
-    /// <summary>
-    /// Feature flag of <c>GET api/stripwolf/v1/sync</c> (incremental sync with a cursor)
-    /// </summary>
-    public const string SyncFeature = "sync";
-
-    /// <summary>
-    /// Feature flag of <c>POST api/stripwolf/v1/thumbnails</c> (several covers in one response)
-    /// </summary>
-    public const string ThumbnailBatchFeature = "thumbnailBatch";
-
-    /// <summary>
-    /// Covers per thumbnail batch when the server doesn't say (the documented limit)
+    /// Covers per <c>POST thumbnails</c> when the server names no limit; also the most the app asks for at once
     /// </summary>
     public const int DefaultThumbnailBatchMaxItems = 100;
 
     /// <summary>
-    /// Items per read progress batch when the server doesn't say (the documented limit)
+    /// True when the answer comes from a StripWolf Server
     /// </summary>
-    public const int DefaultReadProgressBatchMaxItems = 1000;
-
-    public string? Server { get; set; }
-
-    public string? Version { get; set; }
-
-    public int Api { get; set; }
-
-    public List<string>? Features { get; set; }
-
-    public StripWolfCapabilitiesLimits? Limits { get; set; }
+    public static bool IsStripWolf(this CapabilitiesDto capabilities) => string.Equals(capabilities.Server, ServerName, StringComparison.Ordinal);
 
     /// <summary>
-    /// The server's public address, when it has one configured
+    /// True when the server offers the feature, one of <see cref="StripWolfFeatures"/>
     /// </summary>
-    public string? PublicUrl { get; set; }
-
-    public bool IsStripWolf => string.Equals(Server, ServerName, StringComparison.Ordinal);
-
-    public bool HasFeature(string feature) => Features?.Contains(feature, StringComparer.Ordinal) == true;
+    public static bool HasFeature(this CapabilitiesDto capabilities, string feature) =>
+        capabilities.Features?.Contains(feature, StringComparer.Ordinal) == true;
 
     /// <summary>
-    /// Items per read progress batch, within what the server allows
+    /// Items per read progress batch: the server's limit, at most <see cref="DefaultReadProgressBatchMaxItems"/>
     /// </summary>
-    public int ReadProgressBatchMaxItems => Limits?.ReadProgressBatchMaxItems is > 0 and var max
-        ? Math.Min(max, DefaultReadProgressBatchMaxItems)
-        : DefaultReadProgressBatchMaxItems;
+    public static int ReadProgressBatchMaxItems(this CapabilitiesDto capabilities) =>
+        capabilities.Limits?.ReadProgressBatchMaxItems is > 0 and var max
+            ? Math.Min(max, DefaultReadProgressBatchMaxItems)
+            : DefaultReadProgressBatchMaxItems;
 
     /// <summary>
-    /// Covers per thumbnail batch, within what the server allows
+    /// Covers per thumbnail batch: the server's limit, at most <see cref="DefaultThumbnailBatchMaxItems"/>
     /// </summary>
-    public int ThumbnailBatchMaxItems => Limits?.ThumbnailBatchMaxItems is > 0 and var max
-        ? Math.Min(max, DefaultThumbnailBatchMaxItems)
-        : DefaultThumbnailBatchMaxItems;
+    public static int ThumbnailBatchMaxItems(this CapabilitiesDto capabilities) =>
+        capabilities.Limits?.ThumbnailBatchMaxItems is > 0 and var max
+            ? Math.Min(max, DefaultThumbnailBatchMaxItems)
+            : DefaultThumbnailBatchMaxItems;
 }
 
 /// <summary>
-/// The bounds of the StripWolf batch endpoints (only the ones StripWolf uses)
+/// The kinds of <see cref="ThumbnailBatchItemDto.Kind"/>
 /// </summary>
-public sealed class StripWolfCapabilitiesLimits
+public static class ThumbnailBatchKind
 {
-    public int ReadProgressBatchMaxItems { get; set; }
-
-    public int ThumbnailBatchMaxItems { get; set; }
-
-    public int SyncMaxLimit { get; set; }
-}
-
-/// <summary>
-/// Body of <c>PUT api/stripwolf/v1/read-progress</c>
-/// </summary>
-public sealed class ReadProgressBatchRequest
-{
-    public List<ReadProgressBatchItem> Items { get; set; } = [];
-}
-
-/// <summary>
-/// One change: exactly one of <see cref="Page"/> (1-based), <see cref="Completed"/> true or <see cref="Deleted"/> true;
-/// <see cref="Timestamp"/> is when it was made on this device (last writer wins on the server). Null values are not written.
-/// </summary>
-public sealed class ReadProgressBatchItem
-{
-    public string BookId { get; set; } = string.Empty;
-
-    public int? Page { get; set; }
-
-    public bool? Completed { get; set; }
-
-    public bool? Deleted { get; set; }
-
-    public DateTime Timestamp { get; set; }
-}
-
-/// <summary>
-/// Answer of <c>PUT api/stripwolf/v1/read-progress</c>: one result per item, in request order
-/// </summary>
-public sealed class ReadProgressBatchResponse
-{
-    public List<ReadProgressBatchResult>? Results { get; set; }
-}
-
-/// <summary>
-/// The outcome of one item, see <see cref="ReadProgressBatchStatus"/>. <see cref="Current"/> is the progress on the server
-/// afterwards (null when unread).
-/// </summary>
-public sealed class ReadProgressBatchResult
-{
-    public string? BookId { get; set; }
-
-    public string? Status { get; set; }
-
-    public KomgaReadProgress? Current { get; set; }
-}
-
-/// <summary>
-/// Values of <see cref="ReadProgressBatchResult.Status"/>
-/// </summary>
-public static class ReadProgressBatchStatus
-{
-    public const string Applied = "applied";
-    public const string Stale = "stale";
-    public const string NotFound = "notFound";
-    public const string Invalid = "invalid";
-}
-
-/// <summary>
-/// Body of <c>POST api/stripwolf/v1/pairing/redeem</c>
-/// </summary>
-public sealed class PairingRedeemRequest
-{
-    public string Code { get; set; } = string.Empty;
-
-    public string? DeviceName { get; set; }
-}
-
-/// <summary>
-/// Answer of a redeemed pairing. Holds the API key: never log or show it.
-/// </summary>
-public sealed class PairingRedeemResponse
-{
-    public string? BaseUrl { get; set; }
-
-    public string? ApiKey { get; set; }
-
-    public PairingRedeemUser? User { get; set; }
-
-    public string? ServerName { get; set; }
-
-    public string? ServerVersion { get; set; }
-}
-
-/// <summary>
-/// The account a pairing connects to
-/// </summary>
-public sealed class PairingRedeemUser
-{
-    public string? Email { get; set; }
+    public const string Series = "series";
+    public const string Book = "book";
 }
 
 /// <summary>
@@ -262,28 +145,4 @@ public sealed class StripWolfSyncDeleted
     public List<string>? Books { get; set; }
 
     public List<string>? ReadProgress { get; set; }
-}
-
-/// <summary>
-/// Body of <c>POST api/stripwolf/v1/thumbnails</c>
-/// </summary>
-public sealed class ThumbnailBatchRequest
-{
-    public List<ThumbnailBatchRequestItem> Items { get; set; } = [];
-}
-
-/// <summary>
-/// One cover: <see cref="Kind"/> is <c>series</c> or <c>book</c>, <see cref="Etag"/> the cover id the client already has
-/// (the server then answers "unchanged" without the bytes). Null values are not written.
-/// </summary>
-public sealed class ThumbnailBatchRequestItem
-{
-    public const string SeriesKind = "series";
-    public const string BookKind = "book";
-
-    public string Kind { get; set; } = string.Empty;
-
-    public string Id { get; set; } = string.Empty;
-
-    public string? Etag { get; set; }
 }

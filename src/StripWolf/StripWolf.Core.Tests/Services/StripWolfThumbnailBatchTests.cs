@@ -103,7 +103,7 @@ public sealed class StripWolfThumbnailBatchTests
     [Fact]
     public async Task Batcher_CollectsConcurrentRequestsIntoOneBatch()
     {
-        var batches = new List<List<ThumbnailBatchRequestItem>>();
+        var batches = new List<List<ThumbnailBatchItemDto>>();
         var batcher = new StripWolfThumbnailBatcher((items, _) =>
         {
             lock (batches)
@@ -111,7 +111,7 @@ public sealed class StripWolfThumbnailBatchTests
                 batches.Add(items.ToList());
             }
             return Task.FromResult<List<ThumbnailBatchRecord>?>(items
-                .Select(item => item.Etag == "0T2"
+                .Select(item => item.ETag == "0T2"
                     ? new ThumbnailBatchRecord(ThumbnailBatchStatus.Unchanged, item.Kind, item.Id, "0T2", null, null)
                     : new ThumbnailBatchRecord(ThumbnailBatchStatus.Ok, item.Kind, item.Id, "0T" + item.Id, "image/jpeg", [1, 2]))
                 .ToList());
@@ -130,7 +130,7 @@ public sealed class StripWolfThumbnailBatchTests
 
         var batch = Assert.Single(batches);
         Assert.Equal(new[] { "1", "2", "3" }, batch.Select(item => item.Id));
-        Assert.Equal("0T2", batch[1].Etag);
+        Assert.Equal("0T2", batch[1].ETag);
         Assert.Equal(new byte[] { 1, 2 }, first.Result.Bytes);
         Assert.Equal("\"0T1\"", first.Result.ETag);
         Assert.True(second.Result.NotModified);
