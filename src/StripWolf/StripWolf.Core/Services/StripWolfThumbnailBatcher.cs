@@ -25,7 +25,7 @@ namespace StripWolf.Core.Services;
 /// <summary>
 /// Collects the cover requests of a StripWolf Server that arrive within a few milliseconds (a grid page of cards) and fetches
 /// them with one <c>POST api/stripwolf/v1/thumbnails</c> instead of one request per cover. Only used for a StripWolf Server
-/// with the <see cref="StripWolfCapabilities.ThumbnailBatchFeature"/> feature; Komga keeps its one request per cover.
+/// with the <see cref="StripWolfFeatures.ThumbnailBatch"/> feature; Komga keeps its one request per cover.
 /// Covers the batch doesn't deliver (refused batch, broken connection) are fetched one by one with the fallback request.
 /// </summary>
 public sealed class StripWolfThumbnailBatcher
@@ -35,7 +35,7 @@ public sealed class StripWolfThumbnailBatcher
     /// </summary>
     internal static readonly TimeSpan CollectDelay = TimeSpan.FromMilliseconds(30);
 
-    private readonly Func<IReadOnlyList<ThumbnailBatchRequestItem>, CancellationToken, Task<List<ThumbnailBatchRecord>?>> _sendBatch;
+    private readonly Func<IReadOnlyList<ThumbnailBatchItemDto>, CancellationToken, Task<List<ThumbnailBatchRecord>?>> _sendBatch;
     private readonly int _maxItems;
     private readonly TimeSpan _collectDelay;
     private readonly object _lock = new();
@@ -43,7 +43,7 @@ public sealed class StripWolfThumbnailBatcher
     private readonly SemaphoreSlim _fallbackSlots = new(4, 4);
     private List<PendingCover> _pending = [];
 
-    private sealed record PendingCover(ThumbnailBatchRequestItem Item, Func<Task<KomgaThumbnailResponse>> Fallback, TaskCompletionSource<KomgaThumbnailResponse> Result);
+    private sealed record PendingCover(ThumbnailBatchItemDto Item, Func<Task<KomgaThumbnailResponse>> Fallback, TaskCompletionSource<KomgaThumbnailResponse> Result);
 
     public StripWolfThumbnailBatcher(KomgaApiService komgaApiService, int maxItems)
         : this((items, ct) => komgaApiService.GetThumbnailBatchAsync(items, ct), maxItems, CollectDelay)
@@ -52,7 +52,7 @@ public sealed class StripWolfThumbnailBatcher
     }
 
     internal StripWolfThumbnailBatcher(
-        Func<IReadOnlyList<ThumbnailBatchRequestItem>, CancellationToken, Task<List<ThumbnailBatchRecord>?>> sendBatch,
+        Func<IReadOnlyList<ThumbnailBatchItemDto>, CancellationToken, Task<List<ThumbnailBatchRecord>?>> sendBatch,
         int maxItems,
         TimeSpan collectDelay)
     {
@@ -69,14 +69,14 @@ public sealed class StripWolfThumbnailBatcher
     /// <summary>
     /// Fetches one cover as part of a batch
     /// </summary>
-    /// <param name="kind"><see cref="ThumbnailBatchRequestItem.SeriesKind"/> or <see cref="ThumbnailBatchRequestItem.BookKind"/></param>
+    /// <param name="kind"><see cref="ThumbnailBatchKind.Series"/> or <see cref="ThumbnailBatchKind.Book"/></param>
     /// <param name="id">The series or book id</param>
     /// <param name="cachedETag">The ETag of the cached cover, the server then answers "unchanged" when it is still current</param>
     /// <param name="fallback">The single request, used when the batch doesn't deliver this cover</param>
     public Task<KomgaThumbnailResponse> FetchAsync(string kind, string id, string? cachedETag, Func<Task<KomgaThumbnailResponse>> fallback)
     {
         var pending = new PendingCover(
-            new ThumbnailBatchRequestItem { Kind = kind, Id = id, Etag = string.IsNullOrEmpty(cachedETag) ? null : cachedETag.Trim().Trim('"') },
+            new ThumbnailBatchItemDto(kind, id, string.IsNullOrEmpty(cachedETag) ? null : cachedETag.Trim().Trim('"')),
             fallback,
             new TaskCompletionSource<KomgaThumbnailResponse>(TaskCreationOptions.RunContinuationsAsynchronously));
 

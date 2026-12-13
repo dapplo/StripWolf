@@ -81,7 +81,7 @@ public enum PairingRedeemStatus
 /// <param name="Response">The answer of the server for <see cref="PairingRedeemStatus.Success"/> (holds the API key: never log or show it)</param>
 /// <param name="RetryAfter">For <see cref="PairingRedeemStatus.RateLimited"/>: how long to wait, when the server said so</param>
 /// <param name="Detail">Technical detail for the message (status code or error text), never a secret</param>
-public sealed record PairingRedeemOutcome(PairingRedeemStatus Status, PairingRedeemResponse? Response = null, TimeSpan? RetryAfter = null, string? Detail = null)
+public sealed record PairingRedeemOutcome(PairingRedeemStatus Status, PairingResultDto? Response = null, TimeSpan? RetryAfter = null, string? Detail = null)
 {
     public bool IsSuccess => Status == PairingRedeemStatus.Success && Response is not null;
 
@@ -183,7 +183,7 @@ public sealed class StripWolfPairingService
     /// after the StripWolf Server and its host. <paramref name="baseUrl"/> is the address the app used for the redeem (not
     /// the one in the answer: the user confirmed this one).
     /// </summary>
-    public static KomgaServer ApplyPairing(KomgaServer? existing, string baseUrl, PairingRedeemResponse response)
+    public static KomgaServer ApplyPairing(KomgaServer? existing, string baseUrl, PairingResultDto response)
     {
         if (string.IsNullOrEmpty(response.ApiKey))
         {
@@ -237,8 +237,8 @@ public sealed class StripWolfPairingService
         timeoutCts.CancelAfter(RedeemTimeout);
 
         var body = JsonSerializer.Serialize(
-            new PairingRedeemRequest { Code = normalizedCode, DeviceName = CleanDeviceName(deviceName) },
-            StripWolfJsonContext.Default.PairingRedeemRequest);
+            new PairingRedeemDto(normalizedCode, CleanDeviceName(deviceName)),
+            ContractsJson.Default.PairingRedeemDto);
 
         try
         {
@@ -291,12 +291,12 @@ public sealed class StripWolfPairingService
         }
 
         var bytes = await HttpContentReader.ReadLimitedAsync(response.Content, MaxResponseBytes, cancellationToken);
-        PairingRedeemResponse? result = null;
+        PairingResultDto? result = null;
         if (bytes is not null)
         {
             try
             {
-                result = JsonSerializer.Deserialize(bytes, StripWolfJsonContext.Default.PairingRedeemResponse);
+                result = JsonSerializer.Deserialize(bytes, ContractsJson.Default.PairingResultDto);
             }
             catch (JsonException)
             {

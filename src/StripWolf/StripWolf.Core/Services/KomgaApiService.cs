@@ -94,7 +94,7 @@ public class KomgaApiService : IDisposable
 
     // The features and limits of a StripWolf Server (GET api/stripwolf/v1/capabilities), see GetStripWolfCapabilitiesAsync.
     // Null until asked, reset by Configure. Only a clear answer is kept, a failed request is asked again next time.
-    private StripWolfCapabilities? _stripWolfCapabilities;
+    private CapabilitiesDto? _stripWolfCapabilities;
 
     /// <summary>
     /// Largest capabilities answer that is read (the real one has a few hundred bytes)
@@ -1375,7 +1375,7 @@ public class KomgaApiService : IDisposable
     /// <summary>
     /// The capabilities of a StripWolf Server, once read (null for Komga or before <see cref="GetStripWolfCapabilitiesAsync"/>)
     /// </summary>
-    public StripWolfCapabilities? KnownStripWolfCapabilities => IsStripWolfServer ? _stripWolfCapabilities : null;
+    public CapabilitiesDto? KnownStripWolfCapabilities => IsStripWolfServer ? _stripWolfCapabilities : null;
 
     /// <summary>
     /// Reads which features and limits a StripWolf Server has (<c>GET api/stripwolf/v1/capabilities</c>, once per
@@ -1383,7 +1383,7 @@ public class KomgaApiService : IDisposable
     /// without a request. A failed request is asked again the next time.
     /// </summary>
     /// <returns>The capabilities, null for Komga or when they could not be read</returns>
-    public async Task<StripWolfCapabilities?> GetStripWolfCapabilitiesAsync(CancellationToken cancellationToken = default)
+    public async Task<CapabilitiesDto?> GetStripWolfCapabilitiesAsync(CancellationToken cancellationToken = default)
     {
         if (!IsStripWolfServer)
         {
@@ -1426,7 +1426,7 @@ public class KomgaApiService : IDisposable
     /// </summary>
     /// <returns>IsClear: false for 401/403, 408/429, server errors and connection problems. Capabilities: the answer of a
     /// StripWolf Server, null for any other answer</returns>
-    private async Task<(bool IsClear, StripWolfCapabilities? Capabilities)> ReadCapabilitiesAsync(CancellationToken cancellationToken)
+    private async Task<(bool IsClear, CapabilitiesDto? Capabilities)> ReadCapabilitiesAsync(CancellationToken cancellationToken)
     {
         var httpClient = _httpClient;
         if (!IsConfigured || httpClient is null)
@@ -1448,7 +1448,7 @@ public class KomgaApiService : IDisposable
                 return (false, null);
             }
 
-            StripWolfCapabilities? capabilities = null;
+            CapabilitiesDto? capabilities = null;
             if (response.IsSuccessStatusCode)
             {
                 var body = await HttpContentReader.ReadLimitedAsync(response.Content, MaxCapabilitiesBytes, timeoutCts.Token);
@@ -1456,7 +1456,7 @@ public class KomgaApiService : IDisposable
                 {
                     try
                     {
-                        capabilities = JsonSerializer.Deserialize(body, StripWolfJsonContext.Default.StripWolfCapabilities);
+                        capabilities = JsonSerializer.Deserialize(body, ContractsJson.Default.CapabilitiesDto);
                     }
                     catch (JsonException)
                     {
@@ -1465,7 +1465,7 @@ public class KomgaApiService : IDisposable
                 }
             }
 
-            if (capabilities is { IsStripWolf: true })
+            if (capabilities is not null && capabilities.IsStripWolf())
             {
                 Logger.Info($"Server '{_currentServer?.Name}' is StripWolf Server {capabilities.Version} (API {capabilities.Api})");
                 return (true, capabilities);
@@ -1491,14 +1491,14 @@ public class KomgaApiService : IDisposable
 
     /// <summary>
     /// Sends several reading progress changes in one <c>PUT api/stripwolf/v1/read-progress</c> (StripWolf Server with the
-    /// <see cref="StripWolfCapabilities.ReadProgressBatchFeature"/> feature). Connection errors are thrown.
+    /// <see cref="StripWolfFeatures.ReadProgressBatch"/> feature). Connection errors are thrown.
     /// </summary>
     /// <returns>One result per item in request order, null when the server refused the batch or answered something unexpected</returns>
-    public async Task<ReadProgressBatchResponse?> PutReadProgressBatchAsync(IReadOnlyList<ReadProgressBatchItem> items, CancellationToken cancellationToken = default)
+    public async Task<ReadProgressBatchResponseDto?> PutReadProgressBatchAsync(IReadOnlyList<ReadProgressBatchItemDto> items, CancellationToken cancellationToken = default)
     {
         EnsureConfigured();
 
-        var json = JsonSerializer.Serialize(new ReadProgressBatchRequest { Items = items.ToList() }, StripWolfJsonContext.Default.ReadProgressBatchRequest);
+        var json = JsonSerializer.Serialize(new ReadProgressBatchRequestDto(items), StripWolfJsonContext.Default.ReadProgressBatchRequestDto);
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
         using var response = await _httpClient!.PutAsync("api/stripwolf/v1/read-progress", content, cancellationToken);
         if (!response.IsSuccessStatusCode)
@@ -1507,11 +1507,11 @@ public class KomgaApiService : IDisposable
             return null;
         }
 
-        ReadProgressBatchResponse? result;
+        ReadProgressBatchResponseDto? result;
         try
         {
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            result = await JsonSerializer.DeserializeAsync(stream, StripWolfJsonContext.Default.ReadProgressBatchResponse, cancellationToken);
+            result = await JsonSerializer.DeserializeAsync(stream, ContractsJson.Default.ReadProgressBatchResponseDto, cancellationToken);
         }
         catch (JsonException ex)
         {
@@ -1529,7 +1529,7 @@ public class KomgaApiService : IDisposable
     }
 
     /// <summary>
-    /// One page of <c>GET api/stripwolf/v1/sync</c> (StripWolf Server with the <see cref="StripWolfCapabilities.SyncFeature"/>
+    /// One page of <c>GET api/stripwolf/v1/sync</c> (StripWolf Server with the <see cref="StripWolfFeatures.Sync"/>
     /// feature): with <paramref name="since"/> the changes since that cursor, with <paramref name="continuation"/> the next page of
     /// a full pass, with neither the first page of a full pass. Connection errors are thrown.
     /// </summary>
@@ -1576,15 +1576,15 @@ public class KomgaApiService : IDisposable
 
     /// <summary>
     /// Several covers in one <c>POST api/stripwolf/v1/thumbnails</c> (StripWolf Server with the
-    /// <see cref="StripWolfCapabilities.ThumbnailBatchFeature"/> feature). Connection errors are thrown.
+    /// <see cref="StripWolfFeatures.ThumbnailBatch"/> feature). Connection errors are thrown.
     /// </summary>
     /// <returns>The records in request order (fewer than the items when the answer broke off), null when the server refused
     /// the batch or answered something unexpected</returns>
-    public async Task<List<ThumbnailBatchRecord>?> GetThumbnailBatchAsync(IReadOnlyList<ThumbnailBatchRequestItem> items, CancellationToken cancellationToken = default)
+    public async Task<List<ThumbnailBatchRecord>?> GetThumbnailBatchAsync(IReadOnlyList<ThumbnailBatchItemDto> items, CancellationToken cancellationToken = default)
     {
         EnsureConfigured();
 
-        var json = JsonSerializer.Serialize(new ThumbnailBatchRequest { Items = items.ToList() }, StripWolfJsonContext.Default.ThumbnailBatchRequest);
+        var json = JsonSerializer.Serialize(new ThumbnailBatchRequestDto(items), ContractsJson.Default.ThumbnailBatchRequestDto);
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/stripwolf/v1/thumbnails");
         request.Content = new StringContent(json, Encoding.UTF8, "application/json");
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(StripWolfThumbnailBatch.MediaType));

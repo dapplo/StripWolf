@@ -251,14 +251,8 @@ public sealed class StripWolfPairingServiceTests
         Assert.False(string.IsNullOrWhiteSpace(StripWolfPairingService.GetDefaultDeviceName()));
     }
 
-    private static PairingRedeemResponse Response(string apiKey = ApiKey) => new()
-    {
-        ApiKey = apiKey,
-        BaseUrl = "https://elsewhere.example",
-        ServerName = "StripWolf Server",
-        ServerVersion = "0.1.0",
-        User = new PairingRedeemUser { Email = "kim@example.com" }
-    };
+    private static PairingResultDto Response(string apiKey = ApiKey) =>
+        new("https://elsewhere.example", apiKey, new PairingUserDto("kim@example.com"), "StripWolf Server", "0.1.0");
 
     [Fact]
     public void ApplyPairing_NewServer_UsesTheAddressThatWasConfirmed()

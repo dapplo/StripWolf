@@ -2161,7 +2161,7 @@ public partial class KomgaViewModel : ViewModelBase
             batched = batcher is not null && thumbnailId is not null;
             fetch = ct => KomgaThumbnailCache.GetOrFetchAsync(serverId, "series", seriesId,
                 batched
-                    ? (eTag, token) => batcher!.FetchAsync(ThumbnailBatchRequestItem.SeriesKind, seriesId, eTag, () => single(eTag, token))
+                    ? (eTag, token) => batcher!.FetchAsync(ThumbnailBatchKind.Series, seriesId, eTag, () => single(eTag, token))
                     : single,
                 ct, thumbnailId);
         }
@@ -2174,7 +2174,7 @@ public partial class KomgaViewModel : ViewModelBase
             batched = batcher is not null && thumbnailId is not null;
             fetch = ct => KomgaThumbnailCache.GetOrFetchAsync(serverId, "books", bookId,
                 batched
-                    ? (eTag, token) => batcher!.FetchAsync(ThumbnailBatchRequestItem.BookKind, bookId, eTag, () => single(eTag, token))
+                    ? (eTag, token) => batcher!.FetchAsync(ThumbnailBatchKind.Book, bookId, eTag, () => single(eTag, token))
                     : single,
                 ct, thumbnailId);
         }
@@ -2201,7 +2201,7 @@ public partial class KomgaViewModel : ViewModelBase
     private StripWolfThumbnailBatcher? GetThumbnailBatcher(KomgaApiService komgaApiService)
     {
         if (komgaApiService.KnownStripWolfCapabilities is not { } capabilities
-            || !capabilities.HasFeature(StripWolfCapabilities.ThumbnailBatchFeature))
+            || !capabilities.HasFeature(StripWolfFeatures.ThumbnailBatch))
         {
             return null;
         }
@@ -2209,7 +2209,7 @@ public partial class KomgaViewModel : ViewModelBase
         var batcher = _thumbnailBatcher;
         if (batcher is null || !ReferenceEquals(batcher.KomgaApiService, komgaApiService))
         {
-            batcher = new StripWolfThumbnailBatcher(komgaApiService, capabilities.ThumbnailBatchMaxItems);
+            batcher = new StripWolfThumbnailBatcher(komgaApiService, capabilities.ThumbnailBatchMaxItems());
             _thumbnailBatcher = batcher;
         }
         return batcher;

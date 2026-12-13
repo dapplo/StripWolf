@@ -102,7 +102,7 @@ public sealed class StripWolfCatalogueService
             return StripWolfCatalogueSyncResult.NotSupported;
         }
 
-        StripWolfCapabilities? capabilities;
+        CapabilitiesDto? capabilities;
         try
         {
             capabilities = await komgaApiService.GetStripWolfCapabilitiesAsync(cancellationToken);
@@ -112,7 +112,7 @@ public sealed class StripWolfCatalogueService
             return StripWolfCatalogueSyncResult.Failed;
         }
 
-        if (capabilities is null || !capabilities.HasFeature(StripWolfCapabilities.SyncFeature))
+        if (capabilities is null || !capabilities.HasFeature(StripWolfFeatures.Sync))
         {
             return StripWolfCatalogueSyncResult.NotSupported;
         }

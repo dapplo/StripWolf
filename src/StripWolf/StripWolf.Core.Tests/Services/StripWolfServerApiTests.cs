@@ -64,8 +64,8 @@ public sealed class StripWolfServerApiTests
         Assert.NotNull(capabilities);
         Assert.Same(capabilities, again);
         Assert.Equal("0.1.0", capabilities.Version);
-        Assert.True(capabilities.HasFeature(StripWolfCapabilities.ReadProgressBatchFeature));
-        Assert.Equal(1000, capabilities.ReadProgressBatchMaxItems);
+        Assert.True(capabilities.HasFeature(StripWolfFeatures.ReadProgressBatch));
+        Assert.Equal(1000, capabilities.ReadProgressBatchMaxItems());
         Assert.True(service.IsStripWolfServer);
         Assert.Same(capabilities, service.KnownStripWolfCapabilities);
         var request = Assert.Single(server.Requests);
@@ -175,10 +175,10 @@ public sealed class StripWolfServerApiTests
     public async Task ReadProgressBatchLimit_StaysWithinTheDocumentedMaximum()
     {
         var (service, _) = Create(_ => FakeKomgaServer.Json("""{"server":"StripWolf","version":"9","api":1,"features":["readProgressBatch"],"limits":{"readProgressBatchMaxItems":2}}"""));
-        Assert.Equal(2, (await service.GetStripWolfCapabilitiesAsync())!.ReadProgressBatchMaxItems);
+        Assert.Equal(2, (await service.GetStripWolfCapabilitiesAsync())!.ReadProgressBatchMaxItems());
 
         var (withoutLimits, _) = Create(_ => FakeKomgaServer.Json("""{"server":"StripWolf","version":"9","api":1,"features":[]}"""));
-        Assert.Equal(StripWolfCapabilities.DefaultReadProgressBatchMaxItems, (await withoutLimits.GetStripWolfCapabilitiesAsync())!.ReadProgressBatchMaxItems);
+        Assert.Equal(StripWolfCapabilities.DefaultReadProgressBatchMaxItems, (await withoutLimits.GetStripWolfCapabilitiesAsync())!.ReadProgressBatchMaxItems());
     }
 
     [Fact]
@@ -195,9 +195,9 @@ public sealed class StripWolfServerApiTests
 
         var response = await service.PutReadProgressBatchAsync(
         [
-            new ReadProgressBatchItem { BookId = "B1", Page = 12, Timestamp = timestamp },
-            new ReadProgressBatchItem { BookId = "B2", Completed = true, Timestamp = timestamp },
-            new ReadProgressBatchItem { BookId = "B3", Deleted = true, Timestamp = timestamp }
+            new ReadProgressBatchItemDto("B1", Page: 12, Completed: null, Timestamp: timestamp),
+            new ReadProgressBatchItemDto("B2", Page: null, Completed: true, Timestamp: timestamp),
+            new ReadProgressBatchItemDto("B3", Page: null, Completed: null, Timestamp: timestamp, Deleted: true)
         ]);
 
         Assert.NotNull(response);
@@ -211,10 +211,14 @@ public sealed class StripWolfServerApiTests
         using var body = JsonDocument.Parse(request.Body!);
         var items = body.RootElement.GetProperty("items").EnumerateArray().ToList();
         Assert.Equal(3, items.Count);
-        Assert.Equal(new[] { "bookId", "page", "timestamp" }, items[0].EnumerateObject().Select(property => property.Name));
-        Assert.Equal(new[] { "bookId", "completed", "timestamp" }, items[1].EnumerateObject().Select(property => property.Name));
-        Assert.Equal(new[] { "bookId", "deleted", "timestamp" }, items[2].EnumerateObject().Select(property => property.Name));
+        // Null values are left out; deleted is always written (false unless the progress is removed)
+        Assert.Equal(new[] { "bookId", "page", "timestamp", "deleted" }, items[0].EnumerateObject().Select(property => property.Name));
+        Assert.Equal(new[] { "bookId", "completed", "timestamp", "deleted" }, items[1].EnumerateObject().Select(property => property.Name));
         Assert.Equal(12, items[0].GetProperty("page").GetInt32());
+        Assert.False(items[0].GetProperty("deleted").GetBoolean());
+        Assert.True(items[1].GetProperty("completed").GetBoolean());
+        Assert.True(items[2].GetProperty("deleted").GetBoolean());
+        Assert.Equal("B3", items[2].GetProperty("bookId").GetString());
         Assert.Equal(timestamp, items[0].GetProperty("timestamp").GetDateTime().ToUniversalTime());
         Assert.EndsWith("Z", items[0].GetProperty("timestamp").GetString(), StringComparison.Ordinal);
     }
@@ -229,7 +233,7 @@ public sealed class StripWolfServerApiTests
     {
         var (service, _) = Create(_ => FakeKomgaServer.Json(body, (HttpStatusCode)statusCode));
 
-        Assert.Null(await service.PutReadProgressBatchAsync([new ReadProgressBatchItem { BookId = "B1", Page = 1, Timestamp = DateTime.UtcNow }]));
+        Assert.Null(await service.PutReadProgressBatchAsync([new ReadProgressBatchItemDto("B1", Page: 1, Completed: null, Timestamp: DateTime.UtcNow)]));
     }
 
     private static HttpResponseMessage StripWolfServer(RecordedRequest request)

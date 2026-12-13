@@ -47,13 +47,12 @@ namespace StripWolf.Core.Data;
 [JsonSerializable(typeof(int?), TypeInfoPropertyName = "NullableInt32")]
 [JsonSerializable(typeof(GitHubRelease))]
 [JsonSerializable(typeof(ComicEditProject))]
-[JsonSerializable(typeof(StripWolfCapabilities))]
-[JsonSerializable(typeof(ReadProgressBatchRequest))]
-[JsonSerializable(typeof(ReadProgressBatchResponse))]
+// The other StripWolf Server types come from Dapplo.StripWolf.Server.Contracts with their own context
+// (StripWolf.Server.Contracts.Json.StripWolfJsonContext)
 [JsonSerializable(typeof(StripWolfSyncResponse))]
-[JsonSerializable(typeof(ThumbnailBatchRequest))]
-[JsonSerializable(typeof(PairingRedeemRequest))]
-[JsonSerializable(typeof(PairingRedeemResponse))]
+// The package's context writes timestamps like Komga, in whole seconds; the read progress timestamp decides which device wins
+// (newer or equal wins), so the app writes this request itself and keeps the milliseconds. Null values are left out.
+[JsonSerializable(typeof(ReadProgressBatchRequestDto))]
 public partial class StripWolfJsonContext : JsonSerializerContext
 {
 }
