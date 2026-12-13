@@ -60,10 +60,10 @@ public class DatabaseService : IAsyncDisposable
         typeof(EpubConversionState))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
-        typeof(KomgaPendingDownload))]
+        typeof(PendingDownload))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
-        typeof(KomgaPendingReadProgress))]
+        typeof(PendingReadProgress))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(StripWolfSyncState))]
@@ -111,14 +111,21 @@ public class DatabaseService : IAsyncDisposable
             await _database.ExecuteScalarAsync<string>("PRAGMA journal_mode=WAL");
             await _database.ExecuteScalarAsync<string>("PRAGMA synchronous=NORMAL");
 
+            var schemaVersion = await _database.ExecuteScalarAsync<int>("PRAGMA user_version");
+            if (schemaVersion < NeutralSchemaVersion)
+            {
+                // Before the tables are created: sqlite-net would otherwise add the new columns empty beside the old ones
+                await RenameKomgaSchemaAsync(_database);
+            }
+
             await _database.CreateTableAsync<Comic>();
             await MigrateKomgaSyncStatusAsync(_database);
             await _database.CreateTableAsync<EpubConversionState>();
             // Komga servers are stored in settings.json (credentials encrypted separately). The old, unused table
             // still contained the passwords and API keys in plain text, remove it.
             await _database.ExecuteAsync("DROP TABLE IF EXISTS KomgaServer");
-            await _database.CreateTableAsync<KomgaPendingDownload>();
-            await _database.CreateTableAsync<KomgaPendingReadProgress>();
+            await _database.CreateTableAsync<PendingDownload>();
+            await _database.CreateTableAsync<PendingReadProgress>();
             await _database.CreateTableAsync<StripWolfSyncState>();
             await CreateCatalogueTablesAsync(_database);
             await _database.CreateTableAsync<UsageCounter>();
@@ -126,10 +133,13 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<BookmarkedFileImport>();
             await _database.CreateTableAsync<ImportJob>();
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_FilePath ON Comic(FilePath)");
-            // Looked up for every Komga book shown, downloaded and synced
-            await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_KomgaId ON Comic(KomgaId)");
-            await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_KomgaHash ON Comic(KomgaHash)");
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_EpubConversionState_Status ON EpubConversionState(Status)");
+
+            if (schemaVersion < NeutralSchemaVersion)
+            {
+                await DropStripWolfCatalogueContentAsync(_database);
+                await _database.ExecuteAsync($"PRAGMA user_version = {NeutralSchemaVersion}");
+            }
 
             _isInitialized = true;
             return _database;
@@ -196,36 +206,36 @@ public class DatabaseService : IAsyncDisposable
         return await db.Table<Comic>().FirstOrDefaultAsync(c => c.Id == id);
     }
 
-    public async Task<Comic?> GetComicByKomgaIdAsync(string komgaId)
+    public async Task<Comic?> GetComicByRemoteBookIdAsync(string komgaId)
     {
         var db = await GetDatabaseAsync();
-        return await db.Table<Comic>().FirstOrDefaultAsync(c => c.KomgaId == komgaId);
+        return await db.Table<Comic>().FirstOrDefaultAsync(c => c.RemoteBookId == komgaId);
     }
 
-    public async Task<Comic?> GetComicByKomgaHashAsync(string fileHash)
+    public async Task<Comic?> GetComicByRemoteFileHashAsync(string fileHash)
     {
         if (string.IsNullOrEmpty(fileHash)) return null;
         var db = await GetDatabaseAsync();
-        return await db.Table<Comic>().FirstOrDefaultAsync(c => c.KomgaHash == fileHash);
+        return await db.Table<Comic>().FirstOrDefaultAsync(c => c.RemoteFileHash == fileHash);
     }
 
-    public async Task<Comic?> GetComicByKomgaIdOrHashAsync(string komgaId, string? fileHash)
+    public async Task<Comic?> GetComicByRemoteBookIdOrHashAsync(string komgaId, string? fileHash)
     {
         var db = await GetDatabaseAsync();
-        var comic = await db.Table<Comic>().FirstOrDefaultAsync(c => c.KomgaId == komgaId);
+        var comic = await db.Table<Comic>().FirstOrDefaultAsync(c => c.RemoteBookId == komgaId);
 
         if (comic is null && !string.IsNullOrEmpty(fileHash))
         {
-            comic = await db.Table<Comic>().FirstOrDefaultAsync(c => c.KomgaHash == fileHash);
+            comic = await db.Table<Comic>().FirstOrDefaultAsync(c => c.RemoteFileHash == fileHash);
         }
 
         return comic;
     }
 
-    public async Task<List<Comic>> GetComicsByKomgaServerIdAsync(int serverId)
+    public async Task<List<Comic>> GetComicsByServerIdAsync(int serverId)
     {
         var db = await GetDatabaseAsync();
-        return await db.Table<Comic>().Where(c => c.KomgaServerId == serverId).ToListAsync();
+        return await db.Table<Comic>().Where(c => c.ServerId == serverId).ToListAsync();
     }
 
     public async Task<Comic?> GetComicByFilePathAsync(string filePath)
@@ -358,12 +368,12 @@ public class DatabaseService : IAsyncDisposable
     /// Stores what is known about the file of a downloaded Komga book on the server, without touching the rest of the
     /// comic (the reader may be saving the reading progress at the same time)
     /// </summary>
-    public async Task UpdateKomgaFileStateAsync(Comic comic)
+    public async Task UpdateRemoteFileStateAsync(Comic comic)
     {
         var db = await GetDatabaseAsync();
         await db.ExecuteAsync(
-            "UPDATE Comic SET KomgaHash = ?, KomgaFileSize = ?, KomgaFileLastModified = ?, KomgaFileReplaced = ? WHERE Id = ?",
-            comic.KomgaHash, comic.KomgaFileSize, comic.KomgaFileLastModified, comic.KomgaFileReplaced, comic.Id);
+            "UPDATE Comic SET RemoteFileHash = ?, RemoteFileSize = ?, RemoteFileLastModified = ?, RemoteFileReplaced = ? WHERE Id = ?",
+            comic.RemoteFileHash, comic.RemoteFileSize, comic.RemoteFileLastModified, comic.RemoteFileReplaced, comic.Id);
     }
 
     public async Task SetGuidedReadingHintAnsweredAsync(int comicId)
@@ -378,27 +388,27 @@ public class DatabaseService : IAsyncDisposable
 
     #endregion
 
-    #region Komga Read Progress Queue
+    #region Read progress queue (sent to the server when it can be reached)
 
-    public async Task<KomgaPendingReadProgress?> GetPendingKomgaReadProgressAsync(int comicId)
+    public async Task<PendingReadProgress?> GetPendingReadProgressAsync(int comicId)
     {
         var db = await GetDatabaseAsync();
-        return await db.Table<KomgaPendingReadProgress>()
+        return await db.Table<PendingReadProgress>()
             .FirstOrDefaultAsync(pendingReadProgress => pendingReadProgress.ComicId == comicId);
     }
 
     /// <summary>
     /// All reading progress which still has to be sent to Komga, oldest first
     /// </summary>
-    public async Task<List<KomgaPendingReadProgress>> GetAllPendingKomgaReadProgressAsync()
+    public async Task<List<PendingReadProgress>> GetAllPendingReadProgressAsync()
     {
         var db = await GetDatabaseAsync();
-        return await db.Table<KomgaPendingReadProgress>()
+        return await db.Table<PendingReadProgress>()
             .OrderBy(pendingReadProgress => pendingReadProgress.UpdatedAtUtc)
             .ToListAsync();
     }
 
-    public async Task<int> SavePendingKomgaReadProgressAsync(int comicId, string bookId, int? serverId, int page, bool isCompleted, DateTime readProgressLastModifiedUtc)
+    public async Task<int> SavePendingReadProgressAsync(int comicId, string bookId, int? serverId, int page, bool isCompleted, DateTime readProgressLastModifiedUtc)
     {
         if (comicId <= 0 || string.IsNullOrWhiteSpace(bookId))
         {
@@ -406,7 +416,7 @@ public class DatabaseService : IAsyncDisposable
         }
 
         var db = await GetDatabaseAsync();
-        return await db.InsertOrReplaceAsync(new KomgaPendingReadProgress
+        return await db.InsertOrReplaceAsync(new PendingReadProgress
         {
             ComicId = comicId,
             BookId = bookId,
@@ -418,7 +428,7 @@ public class DatabaseService : IAsyncDisposable
         });
     }
 
-    public async Task<int> DeletePendingKomgaReadProgressAsync(int comicId)
+    public async Task<int> DeletePendingReadProgressAsync(int comicId)
     {
         if (comicId <= 0)
         {
@@ -426,7 +436,7 @@ public class DatabaseService : IAsyncDisposable
         }
 
         var db = await GetDatabaseAsync();
-        return await db.DeleteAsync<KomgaPendingReadProgress>(comicId);
+        return await db.DeleteAsync<PendingReadProgress>(comicId);
     }
 
     /// <summary>
@@ -434,12 +444,12 @@ public class DatabaseService : IAsyncDisposable
     /// no longer synced), the progress and downloads still queued for it are dropped.
     /// </summary>
     /// <returns>The number of comics which belonged to the server</returns>
-    public async Task<int> DetachKomgaServerAsync(int serverId)
+    public async Task<int> DetachServerAsync(int serverId)
     {
         var db = await GetDatabaseAsync();
-        var comics = await db.ExecuteAsync("UPDATE Comic SET KomgaServerId = NULL WHERE KomgaServerId = ?", serverId);
-        await db.ExecuteAsync("DELETE FROM KomgaPendingReadProgress WHERE ServerId = ?", serverId);
-        await db.ExecuteAsync("DELETE FROM KomgaPendingDownload WHERE ServerId = ?", serverId);
+        var comics = await db.ExecuteAsync("UPDATE Comic SET ServerId = NULL WHERE ServerId = ?", serverId);
+        await db.ExecuteAsync("DELETE FROM PendingReadProgress WHERE ServerId = ?", serverId);
+        await db.ExecuteAsync("DELETE FROM PendingDownload WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM StripWolfSyncState WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM StripWolfCatalogueState WHERE ServerId = ?", serverId);
         await db.ExecuteAsync($"DELETE FROM {CatalogueSeriesTable} WHERE ServerId = ?", serverId);
@@ -712,12 +722,12 @@ public class DatabaseService : IAsyncDisposable
 
     #endregion
 
-    #region Komga Download Queue
+    #region Download queue
 
-    public async Task<List<KomgaPendingDownload>> GetPendingKomgaDownloadsAsync()
+    public async Task<List<PendingDownload>> GetPendingDownloadsAsync()
     {
         var db = await GetDatabaseAsync();
-        var pendingDownloads = await db.Table<KomgaPendingDownload>()
+        var pendingDownloads = await db.Table<PendingDownload>()
             .Where(pendingDownload => pendingDownload.BookId != null && pendingDownload.BookId != string.Empty)
             .ToListAsync();
 
@@ -726,16 +736,16 @@ public class DatabaseService : IAsyncDisposable
             .ToList();
     }
 
-    public async Task<List<string>> GetPendingKomgaDownloadBookIdsAsync()
+    public async Task<List<string>> GetPendingDownloadBookIdsAsync()
     {
-        var pendingDownloads = await GetPendingKomgaDownloadsAsync();
+        var pendingDownloads = await GetPendingDownloadsAsync();
         return pendingDownloads
             .Select(pendingDownload => pendingDownload.BookId)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
-    public async Task<int> SavePendingKomgaDownloadAsync(string bookId, int? serverId = null)
+    public async Task<int> SavePendingDownloadAsync(string bookId, int? serverId = null)
     {
         if (string.IsNullOrWhiteSpace(bookId))
         {
@@ -743,7 +753,7 @@ public class DatabaseService : IAsyncDisposable
         }
 
         var db = await GetDatabaseAsync();
-        return await db.InsertOrReplaceAsync(new KomgaPendingDownload
+        return await db.InsertOrReplaceAsync(new PendingDownload
         {
             BookId = bookId,
             ServerId = serverId,
@@ -751,7 +761,7 @@ public class DatabaseService : IAsyncDisposable
         });
     }
 
-    public async Task<int> DeletePendingKomgaDownloadAsync(string bookId)
+    public async Task<int> DeletePendingDownloadAsync(string bookId)
     {
         if (string.IsNullOrWhiteSpace(bookId))
         {
@@ -759,10 +769,10 @@ public class DatabaseService : IAsyncDisposable
         }
 
         var db = await GetDatabaseAsync();
-        return await db.DeleteAsync<KomgaPendingDownload>(bookId);
+        return await db.DeleteAsync<PendingDownload>(bookId);
     }
 
-    public async Task ReplacePendingKomgaDownloadsAsync(IEnumerable<KomgaPendingDownload> pendingDownloads)
+    public async Task ReplacePendingDownloadsAsync(IEnumerable<PendingDownload> pendingDownloads)
     {
         var normalizedPendingDownloads = pendingDownloads
             .Where(pendingDownload => !string.IsNullOrWhiteSpace(pendingDownload.BookId))
@@ -773,11 +783,11 @@ public class DatabaseService : IAsyncDisposable
         var db = await GetDatabaseAsync();
         await db.RunInTransactionAsync(connection =>
         {
-            connection.DeleteAll<KomgaPendingDownload>();
+            connection.DeleteAll<PendingDownload>();
             var now = DateTime.UtcNow;
             foreach (var pendingDownload in normalizedPendingDownloads)
             {
-                connection.Insert(new KomgaPendingDownload
+                connection.Insert(new PendingDownload
                 {
                     BookId = pendingDownload.BookId,
                     ServerId = pendingDownload.ServerId,
@@ -789,10 +799,110 @@ public class DatabaseService : IAsyncDisposable
 
     #endregion
 
+    #region Server-neutral schema
+
+    /// <summary>
+    /// <c>PRAGMA user_version</c> from which on the schema has server-neutral names (no Komga in table or column names) and
+    /// the local catalogue of a StripWolf Server stores the server's own types
+    /// </summary>
+    internal const int NeutralSchemaVersion = 1;
+
+    /// <summary>
+    /// Old column of <see cref="Comic"/> and its new, server-neutral name: a comic can come from Komga or from a StripWolf Server
+    /// </summary>
+    private static readonly (string Old, string New)[] RenamedComicColumns =
+    [
+        ("KomgaId", nameof(Comic.RemoteBookId)),
+        ("KomgaHash", nameof(Comic.RemoteFileHash)),
+        ("KomgaSeriesId", nameof(Comic.RemoteSeriesId)),
+        ("KomgaServerId", nameof(Comic.ServerId)),
+        ("KomgaFileSize", nameof(Comic.RemoteFileSize)),
+        ("KomgaFileLastModified", nameof(Comic.RemoteFileLastModified)),
+        ("KomgaFileReplaced", nameof(Comic.RemoteFileReplaced)),
+        ("KomgaSyncState", nameof(Comic.SyncState)),
+        // Only in very old databases, emptied by MigrateKomgaSyncStatusAsync
+        ("KomgaSyncStatus", LegacySyncStatusColumn)
+    ];
+
+    /// <summary>
+    /// The sync status as English text of very old versions (was KomgaSyncStatus): not mapped, read once by MigrateKomgaSyncStatusAsync
+    /// </summary>
+    internal const string LegacySyncStatusColumn = "LegacySyncStatus";
+
+    private static readonly (string Old, string New)[] RenamedTables =
+    [
+        ("KomgaPendingReadProgress", nameof(PendingReadProgress)),
+        ("KomgaPendingDownload", nameof(PendingDownload))
+    ];
+
+    /// <summary>
+    /// Indexes of the old names. SQLite moves an index along with a renamed column or table but keeps its name, and sqlite-net
+    /// creates its own under the new name, so the old ones would be kept twice.
+    /// </summary>
+    private static readonly string[] ObsoleteIndexes =
+    [
+        "IX_Comic_KomgaId", "IX_Comic_KomgaHash", "Comic_KomgaId", "Comic_KomgaHash", "Comic_KomgaSeriesId", "Comic_KomgaServerId",
+        "KomgaPendingReadProgress_BookId", "KomgaPendingReadProgress_ServerId", "KomgaPendingDownload_ServerId"
+    ];
+
+    /// <summary>
+    /// Renames the Komga tables and columns of an existing database in place, so every comic keeps its server, ids, file state and
+    /// sync state, and the queued read progress and downloads are kept. Does nothing on a new or already renamed database. All in one
+    /// transaction: a failure leaves the database as it was.
+    /// </summary>
+    internal static async Task RenameKomgaSchemaAsync(SQLiteAsyncConnection database)
+    {
+        await database.RunInTransactionAsync(connection =>
+        {
+            var comicColumns = connection.GetTableInfo(nameof(Comic)).Select(column => column.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var (oldName, newName) in RenamedComicColumns)
+            {
+                if (comicColumns.Contains(oldName) && !comicColumns.Contains(newName))
+                {
+                    connection.Execute($"ALTER TABLE Comic RENAME COLUMN {oldName} TO {newName}");
+                }
+            }
+
+            foreach (var (oldName, newName) in RenamedTables)
+            {
+                if (TableExists(connection, oldName) && !TableExists(connection, newName))
+                {
+                    connection.Execute($"ALTER TABLE {oldName} RENAME TO {newName}");
+                }
+            }
+
+            foreach (var index in ObsoleteIndexes)
+            {
+                connection.Execute($"DROP INDEX IF EXISTS {index}");
+            }
+        });
+    }
+
+    private static bool TableExists(SQLiteConnection connection, string table)
+    {
+        return connection.ExecuteScalar<int>("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?", table) > 0;
+    }
+
+    /// <summary>
+    /// The local catalogues held the series and books as the app's Komga models, now they hold the StripWolf Server's own types.
+    /// A catalogue is only a copy of the server: it is dropped and filled again by the next sync (a full pass).
+    /// </summary>
+    private static async Task DropStripWolfCatalogueContentAsync(SQLiteAsyncConnection database)
+    {
+        await database.RunInTransactionAsync(connection =>
+        {
+            connection.Execute($"DELETE FROM {CatalogueSeriesTable}");
+            connection.Execute($"DELETE FROM {CatalogueBookTable}");
+            connection.Execute("DELETE FROM StripWolfCatalogueState");
+        });
+    }
+
+    #endregion
+
     #region Usage Stats
 
     /// <summary>
-    /// The Komga sync status used to be stored as English text (KomgaSyncStatus), it is now a KomgaSyncState code
+    /// The Komga sync status used to be stored as English text (KomgaSyncStatus, renamed to LegacySyncStatus), it is now a SyncState code
     /// which the UI shows localized. Map the old texts once (they were a fixed set, nothing is lost) and clear them,
     /// so this does nothing on the next start. The old column stays, SQLite can't drop columns on all platforms.
     /// </summary>
@@ -801,22 +911,22 @@ public class DatabaseService : IAsyncDisposable
         try
         {
             var columns = await database.GetTableInfoAsync(nameof(Comic));
-            if (!columns.Any(c => string.Equals(c.Name, "KomgaSyncStatus", StringComparison.OrdinalIgnoreCase)))
+            if (!columns.Any(c => string.Equals(c.Name, LegacySyncStatusColumn, StringComparison.OrdinalIgnoreCase)))
             {
                 return;
             }
 
             await database.ExecuteAsync(
-                "UPDATE Comic SET KomgaSyncState = CASE KomgaSyncStatus " +
-                $"WHEN 'Pending sync' THEN {(int)KomgaSyncState.Pending} " +
-                $"WHEN 'Synced to Komga' THEN {(int)KomgaSyncState.Synced} " +
-                $"WHEN 'Updated from Komga' THEN {(int)KomgaSyncState.UpdatedFromKomga} " +
-                $"WHEN 'In sync' THEN {(int)KomgaSyncState.InSync} " +
-                $"WHEN 'Server not found' THEN {(int)KomgaSyncState.ServerNotFound} " +
-                $"WHEN 'Network error' THEN {(int)KomgaSyncState.NetworkError} " +
-                $"WHEN 'Sync failed' THEN {(int)KomgaSyncState.Failed} " +
-                "ELSE KomgaSyncState END, KomgaSyncStatus = NULL " +
-                "WHERE KomgaSyncStatus IS NOT NULL");
+                $"UPDATE Comic SET SyncState = CASE {LegacySyncStatusColumn} " +
+                $"WHEN 'Pending sync' THEN {(int)RemoteSyncState.Pending} " +
+                $"WHEN 'Synced to Komga' THEN {(int)RemoteSyncState.Synced} " +
+                $"WHEN 'Updated from Komga' THEN {(int)RemoteSyncState.UpdatedFromServer} " +
+                $"WHEN 'In sync' THEN {(int)RemoteSyncState.InSync} " +
+                $"WHEN 'Server not found' THEN {(int)RemoteSyncState.ServerNotFound} " +
+                $"WHEN 'Network error' THEN {(int)RemoteSyncState.NetworkError} " +
+                $"WHEN 'Sync failed' THEN {(int)RemoteSyncState.Failed} " +
+                $"ELSE SyncState END, {LegacySyncStatusColumn} = NULL " +
+                $"WHERE {LegacySyncStatusColumn} IS NOT NULL");
         }
         catch (Exception ex)
         {

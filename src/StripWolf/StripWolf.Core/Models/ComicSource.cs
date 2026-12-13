@@ -22,6 +22,6 @@ namespace StripWolf.Core.Models;
 public enum ComicSource
 {
     Local,
-    Komga
+    Server
 }
 

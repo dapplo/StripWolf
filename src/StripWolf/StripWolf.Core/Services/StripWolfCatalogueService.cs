@@ -25,6 +25,9 @@ using StripWolf.Core.Data;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
 using StripWolf.Core.Models.StripWolfApi;
+using BookDto = StripWolf.Server.Contracts.Komga.BookDto;
+using ReadProgressDto = StripWolf.Server.Contracts.Komga.ReadProgressDto;
+using SeriesDto = StripWolf.Server.Contracts.Komga.SeriesDto;
 
 namespace StripWolf.Core.Services;
 
@@ -298,13 +301,13 @@ public sealed class StripWolfCatalogueService
         state.PassCursor = 0;
     }
 
-    private static bool HasContent(StripWolfSyncResponse response)
+    private static bool HasContent(SyncResponseDto response)
     {
         return response.Series is { Count: > 0 } || response.Books is { Count: > 0 } || response.ReadProgress is { Count: > 0 } ||
                response.Deleted is { } deleted && (deleted.Series is { Count: > 0 } || deleted.Books is { Count: > 0 } || deleted.ReadProgress is { Count: > 0 });
     }
 
-    private async Task ApplyPageAsync(StripWolfCatalogueState state, StripWolfSyncResponse response, bool removeOlderPasses)
+    private async Task ApplyPageAsync(StripWolfCatalogueState state, SyncResponseDto response, bool removeOlderPasses)
     {
         var series = new List<StripWolfCatalogueItem>();
         foreach (var entry in response.Series ?? [])
@@ -315,7 +318,7 @@ public sealed class StripWolfCatalogueService
             }
         }
 
-        var books = new Dictionary<string, KomgaBook>(StringComparer.Ordinal);
+        var books = new Dictionary<string, BookDto>(StringComparer.Ordinal);
         foreach (var book in response.Books ?? [])
         {
             if (!string.IsNullOrEmpty(book.Id))
@@ -325,7 +328,7 @@ public sealed class StripWolfCatalogueService
         }
 
         // Read progress changes update the stored book (a book that changed too already carries its progress)
-        var progressChanges = new List<(string BookId, KomgaReadProgress? Progress)>();
+        var progressChanges = new List<(string BookId, ReadProgressDto? Progress)>();
         foreach (var entry in response.ReadProgress ?? [])
         {
             if (!string.IsNullOrEmpty(entry.BookId) && !books.ContainsKey(entry.BookId))
@@ -340,7 +343,7 @@ public sealed class StripWolfCatalogueService
             {
                 if (books.TryGetValue(bookId, out var changedBook))
                 {
-                    changedBook.ReadProgress = null;
+                    books[bookId] = changedBook with { ReadProgress = null };
                 }
                 else
                 {
@@ -352,14 +355,13 @@ public sealed class StripWolfCatalogueService
         foreach (var (bookId, progress) in progressChanges)
         {
             var json = await _databaseService.GetStripWolfCatalogueBookAsync(state.ServerId, bookId);
-            var stored = json is null ? null : Deserialize(json, StripWolfJsonContext.Default.KomgaBook);
+            var stored = json is null ? null : Deserialize(json, CatalogueJsonContext.Default.BookDto);
             if (stored is null)
             {
                 continue;
             }
 
-            stored.ReadProgress = progress;
-            books[bookId] = stored;
+            books[bookId] = stored with { ReadProgress = progress };
         }
 
         await _databaseService.ApplyStripWolfCatalogueAsync(
@@ -371,7 +373,7 @@ public sealed class StripWolfCatalogueService
             removeOlderPasses);
     }
 
-    internal static StripWolfCatalogueItem ToItem(KomgaSeries series)
+    internal static StripWolfCatalogueItem ToItem(SeriesDto series)
     {
         var title = FirstNonEmpty(series.Metadata?.Title, series.Name);
         var sortTitle = FirstNonEmpty(series.Metadata?.TitleSort, title);
@@ -394,10 +396,10 @@ public sealed class StripWolfCatalogueService
             0,
             series.Created.Ticks,
             series.LastModified.Ticks,
-            JsonSerializer.Serialize(series, StripWolfJsonContext.Default.KomgaSeries));
+            JsonSerializer.Serialize(series, CatalogueJsonContext.Default.SeriesDto));
     }
 
-    internal static StripWolfCatalogueItem ToItem(KomgaBook book)
+    internal static StripWolfCatalogueItem ToItem(BookDto book)
     {
         var title = FirstNonEmpty(book.Metadata?.Title, book.Name);
         var searchText = new StringBuilder(title).Append(' ').Append(book.Name).Append(' ').Append(book.SeriesTitle)
@@ -418,10 +420,10 @@ public sealed class StripWolfCatalogueService
             Fold(searchText.ToString()),
             book.Deleted,
             progress is { Completed: false },
-            progress is null ? 0 : (progress.ReadDate ?? progress.LastModified).ToUniversalTime().Ticks,
+            progress is null ? 0 : (progress.ReadDate == default ? progress.LastModified : progress.ReadDate).ToUniversalTime().Ticks,
             book.Created.ToUniversalTime().Ticks,
             book.LastModified.ToUniversalTime().Ticks,
-            JsonSerializer.Serialize(book, StripWolfJsonContext.Default.KomgaBook));
+            JsonSerializer.Serialize(book, CatalogueJsonContext.Default.BookDto));
     }
 
     private static string FirstNonEmpty(string? first, string second)
@@ -489,19 +491,19 @@ public sealed class StripWolfCatalogueService
         // One more than asked for tells whether this is the last page
         var rows = await _databaseService.GetStripWolfCatalogueSeriesPageAsync(serverId, libraryId, prefix, page * size, size + 1);
         var last = rows.Count <= size;
-        return ToPage(rows.Take(size), StripWolfJsonContext.Default.KomgaSeries, page, size, last);
+        return ToPage(rows.Take(size), CatalogueJsonContext.Default.SeriesDto, StripWolfServerMapper.ToSeries, page, size, last);
     }
 
     public async Task<KomgaSeries?> GetSeriesAsync(int serverId, string seriesId)
     {
         var json = await _databaseService.GetStripWolfCatalogueSeriesAsync(serverId, seriesId);
-        return json is null ? null : Deserialize(json, StripWolfJsonContext.Default.KomgaSeries);
+        return json is not null && Deserialize(json, CatalogueJsonContext.Default.SeriesDto) is { } series ? StripWolfServerMapper.ToSeries(series) : null;
     }
 
     public async Task<KomgaBook?> GetBookAsync(int serverId, string bookId)
     {
         var json = await _databaseService.GetStripWolfCatalogueBookAsync(serverId, bookId);
-        return json is null ? null : Deserialize(json, StripWolfJsonContext.Default.KomgaBook);
+        return json is not null && Deserialize(json, CatalogueJsonContext.Default.BookDto) is { } book ? StripWolfServerMapper.ToBook(book) : null;
     }
 
     /// <summary>
@@ -510,7 +512,7 @@ public sealed class StripWolfCatalogueService
     public async Task<KomgaPage<KomgaBook>> GetBooksForSeriesAsync(int serverId, string seriesId)
     {
         var rows = await _databaseService.GetStripWolfCatalogueBooksOfSeriesAsync(serverId, seriesId);
-        return ToPage(rows, StripWolfJsonContext.Default.KomgaBook, 0, Math.Max(1, rows.Count), last: true);
+        return ToPage(rows, CatalogueJsonContext.Default.BookDto, StripWolfServerMapper.ToBook, 0, Math.Max(1, rows.Count), last: true);
     }
 
     /// <summary>
@@ -519,7 +521,7 @@ public sealed class StripWolfCatalogueService
     public async Task<KomgaPage<KomgaSeries>> SearchSeriesAsync(int serverId, string query, int size)
     {
         var rows = await _databaseService.SearchStripWolfCatalogueAsync(serverId, books: false, SearchWords(query), Math.Max(1, size));
-        return ToPage(rows, StripWolfJsonContext.Default.KomgaSeries, 0, size, last: true);
+        return ToPage(rows, CatalogueJsonContext.Default.SeriesDto, StripWolfServerMapper.ToSeries, 0, size, last: true);
     }
 
     /// <summary>
@@ -528,25 +530,25 @@ public sealed class StripWolfCatalogueService
     public async Task<KomgaPage<KomgaBook>> SearchBooksAsync(int serverId, string query, int size)
     {
         var rows = await _databaseService.SearchStripWolfCatalogueAsync(serverId, books: true, SearchWords(query), Math.Max(1, size));
-        return ToPage(rows, StripWolfJsonContext.Default.KomgaBook, 0, size, last: true);
+        return ToPage(rows, CatalogueJsonContext.Default.BookDto, StripWolfServerMapper.ToBook, 0, size, last: true);
     }
 
     public async Task<KomgaPage<KomgaBook>> GetBooksInProgressAsync(int serverId, int size)
     {
         var rows = await _databaseService.GetStripWolfCatalogueBooksInProgressAsync(serverId, Math.Max(1, size));
-        return ToPage(rows, StripWolfJsonContext.Default.KomgaBook, 0, size, last: true);
+        return ToPage(rows, CatalogueJsonContext.Default.BookDto, StripWolfServerMapper.ToBook, 0, size, last: true);
     }
 
     public async Task<KomgaPage<KomgaBook>> GetBooksLatestAsync(int serverId, int size)
     {
         var rows = await _databaseService.GetStripWolfCatalogueLatestAsync(serverId, books: true, Math.Max(1, size));
-        return ToPage(rows, StripWolfJsonContext.Default.KomgaBook, 0, size, last: true);
+        return ToPage(rows, CatalogueJsonContext.Default.BookDto, StripWolfServerMapper.ToBook, 0, size, last: true);
     }
 
     public async Task<KomgaPage<KomgaSeries>> GetSeriesLatestAsync(int serverId, int size)
     {
         var rows = await _databaseService.GetStripWolfCatalogueLatestAsync(serverId, books: false, Math.Max(1, size));
-        return ToPage(rows, StripWolfJsonContext.Default.KomgaSeries, 0, size, last: true);
+        return ToPage(rows, CatalogueJsonContext.Default.SeriesDto, StripWolfServerMapper.ToSeries, 0, size, last: true);
     }
 
     internal static List<string> SearchWords(string query)
@@ -554,15 +556,16 @@ public sealed class StripWolfCatalogueService
         return Fold(query).Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal).Take(8).ToList();
     }
 
-    private static KomgaPage<T> ToPage<T>(IEnumerable<string> rows, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> typeInfo, int page, int size, bool last)
-        where T : class
+    private static KomgaPage<T> ToPage<TStored, T>(
+        IEnumerable<string> rows, System.Text.Json.Serialization.Metadata.JsonTypeInfo<TStored> typeInfo, Func<TStored, T> map, int page, int size, bool last)
+        where TStored : class
     {
         var content = new List<T>();
         foreach (var json in rows)
         {
             if (Deserialize(json, typeInfo) is { } item)
             {
-                content.Add(item);
+                content.Add(map(item));
             }
         }
 

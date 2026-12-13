@@ -263,17 +263,17 @@ public class LibraryService
     /// <summary>
     /// Gets all comics downloaded from a specific Komga server
     /// </summary>
-    public Task<List<Comic>> GetComicsByKomgaServerIdAsync(int serverId)
+    public Task<List<Comic>> GetComicsByServerIdAsync(int serverId)
     {
-        return _databaseService.GetComicsByKomgaServerIdAsync(serverId);
+        return _databaseService.GetComicsByServerIdAsync(serverId);
     }
 
     /// <summary>
     /// Gets a comic by Komga ID or hash
     /// </summary>
-    public Task<Comic?> GetComicByKomgaIdOrHashAsync(string komgaId, string? fileHash)
+    public Task<Comic?> GetComicByRemoteBookIdOrHashAsync(string komgaId, string? fileHash)
     {
-        return _databaseService.GetComicByKomgaIdOrHashAsync(komgaId, fileHash);
+        return _databaseService.GetComicByRemoteBookIdOrHashAsync(komgaId, fileHash);
     }
 
     /// <summary>
@@ -524,7 +524,7 @@ public class LibraryService
 
         if (!isUpdate)
         {
-            var existing = await _databaseService.GetComicByKomgaIdOrHashAsync(book.Id, book.FileHash);
+            var existing = await _databaseService.GetComicByRemoteBookIdOrHashAsync(book.Id, book.FileHash);
             if (existing is not null)
             {
                 return null;
@@ -565,7 +565,7 @@ public class LibraryService
         }
     }
 
-    public void CleanupPendingKomgaDownload(KomgaBook book)
+    public void CleanupPendingDownload(KomgaBook book)
     {
         var filePath = GetKomgaDownloadFilePath(book);
         CleanupPartialFile(filePath);
@@ -601,7 +601,7 @@ public class LibraryService
     /// <param name="isUpdate">Imports even though the book is in the library (<see cref="UpdateKomgaComicAsync"/>)</param>
     public async Task<Comic> ImportDownloadedKomgaBookAsync(KomgaDownloadedFile downloadedFile, IProgress<double>? progress = null, CancellationToken cancellationToken = default, bool isUpdate = false)
     {
-        var existing = isUpdate ? null : await _databaseService.GetComicByKomgaIdOrHashAsync(downloadedFile.Book.Id, downloadedFile.Book.FileHash);
+        var existing = isUpdate ? null : await _databaseService.GetComicByRemoteBookIdOrHashAsync(downloadedFile.Book.Id, downloadedFile.Book.FileHash);
         if (existing is not null)
         {
             if (!string.Equals(existing.FilePath, downloadedFile.FilePath, StringComparison.OrdinalIgnoreCase) &&
@@ -730,11 +730,11 @@ public class LibraryService
 
             var comic = new Comic
             {
-                KomgaId = downloadedFile.Book.Id,
-                KomgaHash = downloadedFile.Book.FileHash,
-                KomgaFileSize = downloadedFile.Book.SizeBytes > 0 ? downloadedFile.Book.SizeBytes : null,
-                KomgaFileLastModified = KomgaFileChange.NormalizeFileLastModified(downloadedFile.Book.FileLastModified),
-                KomgaSeriesId = downloadedFile.Book.SeriesId,
+                RemoteBookId = downloadedFile.Book.Id,
+                RemoteFileHash = downloadedFile.Book.FileHash,
+                RemoteFileSize = downloadedFile.Book.SizeBytes > 0 ? downloadedFile.Book.SizeBytes : null,
+                RemoteFileLastModified = KomgaFileChange.NormalizeFileLastModified(downloadedFile.Book.FileLastModified),
+                RemoteSeriesId = downloadedFile.Book.SeriesId,
                 Title = downloadedFile.Book.Metadata?.Title ?? downloadedFile.Book.Name,
                 SeriesName = downloadedFile.Book.SeriesTitle,
                 Number = downloadedFile.Book.Number,
@@ -748,11 +748,11 @@ public class LibraryService
                 FileSize = fileSize,
                 CoverPath = coverPath,
                 Format = convertedImportData?.Format ?? (needsConversion ? ComicFormat.Cbz : downloadedFile.Format),
-                Source = ComicSource.Komga,
+                Source = ComicSource.Server,
                 AddedDate = DateTime.UtcNow,
                 CurrentPage = downloadedFile.Book.ReadProgress?.Page ?? 0,
                 IsCompleted = downloadedFile.Book.ReadProgress?.Completed ?? false,
-                KomgaServerId = downloadedFile.ServerId
+                ServerId = downloadedFile.ServerId
             };
 
             if (comicInfo == null)
@@ -802,7 +802,7 @@ public class LibraryService
     /// <param name="notifyLibraryChanged">True when the library shows something new (the replaced state)</param>
     public async Task SaveKomgaFileStateAsync(Comic comic, bool notifyLibraryChanged)
     {
-        await _databaseService.UpdateKomgaFileStateAsync(comic);
+        await _databaseService.UpdateRemoteFileStateAsync(comic);
         if (notifyLibraryChanged)
         {
             OnLibraryChanged();
@@ -817,13 +817,13 @@ public class LibraryService
     /// </summary>
     public async Task<Comic> UpdateKomgaComicAsync(Comic comic, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
-        if (comic.Source != ComicSource.Komga || string.IsNullOrEmpty(comic.KomgaId))
+        if (comic.Source != ComicSource.Server || string.IsNullOrEmpty(comic.RemoteBookId))
         {
             throw new InvalidOperationException("Only comics downloaded from Komga can be updated from Komga.");
         }
 
-        var komgaApiService = ResolveKomgaApiService(comic.KomgaServerId);
-        var book = await komgaApiService.GetBookAsync(comic.KomgaId)
+        var komgaApiService = ResolveKomgaApiService(comic.ServerId);
+        var book = await komgaApiService.GetBookAsync(comic.RemoteBookId)
             ?? throw new InvalidOperationException(Resources.Loc.Instance.KomgaBookNotOnServer);
 
         // No flicker of a second entry while the new file is imported
@@ -842,7 +842,7 @@ public class LibraryService
         Comic imported;
         try
         {
-            var downloadedFile = await DownloadKomgaBookAsync(book, comic.KomgaServerId, progress is null ? null : new Progress<double>(value => progress.Report(value * 0.8)),
+            var downloadedFile = await DownloadKomgaBookAsync(book, comic.ServerId, progress is null ? null : new Progress<double>(value => progress.Report(value * 0.8)),
                 cancellationToken: cancellationToken, isUpdate: true)
                 ?? throw new InvalidOperationException("Failed to download comic from the server");
             imported = await ImportDownloadedKomgaBookAsync(downloadedFile, progress is null ? null : new Progress<double>(value => progress.Report(0.8 + value * 0.2)),
@@ -850,7 +850,7 @@ public class LibraryService
         }
         catch
         {
-            CleanupPendingKomgaDownload(book);
+            CleanupPendingDownload(book);
             if (hasBackup)
             {
                 File.Move(backupPath, oldFilePath, overwrite: true);
@@ -868,11 +868,11 @@ public class LibraryService
         comic.FileSize = imported.FileSize;
         comic.Format = imported.Format;
         comic.CoverPath = imported.CoverPath ?? comic.CoverPath;
-        comic.KomgaHash = imported.KomgaHash;
-        comic.KomgaFileSize = imported.KomgaFileSize;
-        comic.KomgaFileLastModified = imported.KomgaFileLastModified;
-        comic.KomgaSeriesId = imported.KomgaSeriesId;
-        comic.KomgaFileReplaced = false;
+        comic.RemoteFileHash = imported.RemoteFileHash;
+        comic.RemoteFileSize = imported.RemoteFileSize;
+        comic.RemoteFileLastModified = imported.RemoteFileLastModified;
+        comic.RemoteSeriesId = imported.RemoteSeriesId;
+        comic.RemoteFileReplaced = false;
 
         if (pageCountChanged)
         {
@@ -882,7 +882,7 @@ public class LibraryService
             comic.CurrentPage = readProgress is null ? 0 : Math.Clamp(readProgress.Page - 1, 0, Math.Max(0, comic.PageCount - 1));
             comic.IsCompleted = readProgress?.Completed ?? false;
             comic.ReadProgressLastModified = readProgress?.LastModified.ToUniversalTime() ?? DateTime.UtcNow;
-            await _databaseService.DeletePendingKomgaReadProgressAsync(comic.Id);
+            await _databaseService.DeletePendingReadProgressAsync(comic.Id);
         }
         else if (comic.PageCount > 0 && comic.CurrentPage >= comic.PageCount)
         {
@@ -926,7 +926,7 @@ public class LibraryService
         var downloadedFile = await DownloadKomgaBookAsync(book, serverId, progress, cancellationToken: cancellationToken);
         if (downloadedFile is null)
         {
-            return await _databaseService.GetComicByKomgaIdOrHashAsync(book.Id, book.FileHash)
+            return await _databaseService.GetComicByRemoteBookIdOrHashAsync(book.Id, book.FileHash)
                 ?? throw new InvalidOperationException($"Komga book '{book.Name}' is already present but could not be reloaded from the library.");
         }
 
@@ -1033,16 +1033,16 @@ public class LibraryService
         comic.IsCompleted = isCompleted;
         comic.ReadProgressLastModified = effectiveLastModified;
 
-        if (lastModified == null && comic.Source == ComicSource.Komga && !string.IsNullOrEmpty(comic.KomgaId))
+        if (lastModified == null && comic.Source == ComicSource.Server && !string.IsNullOrEmpty(comic.RemoteBookId))
         {
-            await _databaseService.SavePendingKomgaReadProgressAsync(
+            await _databaseService.SavePendingReadProgressAsync(
                 comic.Id,
-                comic.KomgaId,
-                comic.KomgaServerId,
+                comic.RemoteBookId,
+                comic.ServerId,
                 currentPage,
                 isCompleted,
                 effectiveLastModified);
-            comic.KomgaSyncState = KomgaSyncState.Pending;
+            comic.SyncState = RemoteSyncState.Pending;
         }
 
         if (notifyLibraryChanged)

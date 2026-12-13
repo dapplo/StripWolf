@@ -434,7 +434,7 @@ public class Loc : INotifyPropertyChanged
     public string TrialKomgaDownloads => GetString();
     public string TrialKomgaServerIntegration => GetString();
 
-    // Komga sync state, the comic stores a KomgaSyncState code
+    // Komga sync state, the comic stores a RemoteSyncState code
     public string KomgaSyncPending => GetString();
     public string KomgaSyncSynced => GetString();
     public string KomgaSyncUpdatedFromKomga => GetString();
@@ -452,15 +452,15 @@ public class Loc : INotifyPropertyChanged
     /// <summary>
     /// The text shown for a Komga sync state, null when the comic was never synced
     /// </summary>
-    public string? GetKomgaSyncStateText(KomgaSyncState state) => state switch
+    public string? GetKomgaSyncStateText(RemoteSyncState state) => state switch
     {
-        KomgaSyncState.Pending => KomgaSyncPending,
-        KomgaSyncState.Synced => KomgaSyncSynced,
-        KomgaSyncState.UpdatedFromKomga => KomgaSyncUpdatedFromKomga,
-        KomgaSyncState.InSync => KomgaSyncInSync,
-        KomgaSyncState.ServerNotFound => KomgaSyncServerNotFound,
-        KomgaSyncState.NetworkError => KomgaSyncNetworkError,
-        KomgaSyncState.Failed => KomgaSyncFailed,
+        RemoteSyncState.Pending => KomgaSyncPending,
+        RemoteSyncState.Synced => KomgaSyncSynced,
+        RemoteSyncState.UpdatedFromServer => KomgaSyncUpdatedFromKomga,
+        RemoteSyncState.InSync => KomgaSyncInSync,
+        RemoteSyncState.ServerNotFound => KomgaSyncServerNotFound,
+        RemoteSyncState.NetworkError => KomgaSyncNetworkError,
+        RemoteSyncState.Failed => KomgaSyncFailed,
         _ => null
     };
 

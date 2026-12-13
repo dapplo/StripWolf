@@ -153,7 +153,7 @@ public class TrialService
                 await _settingsSemaphore.WaitAsync();
                 try
                 {
-                    if (e.Source == ComicSource.Komga)
+                    if (e.Source == ComicSource.Server)
                     {
                         // For Komga the identifier is the key from GetKomgaViewKey (the reader passes it)
                         var viewKey = e.Identifier;
@@ -220,7 +220,7 @@ public class TrialService
         var comics = await _databaseService.GetComicsAsync();
         var currentCount = comics.Count(c => 
         {
-            if (c.Source == ComicSource.Komga) return false;
+            if (c.Source == ComicSource.Server) return false;
             var cExt = Path.GetExtension(c.FilePath)?.TrimStart('.')?.ToLowerInvariant();
             return cExt == ext;
         });
@@ -237,7 +237,7 @@ public class TrialService
 
         // Count how many Komga-sourced comics currently exist in the library
         var comics = await _databaseService.GetComicsAsync();
-        var currentCount = comics.Count(c => c.Source == ComicSource.Komga);
+        var currentCount = comics.Count(c => c.Source == ComicSource.Server);
 
         return currentCount < MaxTrialLimit;
     }

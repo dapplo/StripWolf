@@ -208,9 +208,9 @@ public sealed class KomgaSyncServiceTests
                 FilePath = Host.Temp.Combine("komga", fileName),
                 PageCount = 20,
                 Format = ComicFormat.Cbz,
-                Source = ComicSource.Komga,
-                KomgaId = BookId,
-                KomgaServerId = ServerId,
+                Source = ComicSource.Server,
+                RemoteBookId = BookId,
+                ServerId = ServerId,
                 CurrentPage = currentPage,
                 IsCompleted = isCompleted,
                 ReadProgressLastModified = readProgressLastModified
@@ -243,13 +243,13 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.Equal(KomgaSyncState.UpdatedFromKomga, comic.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.UpdatedFromServer, comic.SyncState);
         Assert.Equal(7, comic.CurrentPage);
         Assert.False(comic.IsCompleted);
         var stored = await context.Host.Database.GetComicAsync(comic.Id);
         Assert.Equal(7, stored!.CurrentPage);
         Assert.Empty(context.ReadProgressRequests);
-        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+        Assert.Null(await context.Host.Database.GetPendingReadProgressAsync(comic.Id));
     }
 
     [Fact]
@@ -261,10 +261,10 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.Equal(KomgaSyncState.Synced, comic.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.Synced, comic.SyncState);
         var push = Assert.Single(context.ReadProgressRequests);
         Assert.Equal((10, false), ParseProgress(push));
-        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+        Assert.Null(await context.Host.Database.GetPendingReadProgressAsync(comic.Id));
         Assert.Equal(9, (await context.Host.Database.GetComicAsync(comic.Id))!.CurrentPage);
     }
 
@@ -283,7 +283,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.Equal(KomgaSyncState.UpdatedFromKomga, comic.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.UpdatedFromServer, comic.SyncState);
         Assert.Equal(11, comic.CurrentPage);
         Assert.Empty(context.ReadProgressRequests);
     }
@@ -298,7 +298,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.Equal(KomgaSyncState.Synced, comic.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.Synced, comic.SyncState);
         Assert.Equal(4, comic.CurrentPage);
         Assert.Equal((5, false), ParseProgress(Assert.Single(context.ReadProgressRequests)));
     }
@@ -331,7 +331,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.Equal(KomgaSyncState.InSync, comic.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.InSync, comic.SyncState);
         Assert.Empty(context.ReadProgressRequests);
     }
 
@@ -343,7 +343,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.Equal(KomgaSyncState.Synced, comic.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.Synced, comic.SyncState);
         Assert.Equal((20, true), ParseProgress(Assert.Single(context.ReadProgressRequests)));
     }
 
@@ -356,8 +356,8 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.PushProgressToKomgaAsync(comic);
 
-        Assert.Equal(KomgaSyncState.Failed, comic.KomgaSyncState);
-        var pending = await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id);
+        Assert.Equal(RemoteSyncState.Failed, comic.SyncState);
+        var pending = await context.Host.Database.GetPendingReadProgressAsync(comic.Id);
         Assert.NotNull(pending);
         Assert.Equal(5, pending.Page);
         Assert.Equal(BookId, pending.BookId);
@@ -367,7 +367,7 @@ public sealed class KomgaSyncServiceTests
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 6, completed: false, DateTime.UtcNow.AddDays(-1)));
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+        Assert.Null(await context.Host.Database.GetPendingReadProgressAsync(comic.Id));
         Assert.All(context.ReadProgressRequests, request => Assert.Equal((6, false), ParseProgress(request)));
     }
 
@@ -379,7 +379,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.PushProgressToKomgaAsync(comic);
 
-        Assert.Equal(KomgaSyncState.Synced, comic.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.Synced, comic.SyncState);
         Assert.Equal((1, false), ParseProgress(Assert.Single(context.ReadProgressRequests)));
         var authorization = Assert.Single(context.Server.Requests).Headers["Authorization"];
         Assert.StartsWith("Basic ", authorization);
@@ -406,7 +406,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.Equal(KomgaSyncState.ServerNotFound, comic.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.ServerNotFound, comic.SyncState);
         Assert.Empty(context.Server.Requests);
     }
 
@@ -420,7 +420,7 @@ public sealed class KomgaSyncServiceTests
         await context.Sync.PushProgressToKomgaAsync(comic);
         await context.Sync.SyncAllComicsAsync();
 
-        Assert.Equal(KomgaSyncState.None, comic.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.None, comic.SyncState);
         Assert.Empty(context.Server.Requests);
     }
 
@@ -434,7 +434,7 @@ public sealed class KomgaSyncServiceTests
         await context.Sync.SyncComicReadProgressAsync(comic);
         await context.Sync.PushProgressToKomgaAsync(comic);
 
-        Assert.Equal(KomgaSyncState.None, comic.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.None, comic.SyncState);
         Assert.Empty(context.Server.Requests);
     }
 
@@ -482,16 +482,16 @@ public sealed class KomgaSyncServiceTests
         // Komga reset the progress of the new file
         context.BookJson = KomgaJson.Book(BookId);
         var comic = await context.AddKomgaComicAsync(currentPage: 9, readProgressLastModified: DateTime.UtcNow.AddMinutes(-5),
-            configure: c => c.KomgaHash = "old-hash");
+            configure: c => c.RemoteFileHash = "old-hash");
 
         await context.Sync.SyncComicReadProgressAsync(comic);
         await context.Sync.PushProgressToKomgaAsync(comic);
 
-        Assert.True(comic.KomgaFileReplaced);
+        Assert.True(comic.RemoteFileReplaced);
         Assert.Empty(context.ReadProgressRequests);
         var stored = await context.Host.Database.GetComicAsync(comic.Id);
-        Assert.True(stored!.KomgaFileReplaced);
-        Assert.Equal("old-hash", stored.KomgaHash);
+        Assert.True(stored!.RemoteFileReplaced);
+        Assert.Equal("old-hash", stored.RemoteFileHash);
         Assert.Equal(9, stored.CurrentPage);
     }
 
@@ -500,15 +500,15 @@ public sealed class KomgaSyncServiceTests
     {
         await using var context = await Context.CreateAsync();
         var comic = await context.AddKomgaComicAsync(currentPage: 9, readProgressLastModified: DateTime.UtcNow.AddMinutes(-5),
-            configure: c => c.KomgaHash = "abc123");
+            configure: c => c.RemoteFileHash = "abc123");
 
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.False(comic.KomgaFileReplaced);
+        Assert.False(comic.RemoteFileReplaced);
         Assert.Single(context.ReadProgressRequests);
         var stored = await context.Host.Database.GetComicAsync(comic.Id);
-        Assert.Equal(15105, stored!.KomgaFileSize);
-        Assert.Equal(BookFileLastModified, DateTime.SpecifyKind(stored.KomgaFileLastModified!.Value, DateTimeKind.Utc));
+        Assert.Equal(15105, stored!.RemoteFileSize);
+        Assert.Equal(BookFileLastModified, DateTime.SpecifyKind(stored.RemoteFileLastModified!.Value, DateTimeKind.Utc));
     }
 
     [Fact]
@@ -519,8 +519,8 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.False(comic.KomgaFileReplaced);
-        Assert.Equal("abc123", (await context.Host.Database.GetComicAsync(comic.Id))!.KomgaHash);
+        Assert.False(comic.RemoteFileReplaced);
+        Assert.Equal("abc123", (await context.Host.Database.GetComicAsync(comic.Id))!.RemoteFileHash);
     }
 
     [Theory]
@@ -534,15 +534,15 @@ public sealed class KomgaSyncServiceTests
         var comic = await context.AddKomgaComicAsync(currentPage: 3, readProgressLastModified: DateTime.UtcNow.AddMinutes(-5),
             configure: c =>
             {
-                c.KomgaHash = "abc123";
-                c.KomgaFileSize = downloadedSize;
-                c.KomgaFileLastModified = BookFileLastModified.AddSeconds(-downloadedSecondsEarlier);
+                c.RemoteFileHash = "abc123";
+                c.RemoteFileSize = downloadedSize;
+                c.RemoteFileLastModified = BookFileLastModified.AddSeconds(-downloadedSecondsEarlier);
             });
 
         await context.SyncFromDatabaseAsync(comic);
 
         var stored = await context.Host.Database.GetComicAsync(comic.Id);
-        Assert.Equal(replaced, stored!.KomgaFileReplaced);
+        Assert.Equal(replaced, stored!.RemoteFileReplaced);
         Assert.Equal(replaced ? 0 : 1, context.ReadProgressRequests.Count());
     }
 
@@ -553,13 +553,13 @@ public sealed class KomgaSyncServiceTests
         var comic = await context.AddKomgaComicAsync(currentPage: 3, readProgressLastModified: DateTime.UtcNow.AddMinutes(-5),
             configure: c =>
             {
-                c.KomgaHash = "abc123";
-                c.KomgaFileReplaced = true;
+                c.RemoteFileHash = "abc123";
+                c.RemoteFileReplaced = true;
             });
 
         await context.Sync.SyncComicReadProgressAsync(comic);
 
-        Assert.False((await context.Host.Database.GetComicAsync(comic.Id))!.KomgaFileReplaced);
+        Assert.False((await context.Host.Database.GetComicAsync(comic.Id))!.RemoteFileReplaced);
         Assert.Single(context.ReadProgressRequests);
     }
 
@@ -569,7 +569,7 @@ public sealed class KomgaSyncServiceTests
         await using var context = await Context.CreateAsync();
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
-            configure: c => c.KomgaSeriesId = "0SER1");
+            configure: c => c.RemoteSeriesId = "0SER1");
 
         await context.Sync.SyncAllComicsAsync();
 
@@ -590,7 +590,7 @@ public sealed class KomgaSyncServiceTests
         context.ListBooks = false;
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
-            configure: c => c.KomgaSeriesId = "0SER1");
+            configure: c => c.RemoteSeriesId = "0SER1");
 
         await context.Sync.SyncAllComicsAsync();
 
@@ -605,7 +605,7 @@ public sealed class KomgaSyncServiceTests
         context.ListStatus = 404;
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
-            configure: c => c.KomgaSeriesId = "0SER1");
+            configure: c => c.RemoteSeriesId = "0SER1");
 
         await context.Sync.SyncAllComicsAsync();
 
@@ -615,7 +615,7 @@ public sealed class KomgaSyncServiceTests
 
     private static Task QueueProgressAsync(Context context, Comic comic, int page)
     {
-        return context.Host.Database.SavePendingKomgaReadProgressAsync(comic.Id, BookId, ServerId, page, false, DateTime.UtcNow);
+        return context.Host.Database.SavePendingReadProgressAsync(comic.Id, BookId, ServerId, page, false, DateTime.UtcNow);
     }
 
     [Fact]
@@ -634,8 +634,8 @@ public sealed class KomgaSyncServiceTests
         // Only the queued page is sent: nothing is listed or requested
         var request = Assert.Single(context.Server.Requests);
         Assert.Equal((5, false), ParseProgress(request));
-        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(queued.Id));
-        Assert.NotNull(await context.Host.Database.GetPendingKomgaReadProgressAsync(open.Id));
+        Assert.Null(await context.Host.Database.GetPendingReadProgressAsync(queued.Id));
+        Assert.NotNull(await context.Host.Database.GetPendingReadProgressAsync(open.Id));
     }
 
     [Fact]
@@ -661,8 +661,8 @@ public sealed class KomgaSyncServiceTests
         Assert.Equal(0, await context.Sync.FlushPendingReadProgressAsync());
 
         Assert.Single(context.ReadProgressRequests);
-        Assert.NotNull(await context.Host.Database.GetPendingKomgaReadProgressAsync(first.Id));
-        Assert.NotNull(await context.Host.Database.GetPendingKomgaReadProgressAsync(second.Id));
+        Assert.NotNull(await context.Host.Database.GetPendingReadProgressAsync(first.Id));
+        Assert.NotNull(await context.Host.Database.GetPendingReadProgressAsync(second.Id));
     }
 
     [Fact]
@@ -672,14 +672,14 @@ public sealed class KomgaSyncServiceTests
         var modified = DateTime.UtcNow.AddMinutes(-10);
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 7, completed: false, modified));
         var comic = await context.AddKomgaComicAsync(currentPage: 6, readProgressLastModified: modified,
-            configure: c => c.KomgaSeriesId = "0SER1");
+            configure: c => c.RemoteSeriesId = "0SER1");
         await QueueProgressAsync(context, comic, 6);
 
         await context.Sync.SyncAfterReconnectAsync();
 
         Assert.Equal(new[] { "PATCH", "POST" }, context.Server.Requests.Select(request => request.Method));
         Assert.Equal((7, false), ParseProgress(context.ReadProgressRequests.Single()));
-        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+        Assert.Null(await context.Host.Database.GetPendingReadProgressAsync(comic.Id));
     }
 
     [Fact]
@@ -689,7 +689,7 @@ public sealed class KomgaSyncServiceTests
         var modified = DateTime.UtcNow.AddMinutes(-10);
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 2, completed: false, modified));
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: modified,
-            configure: c => c.KomgaSeriesId = "0SER1");
+            configure: c => c.RemoteSeriesId = "0SER1");
         await context.Sync.SyncAllComicsAsync();
         await QueueProgressAsync(context, comic, 6);
 
@@ -733,8 +733,8 @@ public sealed class KomgaSyncServiceTests
         {
             var bookId = $"0BOOK{index + 10}";
             var comic = await context.AddKomgaComicAsync(currentPage: index + 1, readProgressLastModified: DateTime.UtcNow, fileName: $"book{index}.cbz",
-                configure: c => c.KomgaId = bookId);
-            await context.Host.Database.SavePendingKomgaReadProgressAsync(comic.Id, bookId, ServerId, index + 1, false,
+                configure: c => c.RemoteBookId = bookId);
+            await context.Host.Database.SavePendingReadProgressAsync(comic.Id, bookId, ServerId, index + 1, false,
                 new DateTime(2026, 12, 10, 8, 15, index, DateTimeKind.Utc));
             comics.Add(comic);
         }
@@ -748,8 +748,8 @@ public sealed class KomgaSyncServiceTests
         await context.UseStripWolfServerAsync(BatchCapabilities);
         var comics = await AddQueuedComicsAsync(context, 3);
         var completed = await context.AddKomgaComicAsync(currentPage: 19, readProgressLastModified: DateTime.UtcNow, isCompleted: true, fileName: "done.cbz",
-            configure: c => c.KomgaId = "0DONE");
-        await context.Host.Database.SavePendingKomgaReadProgressAsync(completed.Id, "0DONE", ServerId, 19, true, new DateTime(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc));
+            configure: c => c.RemoteBookId = "0DONE");
+        await context.Host.Database.SavePendingReadProgressAsync(completed.Id, "0DONE", ServerId, 19, true, new DateTime(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc));
 
         var pushed = await context.Sync.FlushPendingReadProgressAsync();
 
@@ -767,7 +767,7 @@ public sealed class KomgaSyncServiceTests
         var done = items.Single(item => item.GetProperty("bookId").GetString() == "0DONE");
         Assert.True(done.GetProperty("completed").GetBoolean());
         Assert.False(done.TryGetProperty("page", out _));
-        Assert.Empty(await context.Host.Database.GetAllPendingKomgaReadProgressAsync());
+        Assert.Empty(await context.Host.Database.GetAllPendingReadProgressAsync());
         Assert.Single(context.CapabilitiesRequests);
     }
 
@@ -783,7 +783,7 @@ public sealed class KomgaSyncServiceTests
 
         Assert.Equal(0, await context.Sync.FlushPendingReadProgressAsync());
 
-        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+        Assert.Null(await context.Host.Database.GetPendingReadProgressAsync(comic.Id));
         var stored = await context.Host.Database.GetComicAsync(comic.Id);
         Assert.Equal(14, stored!.CurrentPage);
         Assert.False(stored.IsCompleted);
@@ -801,7 +801,7 @@ public sealed class KomgaSyncServiceTests
 
         await context.Sync.FlushPendingReadProgressAsync();
 
-        Assert.Null(await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+        Assert.Null(await context.Host.Database.GetPendingReadProgressAsync(comic.Id));
         var stored = await context.Host.Database.GetComicAsync(comic.Id);
         Assert.Equal(0, stored!.CurrentPage);
         Assert.False(stored.IsCompleted);
@@ -818,7 +818,7 @@ public sealed class KomgaSyncServiceTests
         context.BatchResponder = request => BatchAnswer(request, item => item.GetProperty("bookId").GetString() == "0BOOK10" ? status : "applied");
 
         Assert.Equal(1, await context.Sync.FlushPendingReadProgressAsync());
-        Assert.Empty(await context.Host.Database.GetAllPendingKomgaReadProgressAsync());
+        Assert.Empty(await context.Host.Database.GetAllPendingReadProgressAsync());
 
         // Nothing left to send: no second batch, no per comic request
         Assert.Equal(0, await context.Sync.FlushPendingReadProgressAsync());
@@ -844,7 +844,7 @@ public sealed class KomgaSyncServiceTests
 
         Assert.Single(context.BatchRequests);
         Assert.Equal(3, context.ReadProgressRequests.Count());
-        Assert.Empty(await context.Host.Database.GetAllPendingKomgaReadProgressAsync());
+        Assert.Empty(await context.Host.Database.GetAllPendingReadProgressAsync());
     }
 
     [Fact]
@@ -871,7 +871,7 @@ public sealed class KomgaSyncServiceTests
         Assert.Equal(5, await context.Sync.FlushPendingReadProgressAsync());
 
         Assert.Equal(new[] { 2, 2, 1 }, context.BatchRequests.Select(request => BatchItems(request).Count));
-        Assert.Empty(await context.Host.Database.GetAllPendingKomgaReadProgressAsync());
+        Assert.Empty(await context.Host.Database.GetAllPendingReadProgressAsync());
     }
 
     [Fact]
@@ -898,13 +898,13 @@ public sealed class KomgaSyncServiceTests
         context.BatchResponder = request =>
         {
             // The reader turns a page while the batch is on its way
-            context.Host.Database.SavePendingKomgaReadProgressAsync(comic.Id, "0BOOK10", ServerId, 7, false, DateTime.UtcNow).GetAwaiter().GetResult();
+            context.Host.Database.SavePendingReadProgressAsync(comic.Id, "0BOOK10", ServerId, 7, false, DateTime.UtcNow).GetAwaiter().GetResult();
             return BatchAnswer(request, _ => "applied");
         };
 
         await context.Sync.FlushPendingReadProgressAsync();
 
-        var pending = await context.Host.Database.GetPendingKomgaReadProgressAsync(comic.Id);
+        var pending = await context.Host.Database.GetPendingReadProgressAsync(comic.Id);
         Assert.NotNull(pending);
         Assert.Equal(7, pending.Page);
     }
@@ -949,6 +949,11 @@ public sealed class KomgaSyncServiceTests
             """);
     }
 
+    /// <summary>
+    /// A book as the StripWolf Server sends it: its <c>number</c> is a whole number (Komga's test book has 1.5)
+    /// </summary>
+    private static string StripWolfBook(string id, string? readProgress = null) => KomgaJson.Book(id, readProgress).Replace("\"number\": 1.5", "\"number\": 1", StringComparison.Ordinal);
+
     private static string QueryValue(LoopbackRequest request, string name)
     {
         var query = request.PathAndQuery.Split('?', 2) is [_, var q] ? q : string.Empty;
@@ -964,7 +969,7 @@ public sealed class KomgaSyncServiceTests
         await context.UseStripWolfServerAsync(SyncCapabilities);
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
-            configure: c => c.KomgaSeriesId = "0SER1");
+            configure: c => c.RemoteSeriesId = "0SER1");
 
         await context.Sync.SyncAllComicsAsync();
 
@@ -984,7 +989,7 @@ public sealed class KomgaSyncServiceTests
         await using var context = await Context.CreateAsync();
         await context.UseStripWolfServerAsync(SyncCapabilities);
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
-            configure: c => c.KomgaSeriesId = "0SER1");
+            configure: c => c.RemoteSeriesId = "0SER1");
         await SaveCursorAsync(context, 100);
         context.SyncResponder = _ => SyncAnswer(120,
             readProgress: $$"""{"bookId":"{{BookId}}","progress":{{KomgaJson.ReadProgress(page: 15, completed: false, DateTime.UtcNow)}}}""");
@@ -1006,7 +1011,7 @@ public sealed class KomgaSyncServiceTests
         await context.UseStripWolfServerAsync(SyncCapabilities);
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3));
         await SaveCursorAsync(context, 100);
-        context.SyncResponder = _ => SyncAnswer(130, books: KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow)));
+        context.SyncResponder = _ => SyncAnswer(130, books: StripWolfBook(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow)));
 
         await context.Sync.SyncAllComicsAsync();
 
@@ -1059,7 +1064,7 @@ public sealed class KomgaSyncServiceTests
         await context.UseStripWolfServerAsync(SyncCapabilities);
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
         var comic = await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3),
-            configure: c => c.KomgaSeriesId = "0SER1");
+            configure: c => c.RemoteSeriesId = "0SER1");
         await SaveCursorAsync(context, 100);
         context.SyncResponder = request => QueryValue(request, "since") == "100" ? SyncAnswer(900, resync: true) : SyncAnswer(905);
 
@@ -1075,7 +1080,7 @@ public sealed class KomgaSyncServiceTests
     {
         await using var context = await Context.CreateAsync();
         await context.UseStripWolfServerAsync(SyncCapabilities);
-        await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.KomgaSeriesId = "0SER1");
+        await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.RemoteSeriesId = "0SER1");
         await SaveCursorAsync(context, 100);
         context.SyncResponder = request => QueryValue(request, "since") == "100" ? LoopbackResponse.Status(400) : SyncAnswer(7);
 
@@ -1090,7 +1095,7 @@ public sealed class KomgaSyncServiceTests
     {
         await using var context = await Context.CreateAsync();
         await context.UseStripWolfServerAsync(SyncCapabilities);
-        await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.KomgaSeriesId = "0SER1");
+        await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.RemoteSeriesId = "0SER1");
         await context.Host.Database.SaveStripWolfSyncStateAsync(ServerId, "https://elsewhere.example|reader|", 100);
 
         await context.Sync.SyncAllComicsAsync();
@@ -1111,7 +1116,7 @@ public sealed class KomgaSyncServiceTests
         await context.Sync.SyncAllComicsAsync();
 
         Assert.Single(context.BatchRequests);
-        Assert.Empty(await context.Host.Database.GetAllPendingKomgaReadProgressAsync());
+        Assert.Empty(await context.Host.Database.GetAllPendingReadProgressAsync());
         var methods = context.RequestsWithoutDetection.Select(request => request.Method).ToList();
         Assert.Equal(new[] { "PUT", "GET" }, methods);
     }
@@ -1121,7 +1126,7 @@ public sealed class KomgaSyncServiceTests
     {
         await using var context = await Context.CreateAsync();
         context.BookJson = KomgaJson.Book(BookId, KomgaJson.ReadProgress(page: 20, completed: true, DateTime.UtcNow));
-        await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.KomgaSeriesId = "0SER1");
+        await context.AddKomgaComicAsync(currentPage: 1, readProgressLastModified: DateTime.UtcNow.AddDays(-3), configure: c => c.RemoteSeriesId = "0SER1");
 
         await context.Sync.SyncAllComicsAsync();
         await context.Sync.SyncAllComicsAsync(force: true);

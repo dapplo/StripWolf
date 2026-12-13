@@ -1534,7 +1534,7 @@ public class KomgaApiService : IDisposable
     /// a full pass, with neither the first page of a full pass. Connection errors are thrown.
     /// </summary>
     /// <returns>The page; a refused cursor (400) is answered like the server asking for a resync; null for any other refusal</returns>
-    public async Task<StripWolfSyncResponse?> GetSyncAsync(long? since, string? continuation, int limit, CancellationToken cancellationToken = default)
+    public async Task<SyncResponseDto?> GetSyncAsync(long? since, string? continuation, int limit, CancellationToken cancellationToken = default)
     {
         EnsureConfigured();
 
@@ -1553,7 +1553,7 @@ public class KomgaApiService : IDisposable
         {
             // A cursor this server never gave out (e.g. its database was replaced): start over
             Logger.Info($"StripWolf Server refused the sync cursor {since}, starting a full sync");
-            return new StripWolfSyncResponse { Resync = true };
+            return new SyncResponseDto { Resync = true };
         }
 
         if (!response.IsSuccessStatusCode)
@@ -1565,7 +1565,7 @@ public class KomgaApiService : IDisposable
         try
         {
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            return await JsonSerializer.DeserializeAsync(stream, StripWolfJsonContext.Default.StripWolfSyncResponse, cancellationToken);
+            return await JsonSerializer.DeserializeAsync(stream, ContractsJson.Default.SyncResponseDto, cancellationToken);
         }
         catch (JsonException ex)
         {

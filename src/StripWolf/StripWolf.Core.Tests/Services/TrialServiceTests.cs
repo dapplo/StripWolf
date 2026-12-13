@@ -37,7 +37,7 @@ public sealed class TrialServiceTests
         for (var index = 0; index < TrialService.MaxTrialLimit + 2; index++)
         {
             await host.Database.SaveComicAsync(new Comic { Title = $"Local {index}", FilePath = $"/comics/local{index}.cbz", Source = ComicSource.Local });
-            await host.Database.SaveComicAsync(new Comic { Title = $"Komga {index}", FilePath = $"/comics/komga{index}.cbz", Source = ComicSource.Komga, KomgaId = $"0BOOK{index}" });
+            await host.Database.SaveComicAsync(new Comic { Title = $"Komga {index}", FilePath = $"/comics/komga{index}.cbz", Source = ComicSource.Server, RemoteBookId = $"0BOOK{index}" });
         }
 
         Assert.True(host.Trial.IsUnlimitedUnlocked);
@@ -100,7 +100,7 @@ public sealed class TrialServiceTests
 
         host.AppEvents.RaiseLocalComicImported("/comics/a.cbz");
         host.AppEvents.RaiseKomgaBookDownloaded("0BOOK1");
-        host.AppEvents.RaiseComicOpened(1, ComicSource.Komga, TrialService.GetKomgaViewKey(1, "0BOOK1"));
+        host.AppEvents.RaiseComicOpened(1, ComicSource.Server, TrialService.GetKomgaViewKey(1, "0BOOK1"));
         host.AppEvents.RaiseComicOpened(2, ComicSource.Local, "/comics/a.cbz");
 
         // The handlers are async void

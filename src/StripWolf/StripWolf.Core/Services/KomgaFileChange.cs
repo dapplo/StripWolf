@@ -49,17 +49,17 @@ public static class KomgaFileChange
     /// <returns>true: replaced, false: the same file, null: can't tell (nothing to compare with)</returns>
     public static bool? IsReplaced(Comic comic, KomgaBook book)
     {
-        if (!string.IsNullOrEmpty(comic.KomgaHash) && !string.IsNullOrEmpty(book.FileHash))
+        if (!string.IsNullOrEmpty(comic.RemoteFileHash) && !string.IsNullOrEmpty(book.FileHash))
         {
-            return !string.Equals(comic.KomgaHash, book.FileHash, StringComparison.OrdinalIgnoreCase);
+            return !string.Equals(comic.RemoteFileHash, book.FileHash, StringComparison.OrdinalIgnoreCase);
         }
 
-        if (comic.KomgaFileSize is > 0 && comic.KomgaFileLastModified is { } downloadedLastModified &&
+        if (comic.RemoteFileSize is > 0 && comic.RemoteFileLastModified is { } downloadedLastModified &&
             book.SizeBytes > 0 && NormalizeFileLastModified(book.FileLastModified) is { } currentLastModified)
         {
             // sqlite-net reads DateTime back as Unspecified, it was stored as UTC
             var downloadedUtc = DateTime.SpecifyKind(downloadedLastModified, DateTimeKind.Utc);
-            return book.SizeBytes != comic.KomgaFileSize.Value ||
+            return book.SizeBytes != comic.RemoteFileSize.Value ||
                    Math.Abs((currentLastModified - downloadedUtc).TotalSeconds) >= 1;
         }
 
@@ -80,21 +80,21 @@ public static class KomgaFileChange
         }
 
         var changed = false;
-        if (string.IsNullOrEmpty(comic.KomgaHash) && !string.IsNullOrEmpty(book.FileHash))
+        if (string.IsNullOrEmpty(comic.RemoteFileHash) && !string.IsNullOrEmpty(book.FileHash))
         {
-            comic.KomgaHash = book.FileHash;
+            comic.RemoteFileHash = book.FileHash;
             changed = true;
         }
 
         var currentLastModified = NormalizeFileLastModified(book.FileLastModified);
-        var hasFileState = comic.KomgaFileSize is > 0 && comic.KomgaFileLastModified is not null;
+        var hasFileState = comic.RemoteFileSize is > 0 && comic.RemoteFileLastModified is not null;
         // replaced == false: the same file (by hash or size and time), the stored size and time can follow the server
         if (book.SizeBytes > 0 && currentLastModified is not null && (!hasFileState || replaced == false) &&
-            (comic.KomgaFileSize != book.SizeBytes || comic.KomgaFileLastModified is not { } stored ||
+            (comic.RemoteFileSize != book.SizeBytes || comic.RemoteFileLastModified is not { } stored ||
              DateTime.SpecifyKind(stored, DateTimeKind.Utc) != currentLastModified))
         {
-            comic.KomgaFileSize = book.SizeBytes;
-            comic.KomgaFileLastModified = currentLastModified;
+            comic.RemoteFileSize = book.SizeBytes;
+            comic.RemoteFileLastModified = currentLastModified;
             changed = true;
         }
 

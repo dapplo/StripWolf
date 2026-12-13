@@ -1478,7 +1478,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
 
         // Check if comics are linked to this server
-        var linkedComics = await _libraryService.GetComicsByKomgaServerIdAsync(server.Id);
+        var linkedComics = await _libraryService.GetComicsByServerIdAsync(server.Id);
         if (linkedComics.Count > 0)
         {
             // Show confirmation overlay
@@ -1536,7 +1536,7 @@ public partial class SettingsViewModel : ViewModelBase
 
             // Before, everything which referenced the server stayed behind: the downloaded comics kept syncing against
             // whichever server got the id next, its queued progress/downloads were sent there, and its thumbnails stayed.
-            await _databaseService.DetachKomgaServerAsync(server.Id);
+            await _databaseService.DetachServerAsync(server.Id);
             KomgaThumbnailCache.DeleteServer(server.Id);
         }, Loc.Instance.DeleteServerFailed);
     }
@@ -1756,7 +1756,7 @@ public partial class SettingsViewModel : ViewModelBase
             var settings = _settingsService.LoadSettings();
             var comics = await _databaseService.GetComicsAsync();
 
-            KomgaDownloadsUsed = comics.Count(c => c.Source == ComicSource.Komga);
+            KomgaDownloadsUsed = comics.Count(c => c.Source == ComicSource.Server);
             KomgaViewsUsed = settings.PermanentViewedKomgaBooks.Count;
 
             var formats = TrialService.AllowedFormats;
@@ -1766,7 +1766,7 @@ public partial class SettingsViewModel : ViewModelBase
             {
                 var imports = comics.Count(c => 
                 {
-                    if (c.Source == ComicSource.Komga) return false;
+                    if (c.Source == ComicSource.Server) return false;
                     var cExt = Path.GetExtension(c.FilePath)?.TrimStart('.')?.ToLowerInvariant();
                     return cExt == fmt;
                 });
