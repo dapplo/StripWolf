@@ -379,7 +379,7 @@ public sealed class LibraryServiceTests
     public async Task ImportLocalComicAsync_Epub_ConvertWhileReading_StoresTheSourceAndAPendingConversion()
     {
         await using var host = await TestServiceHost.CreateAsync(settings => settings.UnsupportedFormatHandlingMode = UnsupportedFormatHandlingMode.ConvertWhileReading);
-        var source = host.Temp.CopyFixture(TestFiles.Epub, Path.Combine("external", "book.epub"));
+        var source = TestFiles.CopyAsTextEpub(host.Temp.Combine("external", "book.epub"));
 
         var comic = await host.Library.ImportLocalComicAsync(source);
 
@@ -396,6 +396,22 @@ public sealed class LibraryServiceTests
         Assert.NotNull(state);
         Assert.Equal(EpubConversionStatus.Pending, state.Status);
         Assert.Equal(comic.FilePath, state.SourceEpubPath);
+    }
+
+    [Fact]
+    public async Task ImportLocalComicAsync_PictureEpub_ConvertWhileReading_IsCopiedToACbzRightAway()
+    {
+        // Every page is one image: copying the images is fast, so nothing waits for reading
+        await using var host = await TestServiceHost.CreateAsync(settings => settings.UnsupportedFormatHandlingMode = UnsupportedFormatHandlingMode.ConvertWhileReading);
+        var source = host.Temp.CopyFixture(TestFiles.Epub, Path.Combine("external", "book.epub"));
+
+        var comic = await host.Library.ImportLocalComicAsync(source);
+
+        Assert.Equal(ComicFormat.Cbz, comic.Format);
+        Assert.Equal(Path.Combine(host.Library.ComicsDirectory, "book.cbz"), comic.FilePath);
+        Assert.Equal(4, comic.PageCount);
+        Assert.Empty(host.WebView.Sessions);
+        Assert.Null(await host.Library.GetEpubConversionStateAsync(comic.Id));
     }
 
     [Fact]
