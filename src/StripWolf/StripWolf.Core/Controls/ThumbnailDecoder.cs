@@ -18,6 +18,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using Avalonia.Media.Imaging;
+using StripWolf.Core.Services;
 
 namespace StripWolf.Core.Controls;
 
@@ -48,14 +49,7 @@ public static class ThumbnailDecoder
 
     private static int? TryGetWidth(byte[] imageBytes)
     {
-        try
-        {
-            // Only reads the header, no pixel decoding
-            return SixLabors.ImageSharp.Image.Identify(imageBytes.AsSpan()).Width;
-        }
-        catch
-        {
-            return null;
-        }
+        // Only reads the header, no pixel decoding
+        return ImageSize.TryRead(imageBytes, out int width, out _, out _) ? width : null;
     }
 }

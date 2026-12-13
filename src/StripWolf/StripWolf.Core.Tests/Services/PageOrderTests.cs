@@ -20,11 +20,13 @@
 using StripWolf.Core.Services;
 using Xunit;
 
+using StripWolf.Formats.Sorting;
+
 namespace StripWolf.Core.Tests;
 
-public sealed class ComicPageComparerTests
+public sealed class PageOrderTests
 {
-    private static int Compare(string? x, string? y) => ComicPageComparer.Instance.Compare(x, y);
+    private static int Compare(string? x, string? y) => NaturalPathComparer.Instance.Compare(x, y);
 
     [Theory]
     [InlineData("page2.jpg", "page10.jpg")]
@@ -47,13 +49,21 @@ public sealed class ComicPageComparerTests
         Assert.True(Compare(larger, smaller) > 0, $"Expected '{larger}' > '{smaller}'");
     }
 
+    [Fact]
+    public void Compare_SameName_ReturnsZero()
+    {
+        Assert.Equal(0, Compare("page1.jpg", "page1.jpg"));
+    }
+
     [Theory]
-    [InlineData("page1.jpg", "page1.jpg")]
     [InlineData("PAGE1.JPG", "page1.jpg")]
     [InlineData("dir\\page1.jpg", "dir/page1.jpg")]
-    public void Compare_EqualNames_ReturnsZero(string x, string y)
+    public void Compare_NamesThatDifferOnlyInCaseOrSeparator_TieBreakStably(string x, string y)
     {
-        Assert.Equal(0, Compare(x, y));
+        // Same place in the reading order, but a fixed order between them, so a sort gives the same result every time
+        Assert.NotEqual(0, Compare(x, y));
+        Assert.Equal(-Math.Sign(Compare(x, y)), Math.Sign(Compare(y, x)));
+        Assert.True(Compare(x, "page2.jpg") < 0 && Compare(y, "page2.jpg") < 0);
     }
 
     [Fact]
@@ -86,7 +96,7 @@ public sealed class ComicPageComparerTests
     {
         string[] unsorted = ["page10.jpg", "Page3.jpg", "page2.jpg", "cover.jpg", "page1.jpg", "page11.jpg", "page20.jpg"];
 
-        var sorted = unsorted.OrderBy(name => name, ComicPageComparer.Instance).ToArray();
+        var sorted = unsorted.OrderBy(name => name, NaturalPathComparer.Instance).ToArray();
 
         Assert.Equal(new[] { "cover.jpg", "page1.jpg", "page2.jpg", "Page3.jpg", "page10.jpg", "page11.jpg", "page20.jpg" }, sorted);
     }

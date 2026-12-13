@@ -2488,23 +2488,17 @@ public partial class ReaderViewModel : ViewModelBase
     {
         if (target is { } decodeTarget)
         {
-            try
+            // Only reads the header, no pixel data is decoded. Unknown formats (e.g. AVIF/JXL) or a broken header: normal decode
+            if (ImageSize.TryRead(stream, out int width, out int height))
             {
-                // Only reads the header, no pixel data is decoded
-                var info = SixLabors.ImageSharp.Image.Identify(stream);
-                stream.Position = 0;
-                double scale = decodeTarget.GetScale(info.Width, info.Height);
+                double scale = decodeTarget.GetScale(width, height);
                 if (scale < 0.9)
                 {
-                    int targetWidth = Math.Max(1, (int)Math.Ceiling(info.Width * scale));
+                    int targetWidth = Math.Max(1, (int)Math.Ceiling(width * scale));
                     var scaledBitmap = Bitmap.DecodeToWidth(stream, targetWidth, decodeTarget.Interpolation);
-                    _originalPageSizes.AddOrUpdate(scaledBitmap, new StrongBox<Avalonia.Size>(new Avalonia.Size(info.Width, info.Height)));
+                    _originalPageSizes.AddOrUpdate(scaledBitmap, new StrongBox<Avalonia.Size>(new Avalonia.Size(width, height)));
                     return scaledBitmap;
                 }
-            }
-            catch
-            {
-                // Unknown format for ImageSharp (e.g. AVIF/JXL) or a broken header: fall back to a normal decode
             }
             stream.Position = 0;
         }

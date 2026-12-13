@@ -22,6 +22,7 @@ using StripWolf.Core.Models;
 using SharpCompress.Archives.Rar;
 using SharpCompress.Archives.SevenZip;
 using SharpCompress.Archives.Tar;
+using StripWolf.Formats.Sorting;
 
 namespace StripWolf.Core.Services;
 
@@ -516,7 +517,7 @@ public class ComicReaderService
             .Select(Path.GetFileName)
             .Where(static name => !string.IsNullOrWhiteSpace(name))
             .Cast<string>()
-            .OrderBy(static name => name, ComicPageComparer.Instance)
+            .OrderBy(static name => name, NaturalPathComparer.Instance)
             .ToList());
     }
 
@@ -686,7 +687,7 @@ public class ComicReaderService
             return archive.Entries
                 .Where(e => !ComicConstants.IsIgnoredImportPath(e.FullName) && IsImageFile(e.FullName))
                 .Select(e => e.FullName)
-                .OrderBy(name => name, ComicPageComparer.Instance)
+                .OrderBy(name => name, NaturalPathComparer.Instance)
                 .ToList();
         });
     }
@@ -724,7 +725,7 @@ public class ComicReaderService
                     !ComicConstants.IsIgnoredImportPath(e.Key ?? string.Empty) &&
                     IsImageFile(e.Key ?? string.Empty))
                 .Select(e => e.Key ?? string.Empty)
-                .OrderBy(name => name, ComicPageComparer.Instance)
+                .OrderBy(name => name, NaturalPathComparer.Instance)
                 .ToList();
         });
     }
@@ -856,7 +857,7 @@ public class ComicReaderService
                     !ComicConstants.IsIgnoredImportPath(e.Key ?? string.Empty) &&
                     IsImageFile(e.Key ?? string.Empty))
                 .Select(e => e.Key ?? string.Empty)
-                .OrderBy(name => name, ComicPageComparer.Instance)
+                .OrderBy(name => name, NaturalPathComparer.Instance)
                 .ToList();
         });
     }
@@ -902,7 +903,7 @@ public class ComicReaderService
                     !ComicConstants.IsIgnoredImportPath(e.Key ?? string.Empty) &&
                     IsImageFile(e.Key ?? string.Empty))
                 .Select(e => e.Key ?? string.Empty)
-                .OrderBy(name => name, ComicPageComparer.Instance)
+                .OrderBy(name => name, NaturalPathComparer.Instance)
                 .ToList();
         });
     }

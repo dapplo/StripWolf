@@ -22,6 +22,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using StripWolf.Core.Services;
 
 namespace StripWolf.Core.Controls;
 
@@ -232,20 +233,12 @@ public class AsyncImage : Control
     private static Bitmap DecodeThumbnail(byte[] imageBytes)
     {
         using var stream = new MemoryStream(imageBytes, writable: false);
-        try
+        // Unknown formats decode normally
+        if (ImageSize.TryRead(imageBytes, out int width, out _, out _) && width > MaxDecodeWidth)
         {
-            var info = SixLabors.ImageSharp.Image.Identify(imageBytes.AsSpan());
-            if (info.Width > MaxDecodeWidth)
-            {
-                return Bitmap.DecodeToWidth(stream, MaxDecodeWidth, BitmapInterpolationMode.HighQuality);
-            }
-        }
-        catch
-        {
-            // Format unknown to ImageSharp, decode normally
+            return Bitmap.DecodeToWidth(stream, MaxDecodeWidth, BitmapInterpolationMode.HighQuality);
         }
 
-        stream.Position = 0;
         return new Bitmap(stream);
     }
 
