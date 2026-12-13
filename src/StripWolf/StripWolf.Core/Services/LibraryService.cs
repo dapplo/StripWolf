@@ -448,10 +448,11 @@ public class LibraryService
             }
         }
 
-        // Build comic metadata - prefer ComicInfo.xml data over filename
+        // Build comic metadata: ComicInfo.xml wins, the file name (read like StripWolf Server does) fills what it leaves empty
+        var fileName = LocalComicNames.Parse(filePath);
         var title = !string.IsNullOrWhiteSpace(comicInfo?.Title)
             ? comicInfo.Title
-            : Path.GetFileNameWithoutExtension(filePath);
+            : fileName.DisplayTitle;
         if (!string.IsNullOrWhiteSpace(titleSuffix) && !title.EndsWith($"({titleSuffix})", StringComparison.OrdinalIgnoreCase))
         {
             title = $"{title} ({titleSuffix})";
@@ -459,8 +460,8 @@ public class LibraryService
 
         var seriesName = !string.IsNullOrWhiteSpace(comicInfo?.Series)
             ? comicInfo.Series
-            : NormalizeSeriesName(seriesNameFallback);
-        float? number = null;
+            : LocalComicNames.ChooseSeries(NormalizeSeriesName(seriesNameFallback), fileName, await _databaseService.GetSeriesNamesAsync());
+        float? number = fileName.NumberSort;
         // Invariant culture: ComicInfo numbers use a dot ("1.5"), with a German UI the current culture turned it into 15
         if (!string.IsNullOrEmpty(comicInfo?.Number) && float.TryParse(comicInfo.Number, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsedNumber))
         {
@@ -473,9 +474,9 @@ public class LibraryService
             SeriesName = seriesName,
             Number = number,
             Summary = comicInfo?.Summary,
-            Publisher = comicInfo?.Publisher,
+            Publisher = !string.IsNullOrWhiteSpace(comicInfo?.Publisher) ? comicInfo.Publisher : fileName.Publisher,
             Authors = comicInfo?.GetSimpleAuthors(),
-            ReleaseDate = comicInfo?.GetReleaseDate(),
+            ReleaseDate = comicInfo?.GetReleaseDate() ?? LocalComicNames.ReleaseDate(fileName),
             FilePath = actualFilePath,
             PageCount = pageCount,
             FileSize = fileSize,

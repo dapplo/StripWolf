@@ -158,6 +158,15 @@ public class DatabaseService : IAsyncDisposable
         return await db.Table<Comic>().ToListAsync();
     }
 
+    /// <summary>
+    /// The series names of the comics in the library, each spelling once
+    /// </summary>
+    public async Task<List<string>> GetSeriesNamesAsync()
+    {
+        var db = await GetDatabaseAsync();
+        return await db.QueryScalarsAsync<string>("SELECT DISTINCT SeriesName FROM Comic WHERE SeriesName IS NOT NULL AND SeriesName <> ''");
+    }
+
     public async Task<List<Comic>> GetRecentComicsAsync(int count = 10)
     {
         var db = await GetDatabaseAsync();

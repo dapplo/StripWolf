@@ -91,8 +91,42 @@ public sealed class LibraryServiceTests
 
         Assert.Equal("My Comic 01", comic.Title);
         Assert.Equal("My Series", comic.SeriesName);
-        Assert.Null(comic.Number);
+        Assert.Equal(1f, comic.Number);
         Assert.Equal(4, comic.PageCount);
+    }
+
+    [Fact]
+    public async Task ImportLocalComicAsync_WithoutComicInfo_ReadsTheFileNameLikeTheServer()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var source = host.Temp.CopyFixture(TestFiles.CbzWithoutComicInfo,
+            Path.Combine("external", "Die Schiffbrüchigen von Ythaq 12 - Die Schlüssel des Nichts (Splitter 2015-02) (T_Cecc).cbz"));
+
+        var comic = await host.Library.ImportLocalComicAsync(source);
+
+        Assert.Equal("Die Schlüssel des Nichts", comic.Title);
+        Assert.Equal("Die Schiffbrüchigen von Ythaq", comic.SeriesName);
+        Assert.Equal(12f, comic.Number);
+        Assert.Equal("Splitter", comic.Publisher);
+        Assert.Equal(new DateTime(2015, 2, 1), comic.ReleaseDate);
+    }
+
+    [Fact]
+    public async Task ImportLocalComicAsync_WithoutComicInfo_JoinsTheSeriesSpelledAlike()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var first = host.Temp.CopyFixture(TestFiles.CbzWithoutComicInfo, Path.Combine("external", "die.schiffbruechigen.von.ythaq.01--terra.incognita.cbz"));
+        var second = host.Temp.CopyFixture(TestFiles.CbzWithoutComicInfo, Path.Combine("external", "Die Schiffbrüchigen von Ythaq 02 - Ophyde die Geminiden.cbz"));
+
+        var firstComic = await host.Library.ImportLocalComicAsync(first, seriesNameFallback: "die schiffbruechigen von ythaq");
+        var secondComic = await host.Library.ImportLocalComicAsync(second);
+
+        Assert.Equal("Terra incognita", firstComic.Title);
+        Assert.Equal("die schiffbruechigen von ythaq", firstComic.SeriesName);
+        Assert.Equal(1f, firstComic.Number);
+        // The second book spells the series with umlauts, but the library already has it: it joins that series
+        Assert.Equal("die schiffbruechigen von ythaq", secondComic.SeriesName);
+        Assert.Equal(2f, secondComic.Number);
     }
 
     [Fact]
@@ -430,9 +464,10 @@ public sealed class LibraryServiceTests
         var comics = await host.Library.ScanAndImportDirectoryAsync(root);
 
         Assert.Equal(2, files.Count);
-        Assert.Equal(new[] { "one", "two" }, comics.Select(comic => comic.Title).Order(StringComparer.Ordinal));
-        Assert.Null(comics.Single(comic => comic.Title == "one").SeriesName);
-        Assert.Equal("Series_A", comics.Single(comic => comic.Title == "two").SeriesName);
+        // Titles are read from the file names like the server does: a name written in lower case gets a capital first letter
+        Assert.Equal(new[] { "One", "Two" }, comics.Select(comic => comic.Title).Order(StringComparer.Ordinal));
+        Assert.Null(comics.Single(comic => comic.Title == "One").SeriesName);
+        Assert.Equal("Series_A", comics.Single(comic => comic.Title == "Two").SeriesName);
         // One notification for the whole scan
         Assert.Equal(1, libraryChanged);
     }
