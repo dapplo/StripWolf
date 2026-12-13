@@ -569,7 +569,7 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
         _autosaveTimer.Start();
         if (sender is EditorMetadataField { Key: "Manga" } && Workspace is { } workspace)
         {
-            RightToLeft = workspace.Project.ComicInfo.Manga == YesNo.Yes;
+            RightToLeft = workspace.Project.ComicInfo.Manga is Manga.Yes or Manga.YesAndRightToLeft;
         }
     }
 

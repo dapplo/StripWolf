@@ -73,7 +73,7 @@ public sealed class ComicInfoXmlServiceTests
         Assert.Equal("Dapplo Test Press", info.Publisher);
         Assert.Equal(4, info.PageCount);
         Assert.Equal("en", info.LanguageISO);
-        Assert.Equal(YesNo.No, info.Manga);
+        Assert.Equal(Manga.No, info.Manga);
 
         Assert.NotNull(info.Pages);
         Assert.Equal(2, info.Pages.Count);
@@ -110,12 +110,13 @@ public sealed class ComicInfoXmlServiceTests
     {
         var info = Read("<ComicInfo><Title/><Series/><Number/><Writer>W</Writer><Summary></Summary><Publisher>Pub</Publisher></ComicInfo>");
 
+        // empty elements count as absent (as the server reads them)
         Assert.NotNull(info);
-        Assert.Equal(string.Empty, info.Title);
-        Assert.Equal(string.Empty, info.Series);
-        Assert.Equal(string.Empty, info.Number);
+        Assert.Null(info.Title);
+        Assert.Null(info.Series);
+        Assert.Null(info.Number);
         Assert.Equal("W", info.Writer);
-        Assert.Equal(string.Empty, info.Summary);
+        Assert.Null(info.Summary);
         Assert.Equal("Pub", info.Publisher);
     }
 
@@ -405,6 +406,7 @@ public sealed class ComicInfoXmlServiceTests
             Letterer = "Letterer",
             CoverArtist = "Cover artist",
             Editor = "Editor",
+            Translator = "Translator",
             Publisher = "Publisher",
             Imprint = "Imprint",
             Genre = "Genre",
@@ -414,7 +416,7 @@ public sealed class ComicInfoXmlServiceTests
             LanguageISO = "nl",
             Format = "Trade Paperback",
             BlackAndWhite = YesNo.Yes,
-            Manga = YesNo.No,
+            Manga = Manga.YesAndRightToLeft,
             PageProgressionDirection = "rtl",
             Characters = "Wolf",
             Teams = "Pack",
@@ -425,11 +427,14 @@ public sealed class ComicInfoXmlServiceTests
             AgeRating = AgeRating.Teen,
             CommunityRating = 4.5m,
             ScanInformation = "Scanned",
+            GTIN = "9783551766551",
+            MainCharacterOrTeam = "Wolf",
+            Review = "A review",
             Pages =
             [
                 new ComicPageInfo { Image = 0, Type = ComicPageType.FrontCover, ImageWidth = 300, ImageHeight = 450, ImageSize = 5448 },
                 new ComicPageInfo { Image = 1, Type = ComicPageType.Story, DoublePage = true, Bookmark = "Start" },
-                new ComicPageInfo { Image = 2 }
+                new ComicPageInfo { Image = 2, Key = "k2" }
             ]
         };
     }
@@ -456,6 +461,10 @@ public sealed class ComicInfoXmlServiceTests
         Assert.Equal(expected.Letterer, actual.Letterer);
         Assert.Equal(expected.CoverArtist, actual.CoverArtist);
         Assert.Equal(expected.Editor, actual.Editor);
+        Assert.Equal(expected.Translator, actual.Translator);
+        Assert.Equal(expected.GTIN, actual.GTIN);
+        Assert.Equal(expected.MainCharacterOrTeam, actual.MainCharacterOrTeam);
+        Assert.Equal(expected.Review, actual.Review);
         Assert.Equal(expected.Publisher, actual.Publisher);
         Assert.Equal(expected.Imprint, actual.Imprint);
         Assert.Equal(expected.Genre, actual.Genre);
@@ -488,6 +497,7 @@ public sealed class ComicInfoXmlServiceTests
             Assert.Equal(expected.Pages[index].ImageHeight, actual.Pages[index].ImageHeight);
             Assert.Equal(expected.Pages[index].ImageSize, actual.Pages[index].ImageSize);
             Assert.Equal(expected.Pages[index].Bookmark, actual.Pages[index].Bookmark);
+            Assert.Equal(expected.Pages[index].Key, actual.Pages[index].Key);
         }
     }
 }

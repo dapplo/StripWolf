@@ -1849,6 +1849,18 @@
   <data name="Meta_ScanInformation" xml:space="preserve">
     <value>Scaninformatie</value>
   </data>
+  <data name="Meta_Translator" xml:space="preserve">
+    <value>Vertaler</value>
+  </data>
+  <data name="Meta_MainCharacterOrTeam" xml:space="preserve">
+    <value>Hoofdpersonage of team</value>
+  </data>
+  <data name="Meta_Review" xml:space="preserve">
+    <value>Recensie</value>
+  </data>
+  <data name="Meta_GTIN" xml:space="preserve">
+    <value>GTIN (ISBN, EAN)</value>
+  </data>
   <data name="EditorEditComicButton" xml:space="preserve">
     <value>Strip bewerken</value>
   </data>

@@ -87,5 +87,11 @@ public class ComicPageInfo
     /// </summary>
     [XmlAttribute("Bookmark")]
     public string? Bookmark { get; set; }
+
+    /// <summary>
+    /// Key of the page (ComicInfo v2.0, rarely used)
+    /// </summary>
+    [XmlAttribute("Key")]
+    public string? Key { get; set; }
 }
 

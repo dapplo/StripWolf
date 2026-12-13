@@ -149,6 +149,12 @@ public class ComicInfo
     public string? Editor { get; set; }
 
     /// <summary>
+    /// Translator(s) of the comic (ComicInfo v2.1)
+    /// </summary>
+    [XmlElement("Translator")]
+    public string? Translator { get; set; }
+
+    /// <summary>
     /// Publisher name
     /// </summary>
     [XmlElement("Publisher")]
@@ -203,10 +209,10 @@ public class ComicInfo
     public YesNo? BlackAndWhite { get; set; }
 
     /// <summary>
-    /// Whether this is a manga
+    /// Whether this is a manga; YesAndRightToLeft also says it is read right to left
     /// </summary>
     [XmlElement("Manga")]
-    public YesNo? Manga { get; set; }
+    public Manga? Manga { get; set; }
 
     /// <summary>
     /// Reading direction for pages (e.g. "LeftToRight", "RightToLeft")
@@ -267,6 +273,24 @@ public class ComicInfo
     /// </summary>
     [XmlElement("ScanInformation")]
     public string? ScanInformation { get; set; }
+
+    /// <summary>
+    /// Global Trade Item Number: ISBN, EAN or UPC (ComicInfo v2.1)
+    /// </summary>
+    [XmlElement("GTIN")]
+    public string? GTIN { get; set; }
+
+    /// <summary>
+    /// The main character or team (ComicInfo v2.1)
+    /// </summary>
+    [XmlElement("MainCharacterOrTeam")]
+    public string? MainCharacterOrTeam { get; set; }
+
+    /// <summary>
+    /// A review of the comic (ComicInfo v2.1)
+    /// </summary>
+    [XmlElement("Review")]
+    public string? Review { get; set; }
 
     /// <summary>
     /// Page information

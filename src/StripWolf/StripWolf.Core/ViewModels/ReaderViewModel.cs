@@ -843,8 +843,8 @@ public partial class ReaderViewModel : ViewModelBase
             {
                 _detectedReadingDirectionMode = ComicInfo?.Manga switch
                 {
-                    YesNo.Yes => ReadingDirectionMode.RightToLeft,
-                    YesNo.No => ReadingDirectionMode.LeftToRight,
+                    Manga.Yes or Manga.YesAndRightToLeft => ReadingDirectionMode.RightToLeft,
+                    Manga.No => ReadingDirectionMode.LeftToRight,
                     _ => null
                 };
             }
