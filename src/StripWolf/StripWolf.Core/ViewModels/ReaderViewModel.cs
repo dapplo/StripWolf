@@ -80,9 +80,9 @@ public partial class ReaderViewModel : ViewModelBase
 
     public string? KomgaSyncStatus => Comic is null
         ? null
-        : Comic.KomgaFileReplaced
+        : Comic.RemoteFileReplaced
             ? Resources.Loc.Instance.KomgaFileReplaced
-            : Resources.Loc.Instance.GetKomgaSyncStateText(Comic.KomgaSyncState);
+            : Resources.Loc.Instance.GetKomgaSyncStateText(Comic.SyncState);
 
     private int _currentPage;
 
@@ -260,15 +260,15 @@ public partial class ReaderViewModel : ViewModelBase
     public string FormattedFileSize => Comic is null ? "" : FormatBytes(Comic.FileSize);
     public string ComicFormatDisplay => Comic?.FormatDisplay ?? string.Empty;
     public string SourceDisplayName => Comic?.Source.ToString() ?? "Unknown";
-    public bool IsFromKomga => Comic?.Source == ComicSource.Komga;
+    public bool IsFromKomga => Comic?.Source == ComicSource.Server;
     public string Location => Comic?.FilePath ?? "";
     public string? ComicCoverPath => Comic?.CoverPath;
     public string ComicTitleDisplay => Comic?.Title ?? string.Empty;
     public string ComicNumberDisplay => Comic?.Number?.ToString() ?? string.Empty;
     public string ComicPageCountDisplay => Comic?.PageCount.ToString() ?? string.Empty;
     public bool CanAdvanceOrShowEndChoices => Comic is not null && (Comic.PageCount > 0 || HasPendingEpubConversion);
-    public bool CanViewSeriesOnKomgaOption => !string.IsNullOrEmpty(Comic?.KomgaSeriesId);
-    public bool HasKomgaSeriesLink => !string.IsNullOrEmpty(Comic?.KomgaSeriesId);
+    public bool CanViewSeriesOnKomgaOption => !string.IsNullOrEmpty(Comic?.RemoteSeriesId);
+    public bool HasKomgaSeriesLink => !string.IsNullOrEmpty(Comic?.RemoteSeriesId);
     public bool IsFavorite => Comic?.IsFavorite ?? false;
     public bool HasNextSeriesComic => NextSeriesComic is not null;
     public string NextSeriesComicTitle => NextSeriesComic?.Title ?? string.Empty;
@@ -794,18 +794,18 @@ public partial class ReaderViewModel : ViewModelBase
             return;
         }
 
-        if (comic.Source == ComicSource.Komga && !string.IsNullOrEmpty(comic.KomgaSeriesId) && comic.KomgaServerId.HasValue)
+        if (comic.Source == ComicSource.Server && !string.IsNullOrEmpty(comic.RemoteSeriesId) && comic.ServerId.HasValue)
         {
             try
             {
                 var settings = _settingsService.LoadSettings();
-                var server = settings.Servers.FirstOrDefault(s => s.Id == comic.KomgaServerId.Value);
+                var server = settings.Servers.FirstOrDefault(s => s.Id == comic.ServerId.Value);
                 if (server is not null)
                 {
                     var komgaApiService = _komgaApiServiceFactory.GetForServer(server);
                     // This runs before the first page is shown, an unreachable server must not keep the reader
                     // blank until the HTTP timeout, so give up after a few seconds and fall back to ComicInfo.
-                    var seriesTask = komgaApiService.GetSeriesAsync(comic.KomgaSeriesId);
+                    var seriesTask = komgaApiService.GetSeriesAsync(comic.RemoteSeriesId);
                     if (await Task.WhenAny(seriesTask, Task.Delay(TimeSpan.FromSeconds(3))) == seriesTask)
                     {
                         var series = await seriesTask;
@@ -938,7 +938,7 @@ public partial class ReaderViewModel : ViewModelBase
     /// </summary>
     private void RestartIdlePushTimer(Comic comic)
     {
-        if (comic.Source != ComicSource.Komga || string.IsNullOrEmpty(comic.KomgaId))
+        if (comic.Source != ComicSource.Server || string.IsNullOrEmpty(comic.RemoteBookId))
         {
             return;
         }
@@ -1216,10 +1216,10 @@ public partial class ReaderViewModel : ViewModelBase
                 // Enforce permanent view limits in trial
                 bool allowed = true;
                 string? komgaViewKey = null;
-                if (Comic.Source == ComicSource.Komga && !string.IsNullOrEmpty(Comic.KomgaId))
+                if (Comic.Source == ComicSource.Server && !string.IsNullOrEmpty(Comic.RemoteBookId))
                 {
                     // Komga ids are alphanumeric, the former int.TryParse made this check never run
-                    komgaViewKey = TrialService.GetKomgaViewKey(Comic.KomgaServerId, Comic.KomgaId);
+                    komgaViewKey = TrialService.GetKomgaViewKey(Comic.ServerId, Comic.RemoteBookId);
                     allowed = await _trialService.CanOpenKomgaAsync(komgaViewKey);
                 }
                 else
@@ -1254,7 +1254,7 @@ public partial class ReaderViewModel : ViewModelBase
                 _appEventsService.RaiseComicOpened(
                     Comic.Id, 
                     Comic.Source, 
-                    Comic.Source == ComicSource.Komga ? (komgaViewKey ?? string.Empty) : Comic.FilePath);
+                    Comic.Source == ComicSource.Server ? (komgaViewKey ?? string.Empty) : Comic.FilePath);
 
                 Title = Comic.Title;
                 OnPropertyChanged(nameof(MaxSliderValue));
@@ -1330,7 +1330,7 @@ public partial class ReaderViewModel : ViewModelBase
                 IsBusy = false;
 
                 // Load the first page before syncing with Komga so server issues never block opening the reader.
-                if (Comic.Source == ComicSource.Komga && !string.IsNullOrEmpty(Comic.KomgaId) && Comic.KomgaServerId.HasValue)
+                if (Comic.Source == ComicSource.Server && !string.IsNullOrEmpty(Comic.RemoteBookId) && Comic.ServerId.HasValue)
                 {
                     _ = RunInitialKomgaSyncAsync();
                 }
@@ -1355,7 +1355,7 @@ public partial class ReaderViewModel : ViewModelBase
     public async Task SyncAndRefreshProgressAsync()
     {
         var comic = Comic;
-        if (comic is null || comic.Source != ComicSource.Komga || string.IsNullOrEmpty(comic.KomgaId))
+        if (comic is null || comic.Source != ComicSource.Server || string.IsNullOrEmpty(comic.RemoteBookId))
         {
             return;
         }
@@ -1402,7 +1402,7 @@ public partial class ReaderViewModel : ViewModelBase
 
     private async Task SyncProgressWithKomgaAsync()
     {
-        if (Comic is null || Comic.Source != ComicSource.Komga || string.IsNullOrEmpty(Comic.KomgaId) || !Comic.KomgaServerId.HasValue)
+        if (Comic is null || Comic.Source != ComicSource.Server || string.IsNullOrEmpty(Comic.RemoteBookId) || !Comic.ServerId.HasValue)
         {
             return;
         }
@@ -1694,14 +1694,14 @@ public partial class ReaderViewModel : ViewModelBase
     [RelayCommand]
     private async Task ViewSeriesOnKomga()
     {
-        if (Comic is not null && !string.IsNullOrEmpty(Comic.KomgaSeriesId))
+        if (Comic is not null && !string.IsNullOrEmpty(Comic.RemoteSeriesId))
         {
             IsEndOfComicOptionsVisible = false;
             IsInfoPanelVisible = false;
             var request = new KomgaSeriesNavigationRequest
             {
-                SeriesId = Comic.KomgaSeriesId,
-                ServerId = Comic.KomgaServerId
+                SeriesId = Comic.RemoteSeriesId,
+                ServerId = Comic.ServerId
             };
             // This leaves the reader: before, it only saved (debounced) and switched tabs, so full screen stayed on,
             // the periodic Komga sync kept running and the page bitmaps and PDF/EPUB session stayed in memory.

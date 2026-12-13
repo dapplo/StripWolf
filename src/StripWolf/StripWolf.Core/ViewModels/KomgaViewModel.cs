@@ -111,15 +111,15 @@ public partial class KomgaViewModel : ViewModelBase
             if (activeServer is not null)
             {
                 var allComics = await _databaseService.GetComicsAsync();
-                foreach (var comic in allComics.Where(c => c.KomgaServerId == activeServer.Id || c.KomgaServerId == null))
+                foreach (var comic in allComics.Where(c => c.ServerId == activeServer.Id || c.ServerId == null))
                 {
-                    if (!string.IsNullOrEmpty(comic.KomgaId))
+                    if (!string.IsNullOrEmpty(comic.RemoteBookId))
                     {
-                        komgaIds.Add(comic.KomgaId);
+                        komgaIds.Add(comic.RemoteBookId);
                     }
-                    if (!string.IsNullOrEmpty(comic.KomgaHash))
+                    if (!string.IsNullOrEmpty(comic.RemoteFileHash))
                     {
-                        komgaHashes.Add(comic.KomgaHash);
+                        komgaHashes.Add(comic.RemoteFileHash);
                     }
                 }
             }
@@ -975,17 +975,17 @@ public partial class KomgaViewModel : ViewModelBase
         _smartListSize = Math.Max(1, settings.KomgaSmartListSize);
     }
 
-    private Task PersistPendingKomgaDownloadAddedAsync(string bookId, int? serverId)
+    private Task PersistPendingDownloadAddedAsync(string bookId, int? serverId)
     {
-        return _databaseService.SavePendingKomgaDownloadAsync(bookId, serverId);
+        return _databaseService.SavePendingDownloadAsync(bookId, serverId);
     }
 
-    private Task PersistPendingKomgaDownloadRemovedAsync(string bookId)
+    private Task PersistPendingDownloadRemovedAsync(string bookId)
     {
-        return _databaseService.DeletePendingKomgaDownloadAsync(bookId);
+        return _databaseService.DeletePendingDownloadAsync(bookId);
     }
 
-    private async Task RestorePendingKomgaDownloadsAsync()
+    private async Task RestorePendingDownloadsAsync()
     {
         if (!_komgaApiService.IsConfigured)
         {
@@ -994,7 +994,7 @@ public partial class KomgaViewModel : ViewModelBase
 
         var settings = _settingsService.LoadSettings();
         var serverById = settings.Servers.ToDictionary(server => server.Id);
-        var pendingDownloads = (await _databaseService.GetPendingKomgaDownloadsAsync())
+        var pendingDownloads = (await _databaseService.GetPendingDownloadsAsync())
             .Where(pendingDownload => !string.IsNullOrWhiteSpace(pendingDownload.BookId))
             .ToList();
         if (pendingDownloads.Count == 0)
@@ -1050,7 +1050,7 @@ public partial class KomgaViewModel : ViewModelBase
             QueueBookDownload(CreateBookDisplay(book, null, isDownloaded: false), pendingServerId);
         }
 
-        await _databaseService.ReplacePendingKomgaDownloadsAsync(DownloadQueueItems.Select(queueItem => new KomgaPendingDownload
+        await _databaseService.ReplacePendingDownloadsAsync(DownloadQueueItems.Select(queueItem => new PendingDownload
         {
             BookId = queueItem.Id,
             ServerId = queueItem.ServerId
@@ -1211,7 +1211,7 @@ public partial class KomgaViewModel : ViewModelBase
                                ?? settings.Servers.FirstOrDefault();
 
             await ApplyServerAsync(browsingServer, useCache: true, persistSelection: false);
-            await RestorePendingKomgaDownloadsAsync();
+            await RestorePendingDownloadsAsync();
         }
         catch (Exception ex)
         {
@@ -2884,7 +2884,7 @@ public partial class KomgaViewModel : ViewModelBase
             _ = ProcessDownloadQueueAsync();
         }
 
-        _ = PersistPendingKomgaDownloadAddedAsync(bookDisplay.Id, queueItem.ServerId);
+        _ = PersistPendingDownloadAddedAsync(bookDisplay.Id, queueItem.ServerId);
     }
 
     private void ResetDownloadState(string bookId)
@@ -3033,7 +3033,7 @@ public partial class KomgaViewModel : ViewModelBase
                 });
 
                 _downloadPendingBookIds.Remove(bookId);
-                _ = PersistPendingKomgaDownloadRemovedAsync(bookId);
+                _ = PersistPendingDownloadRemovedAsync(bookId);
                 _postDownloadWorkItemsByBookId.Remove(bookId);
                 RefreshSeriesDownloadState(seriesId);
             });
@@ -3050,7 +3050,7 @@ public partial class KomgaViewModel : ViewModelBase
                 workItem.PendingImport.ErrorMessage = ex.Message;
 
                 _downloadPendingBookIds.Remove(bookId);
-                _ = PersistPendingKomgaDownloadRemovedAsync(bookId);
+                _ = PersistPendingDownloadRemovedAsync(bookId);
                 _postDownloadWorkItemsByBookId.Remove(bookId);
                 ResetDownloadState(bookId);
                 RefreshSeriesDownloadState(seriesId);
@@ -3368,7 +3368,7 @@ public partial class KomgaViewModel : ViewModelBase
                         });
                         queueItem.BookDisplay.IsDownloaded = true;
                         _downloadPendingBookIds.Remove(queueItem.Id);
-                        _ = PersistPendingKomgaDownloadRemovedAsync(queueItem.Id);
+                        _ = PersistPendingDownloadRemovedAsync(queueItem.Id);
                     }
                     else
                     {
@@ -3403,9 +3403,9 @@ public partial class KomgaViewModel : ViewModelBase
 
                     // Otherwise, treat it as a cancellation (remove from cancel requests if present, and clean up)
                     _cancelRequestedBookIds.Remove(queueItem.Id);
-                    _libraryService.CleanupPendingKomgaDownload(queueItem.BookDisplay.Book);
+                    _libraryService.CleanupPendingDownload(queueItem.BookDisplay.Book);
                     _downloadPendingBookIds.Remove(queueItem.Id);
-                    _ = PersistPendingKomgaDownloadRemovedAsync(queueItem.Id);
+                    _ = PersistPendingDownloadRemovedAsync(queueItem.Id);
                     _downloadItemsByBookId.Remove(queueItem.Id);
                     ResetDownloadState(queueItem.Id);
                     queueItem.IsDownloading = false;
@@ -3506,9 +3506,9 @@ public partial class KomgaViewModel : ViewModelBase
         }
 
         _downloadPendingBookIds.Remove(queueItem.Id);
-        _ = PersistPendingKomgaDownloadRemovedAsync(queueItem.Id);
+        _ = PersistPendingDownloadRemovedAsync(queueItem.Id);
         _downloadItemsByBookId.Remove(queueItem.Id);
-        _libraryService.CleanupPendingKomgaDownload(queueItem.BookDisplay.Book);
+        _libraryService.CleanupPendingDownload(queueItem.BookDisplay.Book);
         ResetDownloadState(queueItem.Id);
         DownloadQueueItems.Remove(queueItem);
         RefreshSeriesDownloadState(queueItem.BookDisplay.Book.SeriesId);
@@ -3541,9 +3541,9 @@ public partial class KomgaViewModel : ViewModelBase
             else
             {
                 _downloadPendingBookIds.Remove(queueItem.Id);
-                _ = PersistPendingKomgaDownloadRemovedAsync(queueItem.Id);
+                _ = PersistPendingDownloadRemovedAsync(queueItem.Id);
                 _downloadItemsByBookId.Remove(queueItem.Id);
-                _libraryService.CleanupPendingKomgaDownload(queueItem.BookDisplay.Book);
+                _libraryService.CleanupPendingDownload(queueItem.BookDisplay.Book);
                 ResetDownloadState(queueItem.Id);
                 DownloadQueueItems.Remove(queueItem);
                 RefreshSeriesDownloadState(queueItem.BookDisplay.Book.SeriesId);

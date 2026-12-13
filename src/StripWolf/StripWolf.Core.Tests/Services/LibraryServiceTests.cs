@@ -208,14 +208,14 @@ public sealed class LibraryServiceTests
         var expectedPath = Path.Combine(host.Library.ComicsDirectory, "Wolf Strips - Wolf Strips 001 [0BOOK1].cbz");
         Assert.Equal(expectedPath, comic.FilePath);
         Assert.Equal(ComicFormat.Cbz, comic.Format);
-        Assert.Equal(ComicSource.Komga, comic.Source);
-        Assert.Equal("0BOOK1", comic.KomgaId);
-        Assert.Equal(9, comic.KomgaServerId);
+        Assert.Equal(ComicSource.Server, comic.Source);
+        Assert.Equal("0BOOK1", comic.RemoteBookId);
+        Assert.Equal(9, comic.ServerId);
         Assert.Equal(4, comic.PageCount);
         // The server's file as downloaded, to detect a replaced file later (the local file was converted)
-        Assert.Equal(archive.Length, comic.KomgaFileSize);
-        Assert.Equal(book.FileLastModified, comic.KomgaFileLastModified);
-        Assert.False(comic.KomgaFileReplaced);
+        Assert.Equal(archive.Length, comic.RemoteFileSize);
+        Assert.Equal(book.FileLastModified, comic.RemoteFileLastModified);
+        Assert.False(comic.RemoteFileReplaced);
         Assert.NotNull(comic.CoverPath);
         Assert.Equal(TestFiles.ExpectedPageNames, await host.Reader.GetPageNamesAsync(comic.FilePath));
         // Only the converted CBZ is left: no downloaded .cb7, .partial or .partial.validator
@@ -253,9 +253,9 @@ public sealed class LibraryServiceTests
         var comic = await host.Library.DownloadFromKomgaAsync(book, serverId: 9, cancellationToken: TestContext.Current.CancellationToken);
         comic.IsFavorite = true;
         comic.CurrentPage = 2;
-        comic.KomgaFileReplaced = true;
+        comic.RemoteFileReplaced = true;
         await host.Database.SaveComicAsync(comic);
-        Assert.True(comic.CanUpdateFromKomga);
+        Assert.True(comic.CanUpdateFromServer);
 
         served = version2;
         var updated = await host.Library.UpdateKomgaComicAsync(comic, cancellationToken: TestContext.Current.CancellationToken);
@@ -266,9 +266,9 @@ public sealed class LibraryServiceTests
         Assert.True(stored.IsFavorite);
         // Same page count: the reading progress still fits
         Assert.Equal(2, stored.CurrentPage);
-        Assert.Equal("abc123", stored.KomgaHash);
-        Assert.Equal(15105, stored.KomgaFileSize);
-        Assert.False(stored.KomgaFileReplaced);
+        Assert.Equal("abc123", stored.RemoteFileHash);
+        Assert.Equal(15105, stored.RemoteFileSize);
+        Assert.False(stored.RemoteFileReplaced);
         Assert.Equal(version2, await File.ReadAllBytesAsync(stored.FilePath, TestContext.Current.CancellationToken));
         Assert.DoesNotContain(Directory.GetFiles(host.Library.ComicsDirectory), file => file.EndsWith(".update-backup", StringComparison.Ordinal));
     }
@@ -299,7 +299,7 @@ public sealed class LibraryServiceTests
         }));
         var comic = await host.Library.DownloadFromKomgaAsync(CreateKomgaBook("application/zip", version1.Length), serverId: 9,
             cancellationToken: TestContext.Current.CancellationToken);
-        comic.KomgaFileReplaced = true;
+        comic.RemoteFileReplaced = true;
         await host.Database.SaveComicAsync(comic);
 
         fileStatus = 403;
@@ -307,12 +307,12 @@ public sealed class LibraryServiceTests
 
         Assert.Equal(version1, await File.ReadAllBytesAsync(comic.FilePath, TestContext.Current.CancellationToken));
         var stored = Assert.Single(await host.Database.GetComicsAsync());
-        Assert.True(stored.KomgaFileReplaced);
+        Assert.True(stored.RemoteFileReplaced);
         Assert.DoesNotContain(Directory.GetFiles(host.Library.ComicsDirectory), file => file.EndsWith(".update-backup", StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task CleanupPendingKomgaDownload_RemovesTheDownloadAndItsResumeFiles()
+    public async Task CleanupPendingDownload_RemovesTheDownloadAndItsResumeFiles()
     {
         await using var host = await TestServiceHost.CreateAsync();
         var book = CreateKomgaBook("application/zip", 100);
@@ -323,7 +323,7 @@ public sealed class LibraryServiceTests
             await File.WriteAllTextAsync(file, "x", TestContext.Current.CancellationToken);
         }
 
-        host.Library.CleanupPendingKomgaDownload(book);
+        host.Library.CleanupPendingDownload(book);
 
         Assert.Equal(new[] { other }, Directory.GetFiles(host.Library.ComicsDirectory));
     }
@@ -446,7 +446,7 @@ public sealed class LibraryServiceTests
         var stored = await host.Database.GetComicAsync(comic.Id);
         Assert.Equal(3, stored!.CurrentPage);
         Assert.True(stored.IsCompleted);
-        Assert.Null(await host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+        Assert.Null(await host.Database.GetPendingReadProgressAsync(comic.Id));
     }
 
     [Fact]
@@ -458,25 +458,25 @@ public sealed class LibraryServiceTests
             Title = "Komga",
             FilePath = host.Temp.Combine("komga.cbz"),
             PageCount = 10,
-            Source = ComicSource.Komga,
-            KomgaId = "0BOOK1",
-            KomgaServerId = 3
+            Source = ComicSource.Server,
+            RemoteBookId = "0BOOK1",
+            ServerId = 3
         };
         await host.Database.SaveComicAsync(comic);
 
         await host.Library.UpdateReadingProgressAsync(comic, 4, notifyLibraryChanged: false);
 
-        Assert.Equal(KomgaSyncState.Pending, comic.KomgaSyncState);
-        var pending = await host.Database.GetPendingKomgaReadProgressAsync(comic.Id);
+        Assert.Equal(RemoteSyncState.Pending, comic.SyncState);
+        var pending = await host.Database.GetPendingReadProgressAsync(comic.Id);
         Assert.NotNull(pending);
         Assert.Equal(4, pending.Page);
         Assert.Equal("0BOOK1", pending.BookId);
         Assert.Equal(3, pending.ServerId);
 
         // Progress coming from Komga (with a timestamp) is not queued again
-        await host.Database.DeletePendingKomgaReadProgressAsync(comic.Id);
+        await host.Database.DeletePendingReadProgressAsync(comic.Id);
         await host.Library.UpdateReadingProgressAsync(comic, 6, DateTime.UtcNow);
-        Assert.Null(await host.Database.GetPendingKomgaReadProgressAsync(comic.Id));
+        Assert.Null(await host.Database.GetPendingReadProgressAsync(comic.Id));
         Assert.Equal(6, (await host.Database.GetComicAsync(comic.Id))!.CurrentPage);
     }
 

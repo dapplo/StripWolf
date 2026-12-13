@@ -302,12 +302,12 @@ public partial class LibraryViewModel : ViewModelBase
     [RelayCommand]
     private void ViewSeriesOnKomga(Comic comic)
     {
-        if (!string.IsNullOrEmpty(comic.KomgaSeriesId))
+        if (!string.IsNullOrEmpty(comic.RemoteSeriesId))
         {
             ViewKomgaSeriesRequested?.Invoke(this, new KomgaSeriesNavigationRequest
             {
-                SeriesId = comic.KomgaSeriesId,
-                ServerId = comic.KomgaServerId
+                SeriesId = comic.RemoteSeriesId,
+                ServerId = comic.ServerId
             });
             SelectedInfoComic = null;
         }
@@ -316,10 +316,10 @@ public partial class LibraryViewModel : ViewModelBase
     [RelayCommand]
     private void OpenBookOnline(Comic comic)
     {
-        var baseUrl = GetServerBaseUrl(comic.KomgaServerId);
-        if (!string.IsNullOrEmpty(baseUrl) && !string.IsNullOrEmpty(comic.KomgaId))
+        var baseUrl = GetServerBaseUrl(comic.ServerId);
+        if (!string.IsNullOrEmpty(baseUrl) && !string.IsNullOrEmpty(comic.RemoteBookId))
         {
-            var url = $"{baseUrl.TrimEnd('/')}/book/{comic.KomgaId}";
+            var url = $"{baseUrl.TrimEnd('/')}/book/{comic.RemoteBookId}";
             _externalLinkService.OpenUrl(url);
         }
     }
@@ -327,10 +327,10 @@ public partial class LibraryViewModel : ViewModelBase
     [RelayCommand]
     private void OpenSeriesOnline(Comic comic)
     {
-        var baseUrl = GetServerBaseUrl(comic.KomgaServerId);
-        if (!string.IsNullOrEmpty(baseUrl) && !string.IsNullOrEmpty(comic.KomgaSeriesId))
+        var baseUrl = GetServerBaseUrl(comic.ServerId);
+        if (!string.IsNullOrEmpty(baseUrl) && !string.IsNullOrEmpty(comic.RemoteSeriesId))
         {
-            var url = $"{baseUrl.TrimEnd('/')}/series/{comic.KomgaSeriesId}";
+            var url = $"{baseUrl.TrimEnd('/')}/series/{comic.RemoteSeriesId}";
             _externalLinkService.OpenUrl(url);
         }
     }
@@ -565,14 +565,14 @@ public partial class LibraryViewModel : ViewModelBase
                     existing.IsFavorite = newItem.IsFavorite;
                     existing.LastReadDate = newItem.LastReadDate;
                     existing.ReadProgressLastModified = newItem.ReadProgressLastModified;
-                    existing.KomgaSyncState = newItem.KomgaSyncState;
+                    existing.SyncState = newItem.SyncState;
                     existing.AddedDate = newItem.AddedDate;
                     existing.Source = newItem.Source;
-                    existing.KomgaId = newItem.KomgaId;
-                    existing.KomgaSeriesId = newItem.KomgaSeriesId;
-                    existing.KomgaServerId = newItem.KomgaServerId;
-                    existing.KomgaHash = newItem.KomgaHash;
-                    existing.KomgaFileReplaced = newItem.KomgaFileReplaced;
+                    existing.RemoteBookId = newItem.RemoteBookId;
+                    existing.RemoteSeriesId = newItem.RemoteSeriesId;
+                    existing.ServerId = newItem.ServerId;
+                    existing.RemoteFileHash = newItem.RemoteFileHash;
+                    existing.RemoteFileReplaced = newItem.RemoteFileReplaced;
                 }
                 
                 // Move to correct position if needed (usually it already is, then no IndexOf is needed)
@@ -1137,14 +1137,14 @@ public partial class LibraryViewModel : ViewModelBase
     [RelayCommand]
     private async Task UpdateFromKomgaAsync(Comic? comic)
     {
-        if (comic is null || !comic.CanUpdateFromKomga)
+        if (comic is null || !comic.CanUpdateFromServer)
         {
             return;
         }
 
         try
         {
-            comic.IsUpdatingFromKomga = true;
+            comic.IsUpdatingFromServer = true;
             ErrorMessage = null;
             await _libraryService.UpdateKomgaComicAsync(comic);
         }
@@ -1155,7 +1155,7 @@ public partial class LibraryViewModel : ViewModelBase
         }
         finally
         {
-            comic.IsUpdatingFromKomga = false;
+            comic.IsUpdatingFromServer = false;
         }
     }
 
@@ -1539,7 +1539,7 @@ public partial class LibraryViewModel : ViewModelBase
 
     private bool ShouldDeleteComicFile(Comic comic)
     {
-        return comic.Source == ComicSource.Komga || IsManagedComicFile(comic.FilePath);
+        return comic.Source == ComicSource.Server || IsManagedComicFile(comic.FilePath);
     }
 
     private bool IsManagedComicFile(string filePath)

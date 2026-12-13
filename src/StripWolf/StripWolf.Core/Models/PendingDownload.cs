@@ -13,7 +13,7 @@
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-//
+// 
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
@@ -22,23 +22,17 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace StripWolf.Core.Models;
 
+/// <summary>
+/// A book queued for download from a server (Komga or StripWolf Server), kept across restarts
+/// </summary>
 [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicFields)]
-public class KomgaPendingReadProgress
+public class PendingDownload
 {
     [PrimaryKey]
-    public int ComicId { get; set; }
-
-    [Indexed]
     public string BookId { get; set; } = string.Empty;
 
     [Indexed]
     public int? ServerId { get; set; }
-
-    public int Page { get; set; }
-
-    public bool IsCompleted { get; set; }
-
-    public DateTime ReadProgressLastModifiedUtc { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }

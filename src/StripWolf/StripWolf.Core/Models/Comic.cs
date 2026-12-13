@@ -35,53 +35,53 @@ public partial class Comic : ObservableObject
     public int Id { get; set; }
 
     /// <summary>
-    /// The Komga book ID if this comic was downloaded from Komga
+    /// The book's id on the server this comic was downloaded from (Komga or StripWolf Server)
     /// </summary>
     [ObservableProperty]
     [property: Indexed]
-    private string? _komgaId;
+    private string? _remoteBookId;
 
     /// <summary>
-    /// The Komga file hash if this comic was downloaded from Komga
+    /// The server's hash of the book file when it was downloaded (empty when the server has none)
     /// </summary>
     [ObservableProperty]
     [property: Indexed]
-    private string? _komgaHash;
+    private string? _remoteFileHash;
 
     /// <summary>
-    /// The Komga series ID if this comic was downloaded from Komga
+    /// The id of the book's series on the server it was downloaded from
     /// </summary>
     [ObservableProperty]
     [property: Indexed]
-    private string? _komgaSeriesId;
+    private string? _remoteSeriesId;
 
     /// <summary>
-    /// The ID of the KomgaServer this comic was downloaded from
+    /// The id of the server (in the settings) this comic was downloaded from
     /// </summary>
     [ObservableProperty]
     [property: Indexed]
-    private int? _komgaServerId;
+    private int? _serverId;
 
     /// <summary>
-    /// The size of the book file on the Komga server when it was downloaded (Komga's sizeBytes, the local file can be
-    /// converted). With <see cref="KomgaFileLastModified"/> it detects a replaced file when Komga has no file hash.
+    /// The size of the book file on the server when it was downloaded (the server's sizeBytes, the local file can be
+    /// converted). With <see cref="RemoteFileLastModified"/> it detects a replaced file when the server has no file hash.
     /// </summary>
     [ObservableProperty]
-    private long? _komgaFileSize;
+    private long? _remoteFileSize;
 
     /// <summary>
-    /// The modification time of the book file on the Komga server when it was downloaded (Komga's fileLastModified, UTC).
+    /// The modification time of the book file on the server when it was downloaded (the server's fileLastModified, UTC).
     /// Not the book's lastModified, that also changes with metadata edits.
     /// </summary>
     [ObservableProperty]
-    private DateTime? _komgaFileLastModified;
+    private DateTime? _remoteFileLastModified;
 
     /// <summary>
-    /// The book file on the Komga server was replaced after the download, the local copy is outdated
+    /// The book file on the server was replaced after the download, the local copy is outdated
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanUpdateFromKomga))]
-    private bool _komgaFileReplaced;
+    [NotifyPropertyChangedFor(nameof(CanUpdateFromServer))]
+    private bool _remoteFileReplaced;
 
     /// <summary>
     /// Title of the comic
@@ -175,10 +175,10 @@ public partial class Comic : ObservableObject
     private DateTime? _readProgressLastModified;
 
     /// <summary>
-    /// The last synchronization status with Komga
+    /// The result of the last read progress synchronization with the server
     /// </summary>
     [ObservableProperty]
-    private KomgaSyncState _komgaSyncState;
+    private RemoteSyncState _syncState;
 
     /// <summary>
     /// Current page the user is on (0-indexed)
@@ -238,7 +238,7 @@ public partial class Comic : ObservableObject
     private ComicFormat _format;
 
     /// <summary>
-    /// Source of the comic (Local or Komga)
+    /// Source of the comic (local, or downloaded from a server)
     /// </summary>
     [ObservableProperty]
     private ComicSource _source;
@@ -274,22 +274,22 @@ public partial class Comic : ObservableObject
         Path.GetExtension(FilePath).Equals(".epub", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The new version of the book is being downloaded from Komga
+    /// The new version of the book is being downloaded from the server
     /// </summary>
     [property: SQLite.Ignore]
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanOpen))]
-    [NotifyPropertyChangedFor(nameof(CanUpdateFromKomga))]
-    private bool _isUpdatingFromKomga;
+    [NotifyPropertyChangedFor(nameof(CanUpdateFromServer))]
+    private bool _isUpdatingFromServer;
 
     [SQLite.Ignore]
-    public bool CanOpen => !IsDeleting && !IsConverting && !IsUpdatingFromKomga;
+    public bool CanOpen => !IsDeleting && !IsConverting && !IsUpdatingFromServer;
 
     /// <summary>
-    /// The file was replaced on the Komga server and the new version can be downloaded
+    /// The file was replaced on the server and the new version can be downloaded
     /// </summary>
     [SQLite.Ignore]
-    public bool CanUpdateFromKomga => KomgaFileReplaced && !IsUpdatingFromKomga && !IsDeleting && !IsConverting;
+    public bool CanUpdateFromServer => RemoteFileReplaced && !IsUpdatingFromServer && !IsDeleting && !IsConverting;
 
     [SQLite.Ignore]
     public bool CanConvertNow => IsPendingEpubConversion && !IsConverting;

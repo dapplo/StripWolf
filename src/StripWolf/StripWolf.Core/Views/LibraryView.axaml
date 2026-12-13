@@ -558,14 +558,14 @@
                            <TextBlock Text="{Binding ViewSeriesOnKomga, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
                          </StackPanel>
                         <Button.IsVisible>
-                           <Binding Path="KomgaSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
+                           <Binding Path="RemoteSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                         </Button.IsVisible>
                       </Button>
                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,8,0,0">
                          <Grid.IsVisible>
                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                             <Binding Path="KomgaId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
-                             <Binding Path="KomgaSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
+                             <Binding Path="RemoteBookId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
+                             <Binding Path="RemoteSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                            </MultiBinding>
                          </Grid.IsVisible>
                          <Button Grid.Column="0"
@@ -575,7 +575,7 @@
                              <TextBlock Text="{Binding OpenBookOnline, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
                            </StackPanel>
                            <Button.IsVisible>
-                             <Binding Path="KomgaId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
+                             <Binding Path="RemoteBookId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                            </Button.IsVisible>
                          </Button>
                          <Button Grid.Column="1"
@@ -585,7 +585,7 @@
                              <TextBlock Text="{Binding OpenSeriesOnline, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
                            </StackPanel>
                            <Button.IsVisible>
-                             <Binding Path="KomgaSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
+                             <Binding Path="RemoteSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                            </Button.IsVisible>
                          </Button>
                        </Grid>
@@ -651,15 +651,15 @@
                   </Button>
                   <TextBlock Text="{Binding Converting, Source={x:Static res:Loc.Instance}}" Foreground="Gray" HorizontalAlignment="Center" IsVisible="{Binding IsConverting, FallbackValue=False}"/>
                   <TextBlock Text="{Binding KomgaFileReplacedShort, Source={x:Static res:Loc.Instance}}" Foreground="#FFB74D" TextWrapping="Wrap" HorizontalAlignment="Center"
-                             IsVisible="{Binding KomgaFileReplaced, FallbackValue=False}"/>
+                             IsVisible="{Binding RemoteFileReplaced, FallbackValue=False}"/>
                   <Button Command="{Binding UpdateFromKomgaCommand, ElementName=Root}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center"
-                          IsVisible="{Binding CanUpdateFromKomga, FallbackValue=False}">
+                          IsVisible="{Binding CanUpdateFromServer, FallbackValue=False}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <Image Source="{StaticResource Icon.Download}" Width="18" Height="18" VerticalAlignment="Center"/>
                       <TextBlock Text="{Binding UpdateFromKomga, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
                     </StackPanel>
                   </Button>
-                  <TextBlock Text="{Binding UpdatingFromKomga, Source={x:Static res:Loc.Instance}}" Foreground="Gray" HorizontalAlignment="Center" IsVisible="{Binding IsUpdatingFromKomga, FallbackValue=False}"/>
+                  <TextBlock Text="{Binding UpdatingFromKomga, Source={x:Static res:Loc.Instance}}" Foreground="Gray" HorizontalAlignment="Center" IsVisible="{Binding IsUpdatingFromServer, FallbackValue=False}"/>
                   <Button Click="OnEditComicClicked" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center"
                           IsEnabled="{Binding CanOpen, FallbackValue=False}">
                     <StackPanel Orientation="Horizontal" Spacing="6">

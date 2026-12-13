@@ -381,7 +381,7 @@ public sealed class StripWolfCatalogueServiceTests
         context.SyncResponder = TwoPagePass;
         await context.SyncAsync();
 
-        await context.Host.Database.DetachKomgaServerAsync(ServerId);
+        await context.Host.Database.DetachServerAsync(ServerId);
 
         Assert.Null(await context.Host.Database.GetStripWolfCatalogueStateAsync(ServerId));
         Assert.Equal(0, await context.Host.Database.CountStripWolfCatalogueSeriesAsync(ServerId));

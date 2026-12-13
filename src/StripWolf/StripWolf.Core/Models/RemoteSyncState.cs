@@ -1,4 +1,4 @@
-﻿// StripWolf - an open source comic book reader
+// StripWolf - an open source comic book reader
 // Copyright (C) 2026 Dapplo - Robin Krom
 //
 // For more information see: https://github.com/dapplo/StripWolf
@@ -17,19 +17,21 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-using SQLite;
-using System.Diagnostics.CodeAnalysis;
-
 namespace StripWolf.Core.Models;
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicFields)]
-public class KomgaPendingDownload
+/// <summary>
+/// The result of the last read progress synchronization with the comic's server (Komga or StripWolf Server).
+/// Stored as a number in the database, shown localized in the UI.
+/// Never renumber existing values.
+/// </summary>
+public enum RemoteSyncState
 {
-    [PrimaryKey]
-    public string BookId { get; set; } = string.Empty;
-
-    [Indexed]
-    public int? ServerId { get; set; }
-
-    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+    None = 0,
+    Pending = 1,
+    Synced = 2,
+    UpdatedFromServer = 3,
+    InSync = 4,
+    ServerNotFound = 5,
+    NetworkError = 6,
+    Failed = 7
 }

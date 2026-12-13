@@ -111,23 +111,23 @@ public sealed class DatabaseServiceTests : IAsyncLifetime
         var local = await InsertAsync("Local");
         var komga = await InsertAsync("Komga", c =>
         {
-            c.Source = ComicSource.Komga;
-            c.KomgaId = "0BOOK1";
-            c.KomgaHash = "hash-1";
-            c.KomgaServerId = 3;
+            c.Source = ComicSource.Server;
+            c.RemoteBookId = "0BOOK1";
+            c.RemoteFileHash = "hash-1";
+            c.ServerId = 3;
         });
 
         Assert.Equal(local.Id, (await _database.GetComicByFilePathAsync(local.FilePath))?.Id);
         Assert.Null(await _database.GetComicByFilePathAsync("/comics/missing.cbz"));
-        Assert.Equal(komga.Id, (await _database.GetComicByKomgaIdAsync("0BOOK1"))?.Id);
-        Assert.Equal(komga.Id, (await _database.GetComicByKomgaHashAsync("hash-1"))?.Id);
-        Assert.Null(await _database.GetComicByKomgaHashAsync(string.Empty));
-        Assert.Equal(komga.Id, (await _database.GetComicByKomgaIdOrHashAsync("0BOOK1", null))?.Id);
+        Assert.Equal(komga.Id, (await _database.GetComicByRemoteBookIdAsync("0BOOK1"))?.Id);
+        Assert.Equal(komga.Id, (await _database.GetComicByRemoteFileHashAsync("hash-1"))?.Id);
+        Assert.Null(await _database.GetComicByRemoteFileHashAsync(string.Empty));
+        Assert.Equal(komga.Id, (await _database.GetComicByRemoteBookIdOrHashAsync("0BOOK1", null))?.Id);
         // Falls back to the hash when the id is unknown (e.g. the book was re-added to Komga)
-        Assert.Equal(komga.Id, (await _database.GetComicByKomgaIdOrHashAsync("0OTHER", "hash-1"))?.Id);
-        Assert.Null(await _database.GetComicByKomgaIdOrHashAsync("0OTHER", "other-hash"));
-        Assert.Equal(komga.Id, Assert.Single(await _database.GetComicsByKomgaServerIdAsync(3)).Id);
-        Assert.Empty(await _database.GetComicsByKomgaServerIdAsync(4));
+        Assert.Equal(komga.Id, (await _database.GetComicByRemoteBookIdOrHashAsync("0OTHER", "hash-1"))?.Id);
+        Assert.Null(await _database.GetComicByRemoteBookIdOrHashAsync("0OTHER", "other-hash"));
+        Assert.Equal(komga.Id, Assert.Single(await _database.GetComicsByServerIdAsync(3)).Id);
+        Assert.Empty(await _database.GetComicsByServerIdAsync(4));
     }
 
     [Fact]
@@ -254,12 +254,12 @@ public sealed class DatabaseServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task PendingKomgaReadProgress_SaveReplaceAndDelete()
+    public async Task PendingReadProgress_SaveReplaceAndDelete()
     {
         var localTime = new DateTime(2025, 1, 2, 3, 4, 5, DateTimeKind.Local);
 
-        Assert.Equal(1, await _database.SavePendingKomgaReadProgressAsync(10, "0BOOK1", 2, 5, false, localTime));
-        var pending = await _database.GetPendingKomgaReadProgressAsync(10);
+        Assert.Equal(1, await _database.SavePendingReadProgressAsync(10, "0BOOK1", 2, 5, false, localTime));
+        var pending = await _database.GetPendingReadProgressAsync(10);
         Assert.NotNull(pending);
         Assert.Equal("0BOOK1", pending.BookId);
         Assert.Equal(2, pending.ServerId);
@@ -269,46 +269,46 @@ public sealed class DatabaseServiceTests : IAsyncLifetime
         Assert.Equal(localTime.ToUniversalTime().Ticks, pending.ReadProgressLastModifiedUtc.Ticks);
 
         // One entry per comic: saving again replaces it
-        await _database.SavePendingKomgaReadProgressAsync(10, "0BOOK1", 2, 19, true, DateTime.UtcNow);
-        var replaced = await _database.GetPendingKomgaReadProgressAsync(10);
+        await _database.SavePendingReadProgressAsync(10, "0BOOK1", 2, 19, true, DateTime.UtcNow);
+        var replaced = await _database.GetPendingReadProgressAsync(10);
         Assert.Equal(19, replaced!.Page);
         Assert.True(replaced.IsCompleted);
 
-        Assert.Equal(1, await _database.DeletePendingKomgaReadProgressAsync(10));
-        Assert.Null(await _database.GetPendingKomgaReadProgressAsync(10));
+        Assert.Equal(1, await _database.DeletePendingReadProgressAsync(10));
+        Assert.Null(await _database.GetPendingReadProgressAsync(10));
     }
 
     [Fact]
-    public async Task PendingKomgaReadProgress_InvalidInput_IsIgnored()
+    public async Task PendingReadProgress_InvalidInput_IsIgnored()
     {
-        Assert.Equal(0, await _database.SavePendingKomgaReadProgressAsync(0, "0BOOK1", 1, 1, false, DateTime.UtcNow));
-        Assert.Equal(0, await _database.SavePendingKomgaReadProgressAsync(5, " ", 1, 1, false, DateTime.UtcNow));
-        Assert.Equal(0, await _database.DeletePendingKomgaReadProgressAsync(-1));
-        Assert.Null(await _database.GetPendingKomgaReadProgressAsync(5));
+        Assert.Equal(0, await _database.SavePendingReadProgressAsync(0, "0BOOK1", 1, 1, false, DateTime.UtcNow));
+        Assert.Equal(0, await _database.SavePendingReadProgressAsync(5, " ", 1, 1, false, DateTime.UtcNow));
+        Assert.Equal(0, await _database.DeletePendingReadProgressAsync(-1));
+        Assert.Null(await _database.GetPendingReadProgressAsync(5));
     }
 
     [Fact]
-    public async Task PendingKomgaDownloads_SaveListDeleteAndReplace()
+    public async Task PendingDownloads_SaveListDeleteAndReplace()
     {
-        await _database.SavePendingKomgaDownloadAsync("0BOOK1", 1);
-        await _database.SavePendingKomgaDownloadAsync("0BOOK2");
-        await _database.SavePendingKomgaDownloadAsync("0BOOK1", 1);
-        Assert.Equal(0, await _database.SavePendingKomgaDownloadAsync("  "));
+        await _database.SavePendingDownloadAsync("0BOOK1", 1);
+        await _database.SavePendingDownloadAsync("0BOOK2");
+        await _database.SavePendingDownloadAsync("0BOOK1", 1);
+        Assert.Equal(0, await _database.SavePendingDownloadAsync("  "));
 
-        Assert.Equal(new[] { "0BOOK1", "0BOOK2" }, (await _database.GetPendingKomgaDownloadBookIdsAsync()).Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { "0BOOK1", "0BOOK2" }, (await _database.GetPendingDownloadBookIdsAsync()).Order(StringComparer.Ordinal));
 
-        Assert.Equal(1, await _database.DeletePendingKomgaDownloadAsync("0BOOK2"));
-        Assert.Equal(new[] { "0BOOK1" }, await _database.GetPendingKomgaDownloadBookIdsAsync());
+        Assert.Equal(1, await _database.DeletePendingDownloadAsync("0BOOK2"));
+        Assert.Equal(new[] { "0BOOK1" }, await _database.GetPendingDownloadBookIdsAsync());
 
-        await _database.ReplacePendingKomgaDownloadsAsync(
+        await _database.ReplacePendingDownloadsAsync(
         [
-            new KomgaPendingDownload { BookId = "0BOOK3", ServerId = 1 },
-            new KomgaPendingDownload { BookId = "0BOOK4", ServerId = 1 },
-            new KomgaPendingDownload { BookId = "0BOOK4", ServerId = 2 },
-            new KomgaPendingDownload { BookId = "" }
+            new PendingDownload { BookId = "0BOOK3", ServerId = 1 },
+            new PendingDownload { BookId = "0BOOK4", ServerId = 1 },
+            new PendingDownload { BookId = "0BOOK4", ServerId = 2 },
+            new PendingDownload { BookId = "" }
         ]);
 
-        var downloads = await _database.GetPendingKomgaDownloadsAsync();
+        var downloads = await _database.GetPendingDownloadsAsync();
         Assert.Equal(new[] { "0BOOK3", "0BOOK4" }, downloads.Select(d => d.BookId).Order(StringComparer.Ordinal));
         // Duplicates: the last one wins
         Assert.Equal(2, downloads.Single(d => d.BookId == "0BOOK4").ServerId);
@@ -518,22 +518,112 @@ public sealed class DatabaseServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task DetachKomgaServerAsync_ClearsTheServerAndDropsItsQueues()
+    public async Task DetachServerAsync_ClearsTheServerAndDropsItsQueues()
     {
-        var ofDeleted = await InsertAsync("OfDeleted", c => { c.Source = ComicSource.Komga; c.KomgaId = "A1"; c.KomgaServerId = 3; });
-        var ofOther = await InsertAsync("OfOther", c => { c.Source = ComicSource.Komga; c.KomgaId = "B1"; c.KomgaServerId = 4; });
-        await _database.SavePendingKomgaReadProgressAsync(ofDeleted.Id, "A1", 3, 5, false, DateTime.UtcNow);
-        await _database.SavePendingKomgaReadProgressAsync(ofOther.Id, "B1", 4, 7, false, DateTime.UtcNow);
-        await _database.SavePendingKomgaDownloadAsync("A2", 3);
-        await _database.SavePendingKomgaDownloadAsync("B2", 4);
+        var ofDeleted = await InsertAsync("OfDeleted", c => { c.Source = ComicSource.Server; c.RemoteBookId = "A1"; c.ServerId = 3; });
+        var ofOther = await InsertAsync("OfOther", c => { c.Source = ComicSource.Server; c.RemoteBookId = "B1"; c.ServerId = 4; });
+        await _database.SavePendingReadProgressAsync(ofDeleted.Id, "A1", 3, 5, false, DateTime.UtcNow);
+        await _database.SavePendingReadProgressAsync(ofOther.Id, "B1", 4, 7, false, DateTime.UtcNow);
+        await _database.SavePendingDownloadAsync("A2", 3);
+        await _database.SavePendingDownloadAsync("B2", 4);
 
-        Assert.Equal(1, await _database.DetachKomgaServerAsync(3));
+        Assert.Equal(1, await _database.DetachServerAsync(3));
 
-        Assert.Null((await _database.GetComicAsync(ofDeleted.Id))!.KomgaServerId);
-        Assert.Equal(4, (await _database.GetComicAsync(ofOther.Id))!.KomgaServerId);
-        Assert.Null(await _database.GetPendingKomgaReadProgressAsync(ofDeleted.Id));
-        Assert.NotNull(await _database.GetPendingKomgaReadProgressAsync(ofOther.Id));
-        Assert.Equal(new[] { "B2" }, await _database.GetPendingKomgaDownloadBookIdsAsync());
+        Assert.Null((await _database.GetComicAsync(ofDeleted.Id))!.ServerId);
+        Assert.Equal(4, (await _database.GetComicAsync(ofOther.Id))!.ServerId);
+        Assert.Null(await _database.GetPendingReadProgressAsync(ofDeleted.Id));
+        Assert.NotNull(await _database.GetPendingReadProgressAsync(ofOther.Id));
+        Assert.Equal(new[] { "B2" }, await _database.GetPendingDownloadBookIdsAsync());
+    }
+
+    [Fact]
+    public async Task ADatabaseWithKomgaNames_IsRenamedToTheNeutralSchema_KeepingEverything()
+    {
+        var fileLastModified = new DateTime(2026, 11, 2, 8, 30, 0, DateTimeKind.Utc);
+        var queuedAt = new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);
+        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+        var old = new SQLite.SQLiteAsyncConnection(DatabasePath);
+        try
+        {
+            // The tables as the app created them before the rename, with sqlite-net's and the app's own indexes
+            await old.ExecuteAsync("""
+                CREATE TABLE Comic (Id integer primary key autoincrement not null, KomgaId varchar, KomgaHash varchar, KomgaSeriesId varchar,
+                    KomgaServerId integer, KomgaFileSize bigint, KomgaFileLastModified bigint, KomgaFileReplaced integer, Title varchar,
+                    FilePath varchar, CurrentPage integer, KomgaSyncState integer, KomgaSyncStatus varchar, Source integer)
+                """);
+            await old.ExecuteAsync("CREATE INDEX Comic_KomgaId ON Comic(KomgaId)");
+            await old.ExecuteAsync("CREATE INDEX IX_Comic_KomgaId ON Comic(KomgaId)");
+            await old.ExecuteAsync("CREATE INDEX Comic_KomgaServerId ON Comic(KomgaServerId)");
+            await old.ExecuteAsync("CREATE TABLE KomgaPendingReadProgress (ComicId integer primary key not null, BookId varchar, ServerId integer, Page integer, IsCompleted integer, ReadProgressLastModifiedUtc bigint, UpdatedAtUtc bigint)");
+            await old.ExecuteAsync("CREATE INDEX KomgaPendingReadProgress_BookId ON KomgaPendingReadProgress(BookId)");
+            await old.ExecuteAsync("CREATE TABLE KomgaPendingDownload (BookId varchar primary key not null, ServerId integer, UpdatedAtUtc bigint)");
+            await old.ExecuteAsync("CREATE TABLE StripWolfCatalogueState (ServerId integer primary key not null, ServerKey varchar, Cursor bigint, IsComplete integer, Generation integer, Continuation varchar, PassCursor bigint, LibrariesJson varchar, UpdatedAtUtc bigint)");
+
+            await old.ExecuteAsync(
+                "INSERT INTO Comic (KomgaId, KomgaHash, KomgaSeriesId, KomgaServerId, KomgaFileSize, KomgaFileLastModified, KomgaFileReplaced, Title, FilePath, CurrentPage, KomgaSyncState, KomgaSyncStatus, Source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "0BOOK1", "hash1", "0SER1", 3, 15105L, fileLastModified.Ticks, 1, "Wolf Strips 001", "/comics/wolf.cbz", 7, (int)RemoteSyncState.None, "Synced to Komga", (int)ComicSource.Server);
+            await old.ExecuteAsync("INSERT INTO KomgaPendingReadProgress VALUES (1, '0BOOK1', 3, 7, 0, ?, ?)", queuedAt.Ticks, queuedAt.Ticks);
+            await old.ExecuteAsync("INSERT INTO KomgaPendingDownload VALUES ('0BOOK2', 3, ?)", queuedAt.Ticks);
+            await old.ExecuteAsync("INSERT INTO StripWolfCatalogueState (ServerId, ServerKey, Cursor, IsComplete, Generation, PassCursor) VALUES (3, 'key', 42, 1, 1, 0)");
+        }
+        finally
+        {
+            await old.CloseAsync();
+        }
+
+        var comic = await _database.GetComicByRemoteBookIdAsync("0BOOK1");
+
+        Assert.NotNull(comic);
+        Assert.Equal("hash1", comic.RemoteFileHash);
+        Assert.Equal("0SER1", comic.RemoteSeriesId);
+        Assert.Equal(3, comic.ServerId);
+        Assert.Equal(15105L, comic.RemoteFileSize);
+        Assert.Equal(fileLastModified.Ticks, comic.RemoteFileLastModified!.Value.Ticks);
+        Assert.True(comic.RemoteFileReplaced);
+        Assert.Equal(RemoteSyncState.Synced, comic.SyncState);
+        Assert.Equal(ComicSource.Server, comic.Source);
+        Assert.Equal(7, comic.CurrentPage);
+
+        var pending = await _database.GetPendingReadProgressAsync(comic.Id);
+        Assert.NotNull(pending);
+        Assert.Equal(("0BOOK1", 3, 7), (pending.BookId, pending.ServerId, pending.Page));
+        Assert.Equal(new[] { "0BOOK2" }, await _database.GetPendingDownloadBookIdsAsync());
+
+        // The catalogue held the app's Komga models: it is filled again from the server
+        Assert.Null(await _database.GetStripWolfCatalogueStateAsync(3));
+
+        var check = new SQLite.SQLiteAsyncConnection(DatabasePath);
+        try
+        {
+            Assert.Equal(DatabaseService.NeutralSchemaVersion, await check.ExecuteScalarAsync<int>("PRAGMA user_version"));
+            var names = await check.QueryScalarsAsync<string>("SELECT name FROM sqlite_master WHERE name LIKE '%Komga%'");
+            Assert.Empty(names);
+            var columns = (await check.GetTableInfoAsync(nameof(Comic))).Select(column => column.Name).ToList();
+            Assert.DoesNotContain(columns, name => name.Contains("Komga", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await check.CloseAsync();
+        }
+    }
+
+    [Fact]
+    public async Task ANewDatabase_HasNoKomgaNames()
+    {
+        await InsertAsync("Fresh");
+
+        var check = new SQLite.SQLiteAsyncConnection(DatabasePath);
+        try
+        {
+            Assert.Equal(DatabaseService.NeutralSchemaVersion, await check.ExecuteScalarAsync<int>("PRAGMA user_version"));
+            Assert.Empty(await check.QueryScalarsAsync<string>("SELECT name FROM sqlite_master WHERE name LIKE '%Komga%'"));
+            var columns = (await check.GetTableInfoAsync(nameof(Comic))).Select(column => column.Name).ToList();
+            Assert.DoesNotContain(columns, name => name.Contains("Komga", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await check.CloseAsync();
+        }
     }
 
     [Fact]
@@ -543,26 +633,26 @@ public sealed class DatabaseServiceTests : IAsyncLifetime
         try
         {
             await connection.CreateTableAsync<Comic>();
-            await connection.ExecuteAsync("ALTER TABLE Comic ADD COLUMN KomgaSyncStatus TEXT");
+            await connection.ExecuteAsync($"ALTER TABLE Comic ADD COLUMN {DatabaseService.LegacySyncStatusColumn} TEXT");
             string?[] oldTexts = ["Pending sync", "Synced to Komga", "Updated from Komga", "In sync", "Server not found", "Network error", "Sync failed", "Something else", null];
             foreach (var text in oldTexts)
             {
                 var comic = NewComic(text ?? "Never synced");
                 await connection.InsertAsync(comic);
-                await connection.ExecuteAsync("UPDATE Comic SET KomgaSyncStatus = ? WHERE Id = ?", text, comic.Id);
+                await connection.ExecuteAsync($"UPDATE Comic SET {DatabaseService.LegacySyncStatusColumn} = ? WHERE Id = ?", text, comic.Id);
             }
 
             await DatabaseService.MigrateKomgaSyncStatusAsync(connection);
             // A second run (next app start) must not change anything
             await DatabaseService.MigrateKomgaSyncStatusAsync(connection);
 
-            var states = (await connection.Table<Comic>().OrderBy(c => c.Id).ToListAsync()).Select(c => c.KomgaSyncState).ToArray();
+            var states = (await connection.Table<Comic>().OrderBy(c => c.Id).ToListAsync()).Select(c => c.SyncState).ToArray();
             Assert.Equal(new[]
             {
-                KomgaSyncState.Pending, KomgaSyncState.Synced, KomgaSyncState.UpdatedFromKomga, KomgaSyncState.InSync,
-                KomgaSyncState.ServerNotFound, KomgaSyncState.NetworkError, KomgaSyncState.Failed, KomgaSyncState.None, KomgaSyncState.None
+                RemoteSyncState.Pending, RemoteSyncState.Synced, RemoteSyncState.UpdatedFromServer, RemoteSyncState.InSync,
+                RemoteSyncState.ServerNotFound, RemoteSyncState.NetworkError, RemoteSyncState.Failed, RemoteSyncState.None, RemoteSyncState.None
             }, states);
-            Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Comic WHERE KomgaSyncStatus IS NOT NULL"));
+            Assert.Equal(0, await connection.ExecuteScalarAsync<int>($"SELECT COUNT(*) FROM Comic WHERE {DatabaseService.LegacySyncStatusColumn} IS NOT NULL"));
         }
         finally
         {
@@ -573,7 +663,7 @@ public sealed class DatabaseServiceTests : IAsyncLifetime
     [Fact]
     public async Task MigrateKomgaSyncStatusAsync_DoesNothingWithoutTheOldColumn()
     {
-        var comic = await InsertAsync("Fresh", c => c.KomgaSyncState = KomgaSyncState.InSync);
+        var comic = await InsertAsync("Fresh", c => c.SyncState = RemoteSyncState.InSync);
         var connection = new SQLite.SQLiteAsyncConnection(DatabasePath);
         try
         {
@@ -584,6 +674,6 @@ public sealed class DatabaseServiceTests : IAsyncLifetime
             await connection.CloseAsync();
         }
 
-        Assert.Equal(KomgaSyncState.InSync, (await _database.GetComicAsync(comic.Id))!.KomgaSyncState);
+        Assert.Equal(RemoteSyncState.InSync, (await _database.GetComicAsync(comic.Id))!.SyncState);
     }
 }

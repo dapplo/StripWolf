@@ -84,20 +84,20 @@ public class KomgaSyncService
 
     private async Task QueueCurrentProgressAsync(Comic comic)
     {
-        if (string.IsNullOrEmpty(comic.KomgaId))
+        if (string.IsNullOrEmpty(comic.RemoteBookId))
         {
             return;
         }
 
-        await _databaseService.SavePendingKomgaReadProgressAsync(
+        await _databaseService.SavePendingReadProgressAsync(
             comic.Id,
-            comic.KomgaId,
-            comic.KomgaServerId,
+            comic.RemoteBookId,
+            comic.ServerId,
             comic.CurrentPage,
             comic.IsCompleted,
             AsUtc(comic.ReadProgressLastModified) ?? DateTime.UtcNow);
 
-        comic.KomgaSyncState = KomgaSyncState.Pending;
+        comic.SyncState = RemoteSyncState.Pending;
     }
 
     /// <summary>
@@ -119,7 +119,7 @@ public class KomgaSyncService
 
     private async Task<bool> TryPushPendingReadProgressAsync(Comic comic, KomgaServer? configuredServer = null, KomgaApiService? configuredApiService = null)
     {
-        var pendingReadProgress = await _databaseService.GetPendingKomgaReadProgressAsync(comic.Id);
+        var pendingReadProgress = await _databaseService.GetPendingReadProgressAsync(comic.Id);
         if (pendingReadProgress is null || string.IsNullOrWhiteSpace(pendingReadProgress.BookId))
         {
             return true;
@@ -129,12 +129,12 @@ public class KomgaSyncService
         if (server is null || pendingReadProgress.ServerId.HasValue && server.Id != pendingReadProgress.ServerId.Value)
         {
             var settings = _settingsService.LoadSettings();
-            server = settings.Servers.FirstOrDefault(s => s.Id == (pendingReadProgress.ServerId ?? comic.KomgaServerId));
+            server = settings.Servers.FirstOrDefault(s => s.Id == (pendingReadProgress.ServerId ?? comic.ServerId));
         }
 
         if (server is null)
         {
-            comic.KomgaSyncState = KomgaSyncState.ServerNotFound;
+            comic.SyncState = RemoteSyncState.ServerNotFound;
             return false;
         }
 
@@ -148,20 +148,20 @@ public class KomgaSyncService
         {
             // Keep the pending progress so it is retried later. Before, the result was ignored: the pending entry
             // was deleted and "Synced to Komga" was shown even for a 401/403/500 response.
-            comic.KomgaSyncState = KomgaSyncState.Failed;
+            comic.SyncState = RemoteSyncState.Failed;
             return false;
         }
 
         // The reader may have queued a newer page while the request was running: keep that one for the next push
-        var stillPending = await _databaseService.GetPendingKomgaReadProgressAsync(comic.Id);
+        var stillPending = await _databaseService.GetPendingReadProgressAsync(comic.Id);
         if (stillPending is not null && (stillPending.Page != pendingReadProgress.Page || stillPending.IsCompleted != pendingReadProgress.IsCompleted))
         {
-            comic.KomgaSyncState = KomgaSyncState.Pending;
+            comic.SyncState = RemoteSyncState.Pending;
             return true;
         }
 
-        await _databaseService.DeletePendingKomgaReadProgressAsync(comic.Id);
-        comic.KomgaSyncState = KomgaSyncState.Synced;
+        await _databaseService.DeletePendingReadProgressAsync(comic.Id);
+        comic.SyncState = RemoteSyncState.Synced;
         return true;
     }
 
@@ -170,7 +170,7 @@ public class KomgaSyncService
     /// </summary>
     public async Task SyncComicReadProgressAsync(Comic comic)
     {
-        if (comic.Source != ComicSource.Komga || string.IsNullOrEmpty(comic.KomgaId) || !comic.KomgaServerId.HasValue)
+        if (comic.Source != ComicSource.Server || string.IsNullOrEmpty(comic.RemoteBookId) || !comic.ServerId.HasValue)
         {
             return;
         }
@@ -187,22 +187,22 @@ public class KomgaSyncService
         try
         {
             // Find the specific server for this comic
-            var server = settings.Servers.FirstOrDefault(s => s.Id == comic.KomgaServerId.Value);
+            var server = settings.Servers.FirstOrDefault(s => s.Id == comic.ServerId.Value);
             if (server == null)
             {
-                comic.KomgaSyncState = KomgaSyncState.ServerNotFound;
+                comic.SyncState = RemoteSyncState.ServerNotFound;
                 return;
             }
 
             var komgaApiService = _komgaApiServiceFactory.GetForServer(server);
 
             // A replaced file: the pending progress belongs to the old version, it stays queued
-            if (!comic.KomgaFileReplaced && !await TryPushPendingReadProgressAsync(comic, server, komgaApiService))
+            if (!comic.RemoteFileReplaced && !await TryPushPendingReadProgressAsync(comic, server, komgaApiService))
             {
                 return;
             }
 
-            var book = await komgaApiService.GetBookAsync(comic.KomgaId);
+            var book = await komgaApiService.GetBookAsync(comic.RemoteBookId);
             if (book is null)
             {
                 return;
@@ -212,17 +212,17 @@ public class KomgaSyncService
         }
         catch (OperationCanceledException)
         {
-            Logger.Info($"Komga sync cancelled for comic '{comic.Title}' (Komga ID: {comic.KomgaId})");
+            Logger.Info($"Komga sync cancelled for comic '{comic.Title}' (Komga ID: {comic.RemoteBookId})");
         }
         catch (HttpRequestException ex)
         {
-            comic.KomgaSyncState = KomgaSyncState.NetworkError;
-            Logger.Error($"Komga sync network error for comic '{comic.Title}' (Komga ID: {comic.KomgaId})", ex);
+            comic.SyncState = RemoteSyncState.NetworkError;
+            Logger.Error($"Komga sync network error for comic '{comic.Title}' (Komga ID: {comic.RemoteBookId})", ex);
         }
         catch (Exception ex)
         {
-            comic.KomgaSyncState = KomgaSyncState.Failed;
-            Logger.Error($"Komga sync failed for comic '{comic.Title}' (Komga ID: {comic.KomgaId})", ex);
+            comic.SyncState = RemoteSyncState.Failed;
+            Logger.Error($"Komga sync failed for comic '{comic.Title}' (Komga ID: {comic.RemoteBookId})", ex);
         }
         finally
         {
@@ -256,8 +256,8 @@ public class KomgaSyncService
             _lastSyncAllUtc = DateTime.UtcNow;
 
             var komgaComics = (await _libraryService.GetAllComicsAsync())
-                .Where(c => c.Source == ComicSource.Komga && !string.IsNullOrEmpty(c.KomgaId) && c.KomgaServerId.HasValue)
-                .GroupBy(c => c.KomgaServerId!.Value)
+                .Where(c => c.Source == ComicSource.Server && !string.IsNullOrEmpty(c.RemoteBookId) && c.ServerId.HasValue)
+                .GroupBy(c => c.ServerId!.Value)
                 .ToList();
 
             if (komgaComics.Count == 0) return;
@@ -274,7 +274,7 @@ public class KomgaSyncService
                 {
                     foreach (var comic in serverGroup)
                     {
-                        comic.KomgaSyncState = KomgaSyncState.ServerNotFound;
+                        comic.SyncState = RemoteSyncState.ServerNotFound;
                     }
                     continue;
                 }
@@ -347,7 +347,7 @@ public class KomgaSyncService
 
         try
         {
-            var pending = (await _databaseService.GetAllPendingKomgaReadProgressAsync())
+            var pending = (await _databaseService.GetAllPendingReadProgressAsync())
                 .Where(pendingReadProgress => pendingReadProgress.ServerId == server.Id && pendingReadProgress.ComicId != ReaderComicId)
                 .ToList();
             if (pending.Count > 0)
@@ -392,7 +392,7 @@ public class KomgaSyncService
         {
             foreach (var comic in comics)
             {
-                comic.KomgaSyncState = KomgaSyncState.NetworkError;
+                comic.SyncState = RemoteSyncState.NetworkError;
             }
             Logger.Info($"StripWolf Server sync of '{server.Name}' stopped after a connection error: {ex.Message}");
             return true;
@@ -432,7 +432,7 @@ public class KomgaSyncService
             {
                 if (!string.IsNullOrEmpty(book.Id))
                 {
-                    books[book.Id] = book;
+                    books[book.Id] = StripWolfServerMapper.ToBook(book);
                     readProgress.Remove(book.Id);
                 }
             }
@@ -441,7 +441,7 @@ public class KomgaSyncService
             {
                 if (!string.IsNullOrEmpty(entry.BookId) && entry.Progress is not null)
                 {
-                    readProgress[entry.BookId] = entry.Progress;
+                    readProgress[entry.BookId] = StripWolfServerMapper.ToReadProgress(entry.Progress);
                 }
             }
 
@@ -471,13 +471,13 @@ public class KomgaSyncService
     {
         foreach (var comic in comics)
         {
-            if (comic.Id == ReaderComicId || string.IsNullOrEmpty(comic.KomgaId))
+            if (comic.Id == ReaderComicId || string.IsNullOrEmpty(comic.RemoteBookId))
             {
                 continue;
             }
 
-            var hasBook = changes.Books.TryGetValue(comic.KomgaId, out var book);
-            var hasProgress = changes.ReadProgress.TryGetValue(comic.KomgaId, out var progress);
+            var hasBook = changes.Books.TryGetValue(comic.RemoteBookId, out var book);
+            var hasProgress = changes.ReadProgress.TryGetValue(comic.RemoteBookId, out var progress);
             if (!hasBook && !hasProgress)
             {
                 continue;
@@ -505,12 +505,12 @@ public class KomgaSyncService
         {
             // The comic may have changed since the list was loaded (see SyncComicReadProgressInternalAsync)
             var current = await _libraryService.GetComicAsync(comic.Id);
-            if (current is null || current.Source != ComicSource.Komga || !string.Equals(current.KomgaId, comic.KomgaId, StringComparison.Ordinal))
+            if (current is null || current.Source != ComicSource.Server || !string.Equals(current.RemoteBookId, comic.RemoteBookId, StringComparison.Ordinal))
             {
                 return;
             }
 
-            if (!current.KomgaFileReplaced && await _databaseService.GetPendingKomgaReadProgressAsync(current.Id) is not null)
+            if (!current.RemoteFileReplaced && await _databaseService.GetPendingReadProgressAsync(current.Id) is not null)
             {
                 // Read again after the queue was sent: the newer local change is sent with the next push
                 return;
@@ -520,15 +520,15 @@ public class KomgaSyncService
             {
                 await SyncWithBookAsync(current, book, server, komgaApiService);
             }
-            else if (!current.KomgaFileReplaced)
+            else if (!current.RemoteFileReplaced)
             {
                 await SyncWithServerProgressAsync(current, progress, server, komgaApiService);
             }
         }
         catch (Exception ex) when (ex is not (HttpRequestException or TaskCanceledException))
         {
-            comic.KomgaSyncState = KomgaSyncState.Failed;
-            Logger.Error($"StripWolf Server sync failed for comic '{comic.Title}' (Komga ID: {comic.KomgaId})", ex);
+            comic.SyncState = RemoteSyncState.Failed;
+            Logger.Error($"StripWolf Server sync failed for comic '{comic.Title}' (Komga ID: {comic.RemoteBookId})", ex);
         }
         finally
         {
@@ -570,7 +570,7 @@ public class KomgaSyncService
             // Server unreachable: the per comic requests would fail the same way, try again at the next full sync
             foreach (var comic in comics)
             {
-                comic.KomgaSyncState = KomgaSyncState.NetworkError;
+                comic.SyncState = RemoteSyncState.NetworkError;
             }
             Logger.Info($"Komga full sync of server '{server.Name}' stopped after a connection error: {ex.Message}");
             return false;
@@ -590,7 +590,7 @@ public class KomgaSyncService
             }
 
             KomgaBook? book = null;
-            books?.TryGetValue(comic.KomgaId!, out book);
+            books?.TryGetValue(comic.RemoteBookId!, out book);
 
             // Server unreachable or refusing us: the other comics of this server would fail the same way,
             // each after a timeout of up to two minutes. Try again at the next full sync.
@@ -655,7 +655,7 @@ public class KomgaSyncService
         }
         else
         {
-            comic.KomgaSyncState = KomgaSyncState.InSync;
+            comic.SyncState = RemoteSyncState.InSync;
         }
     }
 
@@ -674,7 +674,7 @@ public class KomgaSyncService
         comic.CurrentPage = newPage;
         comic.IsCompleted = newCompleted;
 
-        comic.KomgaSyncState = KomgaSyncState.UpdatedFromKomga;
+        comic.SyncState = RemoteSyncState.UpdatedFromServer;
     }
 
     /// <summary>
@@ -686,23 +686,23 @@ public class KomgaSyncService
         var replaced = KomgaFileChange.IsReplaced(comic, book);
         if (replaced == true)
         {
-            if (!comic.KomgaFileReplaced)
+            if (!comic.RemoteFileReplaced)
             {
-                comic.KomgaFileReplaced = true;
+                comic.RemoteFileReplaced = true;
                 await _libraryService.SaveKomgaFileStateAsync(comic, notifyLibraryChanged: true);
-                Logger.Info($"Komga book file of '{comic.Title}' (Komga ID: {comic.KomgaId}) was replaced on the server, reading progress is not synced until it is downloaded again");
+                Logger.Info($"Komga book file of '{comic.Title}' (Komga ID: {comic.RemoteBookId}) was replaced on the server, reading progress is not synced until it is downloaded again");
             }
             return true;
         }
 
-        if (comic.KomgaFileReplaced)
+        if (comic.RemoteFileReplaced)
         {
             // Flagged before, but now the same as the downloaded file again (e.g. the replacement was undone)
             if (replaced != false)
             {
                 return true;
             }
-            comic.KomgaFileReplaced = false;
+            comic.RemoteFileReplaced = false;
             KomgaFileChange.UpdateKnownState(comic, book, replaced);
             await _libraryService.SaveKomgaFileStateAsync(comic, notifyLibraryChanged: true);
             return false;
@@ -724,7 +724,7 @@ public class KomgaSyncService
     private static async Task<Dictionary<string, KomgaBook>?> GetBooksBatchedAsync(IReadOnlyCollection<Comic> comics, KomgaApiService komgaApiService)
     {
         var seriesIds = comics
-            .Select(comic => comic.KomgaSeriesId)
+            .Select(comic => comic.RemoteSeriesId)
             .Where(seriesId => !string.IsNullOrEmpty(seriesId))
             .Select(seriesId => seriesId!)
             .Distinct(StringComparer.Ordinal)
@@ -752,19 +752,19 @@ public class KomgaSyncService
             // The comics were loaded when the full sync started, with many comics that can be minutes ago: compare the
             // current state, otherwise an older local page could be pushed (and then pulled back as the newest).
             var current = await _libraryService.GetComicAsync(comic.Id);
-            if (current is null || current.Source != ComicSource.Komga || string.IsNullOrEmpty(current.KomgaId))
+            if (current is null || current.Source != ComicSource.Server || string.IsNullOrEmpty(current.RemoteBookId))
             {
                 return true;
             }
             comic = current;
 
             var book = prefetchedBook;
-            if (book is not null && !string.Equals(book.Id, comic.KomgaId, StringComparison.Ordinal))
+            if (book is not null && !string.Equals(book.Id, comic.RemoteBookId, StringComparison.Ordinal))
             {
                 book = null;
             }
 
-            if (!comic.KomgaFileReplaced && await _databaseService.GetPendingKomgaReadProgressAsync(comic.Id) is not null)
+            if (!comic.RemoteFileReplaced && await _databaseService.GetPendingReadProgressAsync(comic.Id) is not null)
             {
                 if (!await TryPushPendingReadProgressAsync(comic, server, komgaApiService))
                 {
@@ -775,7 +775,7 @@ public class KomgaSyncService
                 book = null;
             }
 
-            book ??= await komgaApiService.GetBookAsync(comic.KomgaId!);
+            book ??= await komgaApiService.GetBookAsync(comic.RemoteBookId!);
             if (book is null)
             {
                 return true;
@@ -786,14 +786,14 @@ public class KomgaSyncService
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            comic.KomgaSyncState = KomgaSyncState.NetworkError;
-            Logger.Error($"Komga internal sync could not reach the server for comic '{comic.Title}' (Komga ID: {comic.KomgaId})", ex);
+            comic.SyncState = RemoteSyncState.NetworkError;
+            Logger.Error($"Komga internal sync could not reach the server for comic '{comic.Title}' (Komga ID: {comic.RemoteBookId})", ex);
             return false;
         }
         catch (Exception ex)
         {
-            comic.KomgaSyncState = KomgaSyncState.Failed;
-            Logger.Error($"Komga internal sync failed for comic '{comic.Title}' (Komga ID: {comic.KomgaId})", ex);
+            comic.SyncState = RemoteSyncState.Failed;
+            Logger.Error($"Komga internal sync failed for comic '{comic.Title}' (Komga ID: {comic.RemoteBookId})", ex);
             return true;
         }
         finally
@@ -820,7 +820,7 @@ public class KomgaSyncService
         }
 
         var pushedCount = 0;
-        var pendingByServer = (await _databaseService.GetAllPendingKomgaReadProgressAsync())
+        var pendingByServer = (await _databaseService.GetAllPendingReadProgressAsync())
             .Where(pendingReadProgress => pendingReadProgress.ComicId != ReaderComicId)
             .GroupBy(pendingReadProgress => pendingReadProgress.ServerId);
         foreach (var serverGroup in pendingByServer)
@@ -847,13 +847,13 @@ public class KomgaSyncService
     /// take) one request per comic.
     /// </summary>
     /// <returns>The number of comics whose progress was sent</returns>
-    private async Task<int> FlushServerAsync(KomgaServer server, KomgaApiService komgaApiService, List<KomgaPendingReadProgress> pending)
+    private async Task<int> FlushServerAsync(KomgaServer server, KomgaApiService komgaApiService, List<PendingReadProgress> pending)
     {
         var (pushedCount, remaining) = await FlushBatchedAsync(server, komgaApiService, pending);
         foreach (var pendingReadProgress in remaining)
         {
             var comic = await _libraryService.GetComicAsync(pendingReadProgress.ComicId);
-            if (comic is null || comic.Source != ComicSource.Komga || comic.KomgaFileReplaced)
+            if (comic is null || comic.Source != ComicSource.Server || comic.RemoteFileReplaced)
             {
                 // A replaced file: the queued progress belongs to the old version, it stays queued
                 continue;
@@ -878,7 +878,7 @@ public class KomgaSyncService
             }
             catch (Exception ex)
             {
-                Logger.Error($"Komga: sending the queued reading progress of '{comic.Title}' (Komga ID: {comic.KomgaId}) failed", ex);
+                Logger.Error($"Komga: sending the queued reading progress of '{comic.Title}' (Komga ID: {comic.RemoteBookId}) failed", ex);
             }
             finally
             {
@@ -904,8 +904,8 @@ public class KomgaSyncService
     /// </summary>
     /// <returns>The number of comics whose progress was stored by the server, and the entries still to send one by one:
     /// all of them for Komga, the rest after a failed batch</returns>
-    private async Task<(int PushedCount, List<KomgaPendingReadProgress> Remaining)> FlushBatchedAsync(
-        KomgaServer server, KomgaApiService komgaApiService, List<KomgaPendingReadProgress> pending)
+    private async Task<(int PushedCount, List<PendingReadProgress> Remaining)> FlushBatchedAsync(
+        KomgaServer server, KomgaApiService komgaApiService, List<PendingReadProgress> pending)
     {
         if (pending.Count == 0)
         {
@@ -929,11 +929,11 @@ public class KomgaSyncService
         }
 
         // The same entries the per comic path sends: a replaced file's progress belongs to the old version, it stays queued
-        var entries = new List<(KomgaPendingReadProgress Pending, Comic Comic)>();
+        var entries = new List<(PendingReadProgress Pending, Comic Comic)>();
         foreach (var pendingReadProgress in pending)
         {
             var comic = await _libraryService.GetComicAsync(pendingReadProgress.ComicId);
-            if (comic is not null && comic.Source == ComicSource.Komga && !comic.KomgaFileReplaced)
+            if (comic is not null && comic.Source == ComicSource.Server && !comic.RemoteFileReplaced)
             {
                 entries.Add((pendingReadProgress, comic));
             }
@@ -974,7 +974,7 @@ public class KomgaSyncService
                 }
                 catch (Exception ex)
                 {
-                    Logger.Error($"StripWolf Server '{server.Name}': the batch result of '{chunk[index].Comic.Title}' (Komga ID: {chunk[index].Comic.KomgaId}) could not be applied", ex);
+                    Logger.Error($"StripWolf Server '{server.Name}': the batch result of '{chunk[index].Comic.Title}' (Komga ID: {chunk[index].Comic.RemoteBookId}) could not be applied", ex);
                 }
             }
         }
@@ -982,7 +982,7 @@ public class KomgaSyncService
         return (pushedCount, []);
     }
 
-    private static ReadProgressBatchItemDto ToBatchItem(KomgaPendingReadProgress pendingReadProgress)
+    private static ReadProgressBatchItemDto ToBatchItem(PendingReadProgress pendingReadProgress)
     {
         return new ReadProgressBatchItemDto(
             pendingReadProgress.BookId,
@@ -996,14 +996,14 @@ public class KomgaSyncService
     /// Applies one result of a read progress batch, see <see cref="FlushBatchedAsync"/>
     /// </summary>
     /// <returns>True when the server stored the change</returns>
-    private async Task<bool> ApplyBatchResultAsync(KomgaPendingReadProgress sent, Comic comic, ReadProgressBatchResultDto result)
+    private async Task<bool> ApplyBatchResultAsync(PendingReadProgress sent, Comic comic, ReadProgressBatchResultDto result)
     {
         var semaphore = GetComicSemaphore(comic.Id);
         await semaphore.WaitAsync();
         try
         {
             // The reader may have queued a newer page while the request was running: that one stays for the next push
-            var stillPending = await _databaseService.GetPendingKomgaReadProgressAsync(comic.Id);
+            var stillPending = await _databaseService.GetPendingReadProgressAsync(comic.Id);
             var unchanged = stillPending is not null
                             && stillPending.Page == sent.Page
                             && stillPending.IsCompleted == sent.IsCompleted
@@ -1014,23 +1014,23 @@ public class KomgaSyncService
                 case ReadProgressBatchStatus.Applied:
                     if (unchanged)
                     {
-                        await _databaseService.DeletePendingKomgaReadProgressAsync(comic.Id);
-                        comic.KomgaSyncState = KomgaSyncState.Synced;
+                        await _databaseService.DeletePendingReadProgressAsync(comic.Id);
+                        comic.SyncState = RemoteSyncState.Synced;
                     }
                     else
                     {
-                        comic.KomgaSyncState = KomgaSyncState.Pending;
+                        comic.SyncState = RemoteSyncState.Pending;
                     }
                     return true;
 
                 case ReadProgressBatchStatus.Stale:
                     if (!unchanged)
                     {
-                        comic.KomgaSyncState = KomgaSyncState.Pending;
+                        comic.SyncState = RemoteSyncState.Pending;
                         return false;
                     }
 
-                    await _databaseService.DeletePendingKomgaReadProgressAsync(comic.Id);
+                    await _databaseService.DeletePendingReadProgressAsync(comic.Id);
                     if (result.Current is { } current)
                     {
                         await AdoptServerProgressAsync(comic, new KomgaReadProgress { Page = current.Page, Completed = current.Completed, LastModified = current.LastModified });
@@ -1041,7 +1041,7 @@ public class KomgaSyncService
                         await _libraryService.UpdateReadingProgressAsync(comic, 0, DateTime.UtcNow, false);
                         comic.CurrentPage = 0;
                         comic.IsCompleted = false;
-                        comic.KomgaSyncState = KomgaSyncState.UpdatedFromKomga;
+                        comic.SyncState = RemoteSyncState.UpdatedFromServer;
                     }
                     return false;
 
@@ -1050,16 +1050,16 @@ public class KomgaSyncService
                     // Sending it again would be refused the same way: drop it instead of retrying forever
                     if (unchanged)
                     {
-                        await _databaseService.DeletePendingKomgaReadProgressAsync(comic.Id);
+                        await _databaseService.DeletePendingReadProgressAsync(comic.Id);
                     }
-                    comic.KomgaSyncState = KomgaSyncState.Failed;
-                    Logger.Warning($"StripWolf Server refused the reading progress of '{comic.Title}' (Komga ID: {comic.KomgaId}): {result.Status}");
+                    comic.SyncState = RemoteSyncState.Failed;
+                    Logger.Warning($"StripWolf Server refused the reading progress of '{comic.Title}' (Komga ID: {comic.RemoteBookId}): {result.Status}");
                     return false;
 
                 default:
                     // A status this version doesn't know: keep the change queued
-                    comic.KomgaSyncState = KomgaSyncState.Failed;
-                    Logger.Warning($"StripWolf Server answered the reading progress of '{comic.Title}' (Komga ID: {comic.KomgaId}) with the unknown status '{result.Status}'");
+                    comic.SyncState = RemoteSyncState.Failed;
+                    Logger.Warning($"StripWolf Server answered the reading progress of '{comic.Title}' (Komga ID: {comic.RemoteBookId}) with the unknown status '{result.Status}'");
                     return false;
             }
         }
@@ -1095,7 +1095,7 @@ public class KomgaSyncService
     /// </summary>
     public async Task PushProgressToKomgaAsync(Comic comic)
     {
-        if (comic.Source != ComicSource.Komga || string.IsNullOrEmpty(comic.KomgaId) || !comic.KomgaServerId.HasValue)
+        if (comic.Source != ComicSource.Server || string.IsNullOrEmpty(comic.RemoteBookId) || !comic.ServerId.HasValue)
         {
             return;
         }
@@ -1107,13 +1107,13 @@ public class KomgaSyncService
         }
 
         // Find the specific server for this comic
-        var server = settings.Servers.FirstOrDefault(s => s.Id == comic.KomgaServerId.Value);
+        var server = settings.Servers.FirstOrDefault(s => s.Id == comic.ServerId.Value);
         if (server == null)
         {
             return;
         }
 
-        if (comic.KomgaFileReplaced)
+        if (comic.RemoteFileReplaced)
         {
             // The local copy is an older version of the book, its page numbers may not match the file on the server
             return;
@@ -1126,13 +1126,13 @@ public class KomgaSyncService
         }
         catch (HttpRequestException ex)
         {
-            comic.KomgaSyncState = KomgaSyncState.Pending;
-            Logger.Error($"Push progress to Komga network error for comic '{comic.Title}' (Komga ID: {comic.KomgaId})", ex);
+            comic.SyncState = RemoteSyncState.Pending;
+            Logger.Error($"Push progress to Komga network error for comic '{comic.Title}' (Komga ID: {comic.RemoteBookId})", ex);
         }
         catch (Exception ex)
         {
-            comic.KomgaSyncState = KomgaSyncState.Pending;
-            Logger.Error($"Push progress to Komga failed for comic '{comic.Title}' (Komga ID: {comic.KomgaId})", ex);
+            comic.SyncState = RemoteSyncState.Pending;
+            Logger.Error($"Push progress to Komga failed for comic '{comic.Title}' (Komga ID: {comic.RemoteBookId})", ex);
         }
     }
 }

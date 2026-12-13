@@ -48,8 +48,7 @@ namespace StripWolf.Core.Data;
 [JsonSerializable(typeof(GitHubRelease))]
 [JsonSerializable(typeof(ComicEditProject))]
 // The other StripWolf Server types come from Dapplo.StripWolf.Server.Contracts with their own context
-// (StripWolf.Server.Contracts.Json.StripWolfJsonContext)
-[JsonSerializable(typeof(StripWolfSyncResponse))]
+// (StripWolf.Server.Contracts.Json.StripWolfJsonContext); the local catalogue stores them with CatalogueJsonContext
 // The package's context writes timestamps like Komga, in whole seconds; the read progress timestamp decides which device wins
 // (newer or equal wins), so the app writes this request itself and keeps the milliseconds. Null values are left out.
 [JsonSerializable(typeof(ReadProgressBatchRequestDto))]
