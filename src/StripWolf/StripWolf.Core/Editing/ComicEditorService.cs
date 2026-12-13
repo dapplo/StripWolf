@@ -425,7 +425,7 @@ public sealed class ComicEditorService
             {
                 var acbfEntry = archive.CreateEntry(SafeFileName(name) + ".acbf", CompressionLevel.Optimal);
                 using var acbfStream = acbfEntry.Open();
-                AcbfService.Write(acbfStream, new AcbfDocument(acbfPages), comicInfo.Title);
+                AcbfService.Write(acbfStream, acbfPages, comicInfo.Title);
             }
         }
 
@@ -433,7 +433,7 @@ public sealed class ComicEditorService
     }
 
     private static AcbfFrame ToFrame(EditorPanel panel, (int Width, int Height) size) => panel.IsPolygon
-        ? new AcbfFrame(panel.Polygon!.Select(point => (point.X * size.Width, point.Y * size.Height)).ToList())
+        ? new AcbfFrame(panel.Polygon!.Select(point => new AcbfPoint(point.X * size.Width, point.Y * size.Height)).ToList())
         : AcbfService.FrameFromBox(panel.X, panel.Y, panel.Width, panel.Height, size.Width, size.Height);
 
     #endregion

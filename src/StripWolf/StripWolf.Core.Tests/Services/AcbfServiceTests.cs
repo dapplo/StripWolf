@@ -80,7 +80,7 @@ public sealed class AcbfServiceTests
         Assert.Empty(document.Pages[0].Frames);
         Assert.Equal(2, document.Pages[1].Frames.Count);
         Assert.Equal(6, document.Pages[1].Frames[1].Points.Count);
-        Assert.Equal((-9d, 400d), document.Pages[1].Frames[1].Points[5]);
+        Assert.Equal(new AcbfPoint(-9, 400), document.Pages[1].Frames[1].Points[5]);
         // Reading order is the document order, also when it isn't left to right (e.g. manga)
         Assert.Equal(300, document.Pages[2].Frames[0].MinX);
     }
@@ -220,11 +220,11 @@ public sealed class AcbfServiceTests
     [Fact]
     public void Write_ThenRead_KeepsPagesAndFrames()
     {
-        var document = new AcbfDocument(
+        AcbfPage[] document =
         [
             new AcbfPage("page1.jpg", []),
             new AcbfPage("sub/page & 2.png", [AcbfService.FrameFromBox(0, 0, 1, 0.5, 300, 450), AcbfService.FrameFromBox(0.5, 0.5, 0.5, 0.5, 300, 450)])
-        ]);
+        ];
         using var stream = new MemoryStream();
 
         AcbfService.Write(stream, document, "The Wolf Strip");

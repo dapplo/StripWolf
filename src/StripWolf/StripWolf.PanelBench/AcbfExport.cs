@@ -78,7 +78,7 @@ public static class AcbfExport
     /// Pages without reviewed labels are left out, so StripWolf detects their panels (a listed page without frames
     /// would be shown as one panel).
     /// </summary>
-    public static AcbfDocument CreateDocument(IReadOnlyList<ComicPage> pages, IReadOnlyDictionary<string, PageLabel> reviewed)
+    public static IReadOnlyList<AcbfPage> CreateDocument(IReadOnlyList<ComicPage> pages, IReadOnlyDictionary<string, PageLabel> reviewed)
     {
         var acbfPages = new List<AcbfPage>();
         for (int index = 0; index < pages.Count; index++)
@@ -100,10 +100,10 @@ public static class AcbfExport
             acbfPages.Add(new AcbfPage(page.Name, frames));
         }
 
-        return new AcbfDocument(acbfPages);
+        return acbfPages;
     }
 
-    private static void WriteCbz(string targetPath, string acbfName, IReadOnlyList<ComicPage> pages, AcbfDocument document, string title)
+    private static void WriteCbz(string targetPath, string acbfName, IReadOnlyList<ComicPage> pages, IReadOnlyList<AcbfPage> document, string title)
     {
         var temporaryPath = targetPath + ".tmp";
         using (var archive = ZipFile.Open(temporaryPath, ZipArchiveMode.Create))
