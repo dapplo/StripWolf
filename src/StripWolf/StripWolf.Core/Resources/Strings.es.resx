@@ -1872,6 +1872,18 @@
   <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
     <value>Al pasar página se omiten las páginas que el cómic (ComicInfo.xml) marca como anuncio o avance. Las páginas marcadas como eliminadas se omiten siempre. Las portadas, los anuncios y otras páginas fuera de la historia se muestran completas en el modo guiado.</value>
   </data>
+  <data name="SkipServerMarkedPages" xml:space="preserve">
+    <value>Omitir las páginas de créditos marcadas por el servidor</value>
+  </data>
+  <data name="SkipServerMarkedPagesEnabled" xml:space="preserve">
+    <value>Omitir</value>
+  </data>
+  <data name="SkipServerMarkedPagesDisabled" xml:space="preserve">
+    <value>Mostrar</value>
+  </data>
+  <data name="SkipServerMarkedPagesDescription" xml:space="preserve">
+    <value>Al pasar página se omiten las páginas que StripWolf Server marca como repetidas, como la página de créditos de un escáner que el administrador del servidor decidió dejar fuera. Solo se aplica a libros de un StripWolf Server; los archivos no se modifican.</value>
+  </data>
   <data name="EditorContinueSession" xml:space="preserve">
     <value>Seguir editando: {0} ({1})</value>
   </data>

@@ -1872,6 +1872,18 @@
   <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
     <value>Beim Umblättern werden Seiten übersprungen, die der Comic (ComicInfo.xml) als Werbung oder Vorschau kennzeichnet. Als gelöscht markierte Seiten werden immer übersprungen. Cover, Werbung und andere Seiten außerhalb der Geschichte werden im geführten Modus ganz gezeigt.</value>
   </data>
+  <data name="SkipServerMarkedPages" xml:space="preserve">
+    <value>Vom Server markierte Credit-Seiten überspringen</value>
+  </data>
+  <data name="SkipServerMarkedPagesEnabled" xml:space="preserve">
+    <value>Überspringen</value>
+  </data>
+  <data name="SkipServerMarkedPagesDisabled" xml:space="preserve">
+    <value>Anzeigen</value>
+  </data>
+  <data name="SkipServerMarkedPagesDescription" xml:space="preserve">
+    <value>Beim Umblättern werden Seiten übersprungen, die StripWolf Server als wiederholte Seiten markiert, etwa die Credit-Seite eines Scanners, die der Admin des Servers ausblenden will. Gilt nur für Bücher von einem StripWolf Server; die Dateien bleiben unverändert.</value>
+  </data>
   <data name="EditorContinueSession" xml:space="preserve">
     <value>Weiter bearbeiten: {0} ({1})</value>
   </data>

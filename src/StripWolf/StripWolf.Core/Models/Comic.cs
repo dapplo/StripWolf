@@ -77,6 +77,15 @@ public partial class Comic : ObservableObject
     private DateTime? _remoteFileLastModified;
 
     /// <summary>
+    /// The pages (0-based indexes, comma separated) that a StripWolf Server marks with <c>skip</c>: repeated pages such as a
+    /// scanner's credit page, which the server's admin chose to leave out. Empty when the server marks none, null when it was
+    /// never asked (Komga, a server without the feature, or a page count that doesn't match the local file). See
+    /// <see cref="ServerSkippedPageList"/>.
+    /// </summary>
+    [ObservableProperty]
+    private string? _serverSkippedPages;
+
+    /// <summary>
     /// The book file on the server was replaced after the download, the local copy is outdated
     /// </summary>
     [ObservableProperty]

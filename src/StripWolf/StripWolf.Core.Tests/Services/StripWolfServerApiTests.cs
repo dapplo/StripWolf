@@ -306,4 +306,78 @@ public sealed class StripWolfServerApiTests
 
         Assert.Equal("https://comics.example.org/sw/api/stripwolf/v1/libraries", fake.Requests[^1].Uri.ToString());
     }
+
+    private const string RepeatedPagesCapabilitiesJson = """
+        { "server": "StripWolf", "version": "0.1.0", "api": 1, "features": ["sync", "repeatedPages"], "limits": {} }
+        """;
+
+    private const string PagesJson = """
+        [
+          { "number": 1, "fileName": "001.jpg", "mediaType": "image/jpeg", "width": 800, "height": 1200, "sizeBytes": 1000, "size": "1000 B" },
+          { "number": 2, "fileName": "002.jpg", "mediaType": "image/jpeg", "width": 800, "height": 1200, "sizeBytes": 1000, "size": "1000 B", "skip": true },
+          { "number": 3, "fileName": "003.jpg", "mediaType": "image/jpeg", "width": 800, "height": 1200, "sizeBytes": 1000, "size": "1000 B", "skip": false },
+          { "number": 4, "fileName": "zz-credits.jpg", "mediaType": "image/jpeg", "width": 800, "height": 1200, "sizeBytes": 1000, "size": "1000 B", "skip": true }
+        ]
+        """;
+
+    private static Func<RecordedRequest, HttpResponseMessage> RepeatedPagesServer(string capabilities = RepeatedPagesCapabilitiesJson) => request =>
+        request.Path switch
+        {
+            "/sw/api/stripwolf/v1/capabilities" => FakeKomgaServer.Json(capabilities),
+            "/sw/api/stripwolf/v1/books/0BOOK1/pages" => FakeKomgaServer.Json(PagesJson),
+            _ => FakeKomgaServer.Status(HttpStatusCode.NotFound)
+        };
+
+    [Fact]
+    public async Task SkippedPages_AreTheServersSkipMarks_AsPageIndexes()
+    {
+        var (service, server) = Create(RepeatedPagesServer());
+
+        var skipped = await service.GetStripWolfSkippedPagesAsync("0BOOK1", 4, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new[] { 1, 3 }, skipped);
+        Assert.Equal("/sw/api/stripwolf/v1/books/0BOOK1/pages", server.Requests[^1].Path);
+    }
+
+    [Fact]
+    public async Task SkippedPages_AnotherPageCount_IsNotUsed()
+    {
+        var (service, _) = Create(RepeatedPagesServer());
+
+        Assert.Null(await service.GetStripWolfSkippedPagesAsync("0BOOK1", 5, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task SkippedPages_ServerWithoutTheFeature_IsNotAsked()
+    {
+        var (service, server) = Create(RepeatedPagesServer(CapabilitiesJson));
+
+        Assert.Null(await service.GetStripWolfSkippedPagesAsync("0BOOK1", 4, TestContext.Current.CancellationToken));
+        Assert.DoesNotContain(server.Requests, request => request.Path.EndsWith("/pages", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task SkippedPages_Komga_IsNeverAsked()
+    {
+        var (service, server) = Create(RepeatedPagesServer(), ServerType.Komga);
+
+        Assert.Null(await service.GetStripWolfSkippedPagesAsync("0BOOK1", 4, TestContext.Current.CancellationToken));
+        Assert.Empty(server.Requests);
+    }
+
+    [Theory]
+    [InlineData(null, new int[0])]
+    [InlineData("", new int[0])]
+    [InlineData("3,1, 7,x,-2,3", new[] { 1, 3, 7 })]
+    public void ServerSkippedPageList_Parse(string? value, int[] expected)
+    {
+        Assert.Equal(expected, ServerSkippedPageList.Parse(value).Order());
+    }
+
+    [Fact]
+    public void ServerSkippedPageList_Format_IsSortedWithoutDuplicates()
+    {
+        Assert.Equal("1,3,7", ServerSkippedPageList.Format([7, 3, 1, 3, -1]));
+        Assert.Equal("", ServerSkippedPageList.Format([]));
+    }
 }

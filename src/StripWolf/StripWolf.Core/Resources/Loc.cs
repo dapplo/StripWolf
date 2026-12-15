@@ -155,6 +155,10 @@ public class Loc : INotifyPropertyChanged
     public string SkipAdvertisementPagesEnabled => GetString();
     public string SkipAdvertisementPagesDisabled => GetString();
     public string SkipAdvertisementPagesDescription => GetString();
+    public string SkipServerMarkedPages => GetString();
+    public string SkipServerMarkedPagesEnabled => GetString();
+    public string SkipServerMarkedPagesDisabled => GetString();
+    public string SkipServerMarkedPagesDescription => GetString();
     public string AppThemeDescription => GetString();
     public string EpubConversionThemeDescription => GetString();
     public string EpubOutputResolutionDescription => GetString();

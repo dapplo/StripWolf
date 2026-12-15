@@ -385,6 +385,12 @@ public class DatabaseService : IAsyncDisposable
             comic.RemoteFileHash, comic.RemoteFileSize, comic.RemoteFileLastModified, comic.RemoteFileReplaced, comic.Id);
     }
 
+    public async Task UpdateServerSkippedPagesAsync(Comic comic)
+    {
+        var db = await GetDatabaseAsync();
+        await db.ExecuteAsync("UPDATE Comic SET ServerSkippedPages = ? WHERE Id = ?", comic.ServerSkippedPages, comic.Id);
+    }
+
     public async Task SetGuidedReadingHintAnsweredAsync(int comicId)
     {
         var comic = await GetComicAsync(comicId);

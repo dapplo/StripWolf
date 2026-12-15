@@ -1882,6 +1882,18 @@
   <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
     <value>Bij het omslaan worden pagina's overgeslagen die de strip (ComicInfo.xml) als advertentie of preview markeert. Pagina's die als verwijderd zijn gemarkeerd worden altijd overgeslagen. Covers, advertenties en andere pagina's buiten het verhaal worden in de geleide modus in hun geheel getoond.</value>
   </data>
+  <data name="SkipServerMarkedPages" xml:space="preserve">
+    <value>Door de server gemarkeerde creditpagina's overslaan</value>
+  </data>
+  <data name="SkipServerMarkedPagesEnabled" xml:space="preserve">
+    <value>Overslaan</value>
+  </data>
+  <data name="SkipServerMarkedPagesDisabled" xml:space="preserve">
+    <value>Tonen</value>
+  </data>
+  <data name="SkipServerMarkedPagesDescription" xml:space="preserve">
+    <value>Bij het omslaan worden pagina's overgeslagen die StripWolf Server als herhaalde pagina markeert, zoals de creditpagina van een scanner die de beheerder van de server wil weglaten. Geldt alleen voor boeken van een StripWolf Server; de bestanden blijven ongewijzigd.</value>
+  </data>
   <data name="EditorContinueSession" xml:space="preserve">
     <value>Verder bewerken: {0} ({1})</value>
   </data>

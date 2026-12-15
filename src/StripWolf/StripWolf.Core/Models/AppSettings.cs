@@ -138,6 +138,12 @@ public class AppSettings
     public bool SkipAdvertisementPages { get; set; } = true;
 
     /// <summary>
+    /// Whether page turning skips the pages a StripWolf Server marks as repeated (<c>skip</c>: a scanner's credit page that an
+    /// admin chose to leave out). Only books from a StripWolf Server carry such marks; the files themselves are unchanged.
+    /// </summary>
+    public bool SkipServerMarkedPages { get; set; } = true;
+
+    /// <summary>
     /// Theme to use for the application UI.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter<AppThemePreference>))]
@@ -282,6 +288,7 @@ public class AppSettings
             DimOutsidePanel = DimOutsidePanel,
             GuidedReadingForPanelData = GuidedReadingForPanelData,
             SkipAdvertisementPages = SkipAdvertisementPages,
+            SkipServerMarkedPages = SkipServerMarkedPages,
             EpubConversionTheme = EpubConversionTheme,
             EpubOutputResolution = EpubOutputResolution,
             PdfPageQuality = PdfPageQuality,
