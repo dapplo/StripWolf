@@ -1882,6 +1882,18 @@
   <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
     <value>Page turning skips pages that the comic (ComicInfo.xml) marks as advertisement or preview. Pages marked as deleted are always skipped. Covers, ads and other non-story pages are shown whole in guided mode.</value>
   </data>
+  <data name="SkipServerMarkedPages" xml:space="preserve">
+    <value>Skip credit pages from the server</value>
+  </data>
+  <data name="SkipServerMarkedPagesEnabled" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="SkipServerMarkedPagesDisabled" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="SkipServerMarkedPagesDescription" xml:space="preserve">
+    <value>Page turning skips pages that StripWolf Server marks as repeated, such as a scanner's credit page that the server's admin chose to leave out. Only applies to books from a StripWolf Server; the files are not changed.</value>
+  </data>
   <data name="EditorContinueSession" xml:space="preserve">
     <value>Continue editing: {0} ({1})</value>
   </data>

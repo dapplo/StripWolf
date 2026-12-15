@@ -282,6 +282,9 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _skipAdvertisementPages;
 
     [ObservableProperty]
+    private bool _skipServerMarkedPages;
+
+    [ObservableProperty]
     private AppThemeOption? _selectedAppThemeOption;
 
     [ObservableProperty]
@@ -726,6 +729,7 @@ public partial class SettingsViewModel : ViewModelBase
         DimOutsidePanel = _appSettings.DimOutsidePanel;
         GuidedReadingForPanelData = _appSettings.GuidedReadingForPanelData;
         SkipAdvertisementPages = _appSettings.SkipAdvertisementPages;
+        SkipServerMarkedPages = _appSettings.SkipServerMarkedPages;
         SelectedEpubConversionThemeOption = AvailableEpubConversionThemes.FirstOrDefault(o => o.Value == _appSettings.EpubConversionTheme) ?? AvailableEpubConversionThemes[0];
         SelectedEpubOutputResolutionOption = AvailableEpubOutputResolutions.FirstOrDefault(o => o.Value == _appSettings.EpubOutputResolution) ?? AvailableEpubOutputResolutions[0];
         SelectedPdfPageQualityOption = AvailablePdfPageQualities.FirstOrDefault(o => o.Value == _appSettings.PdfPageQuality) ?? AvailablePdfPageQualities[0];
@@ -799,6 +803,14 @@ public partial class SettingsViewModel : ViewModelBase
         if (_appSettings is not null)
         {
             UpdateSetting(s => s.SkipAdvertisementPages = value);
+        }
+    }
+
+    partial void OnSkipServerMarkedPagesChanged(bool value)
+    {
+        if (_appSettings is not null)
+        {
+            UpdateSetting(s => s.SkipServerMarkedPages = value);
         }
     }
 

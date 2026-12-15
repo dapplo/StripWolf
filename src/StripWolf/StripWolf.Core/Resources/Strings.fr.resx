@@ -1872,6 +1872,18 @@
   <data name="SkipAdvertisementPagesDescription" xml:space="preserve">
     <value>En tournant les pages, les pages que la BD (ComicInfo.xml) marque comme publicité ou aperçu sont ignorées. Les pages marquées comme supprimées sont toujours ignorées. Les couvertures, publicités et autres pages hors histoire sont affichées en entier en mode guidé.</value>
   </data>
+  <data name="SkipServerMarkedPages" xml:space="preserve">
+    <value>Ignorer les pages de crédits marquées par le serveur</value>
+  </data>
+  <data name="SkipServerMarkedPagesEnabled" xml:space="preserve">
+    <value>Ignorer</value>
+  </data>
+  <data name="SkipServerMarkedPagesDisabled" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="SkipServerMarkedPagesDescription" xml:space="preserve">
+    <value>En tournant les pages, les pages que StripWolf Server marque comme répétées sont ignorées, par exemple la page de crédits d'un scanneur que l'administrateur du serveur a choisi d'écarter. Ne concerne que les livres d'un StripWolf Server ; les fichiers ne sont pas modifiés.</value>
+  </data>
   <data name="EditorContinueSession" xml:space="preserve">
     <value>Continuer la modification : {0} ({1})</value>
   </data>

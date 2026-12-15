@@ -199,8 +199,11 @@ public partial class ReaderViewModel : ViewModelBase
     // Image quality setting, read when a comic is opened
     private ReaderImageQuality _imageQuality = ReaderImageQuality.High;
 
-    // The page types from ComicInfo.xml (by page index) and the pages page turning skips, set when a comic is opened
+    // The page types from ComicInfo.xml (by page index) and the pages page turning skips, set when a comic is opened.
+    // _skippedPages joins the pages ComicInfo.xml hides and the pages a StripWolf Server marks to skip.
     private Dictionary<int, ComicPageType> _pageTypes = [];
+    private HashSet<int> _comicInfoSkippedPages = [];
+    private HashSet<int> _serverSkippedPages = [];
     private HashSet<int> _skippedPages = [];
 
     public bool HasPreviousPage => CanMoveWithinBounds(-GetNavigationDirectionSign());
@@ -677,10 +680,14 @@ public partial class ReaderViewModel : ViewModelBase
     /// Reads the page types of ComicInfo.xml: deleted pages (and ads/previews when the setting says so) are skipped
     /// by page turning, covers and other pages outside the story are one panel in guided mode
     /// </summary>
-    private async Task LoadPageTypesAsync(bool skipAdvertisements)
+    private async Task LoadPageTypesAsync(bool skipAdvertisements, bool skipServerMarkedPages)
     {
         _pageTypes = [];
-        _skippedPages = [];
+        _comicInfoSkippedPages = [];
+        _serverSkippedPages = skipServerMarkedPages && Comic is { Source: ComicSource.Server }
+            ? ServerSkippedPageList.Parse(Comic.ServerSkippedPages)
+            : [];
+        UpdateSkippedPages();
         if (Comic is null || Comic.Format is ComicFormat.Pdf or ComicFormat.Epub)
         {
             return;
@@ -713,8 +720,65 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         _pageTypes = types;
+        _comicInfoSkippedPages = skipped;
+        UpdateSkippedPages();
+    }
+
+    /// <summary>
+    /// Joins the pages ComicInfo.xml hides and the pages the server marks into the pages page turning skips
+    /// </summary>
+    private void UpdateSkippedPages()
+    {
+        var pageCount = Comic?.PageCount ?? 0;
+        var skipped = new HashSet<int>(_comicInfoSkippedPages);
+        skipped.UnionWith(_serverSkippedPages.Where(index => index < pageCount));
         // Never skip everything
-        _skippedPages = skipped.Count < Comic.PageCount ? skipped : [];
+        _skippedPages = skipped.Count < pageCount ? skipped : [];
+    }
+
+    /// <summary>
+    /// Asks the StripWolf Server again which pages of the open book it marks to skip: an admin can mark pages after the
+    /// download. A change is stored for the next time (also offline) and applied at once; the page shown now stays.
+    /// </summary>
+    private async Task RefreshServerSkippedPagesAsync(Comic comic)
+    {
+        var settings = _settingsService.LoadSettings();
+        if (!settings.SkipServerMarkedPages || comic.Source != ComicSource.Server || string.IsNullOrEmpty(comic.RemoteBookId)
+            || comic.ServerId is not { } serverId || comic.Format is ComicFormat.Pdf or ComicFormat.Epub
+            || settings.Servers.FirstOrDefault(s => s.Id == serverId) is not { Type: ServerType.StripWolf } server)
+        {
+            return;
+        }
+
+        var skipped = await _komgaApiServiceFactory.GetForServer(server).GetStripWolfSkippedPagesAsync(comic.RemoteBookId, comic.PageCount);
+        if (skipped is null)
+        {
+            return;
+        }
+
+        var value = ServerSkippedPageList.Format(skipped);
+        if (string.Equals(value, comic.ServerSkippedPages, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        comic.ServerSkippedPages = value;
+        await _libraryService.SaveServerSkippedPagesAsync(comic);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_isComicOpen || !ReferenceEquals(Comic, comic))
+            {
+                return;
+            }
+
+            _serverSkippedPages = ServerSkippedPageList.Parse(value);
+            UpdateSkippedPages();
+            OnPropertyChanged(nameof(HasPreviousPage));
+            OnPropertyChanged(nameof(HasNextPage));
+            OnPropertyChanged(nameof(IsFirstPage));
+            OnPropertyChanged(nameof(IsLastPage));
+            OnPropertyChanged(nameof(CanAdvanceOrShowEndChoices));
+        });
     }
 
     /// <summary>
@@ -1187,6 +1251,8 @@ public partial class ReaderViewModel : ViewModelBase
             NextSeriesComic = null;
             ComicInfo = null;
             _pageTypes = [];
+            _comicInfoSkippedPages = [];
+            _serverSkippedPages = [];
             _skippedPages = [];
             Title = "Reader";
             ReaderStatusMessage = null;
@@ -1288,7 +1354,7 @@ public partial class ReaderViewModel : ViewModelBase
                 await ApplyComicPanelDataAsync(settings);
                 await RefreshSeriesNavigationTargetsAsync();
                 await ResolveAutomaticReadingDirectionAsync();
-                await LoadPageTypesAsync(settings.SkipAdvertisementPages);
+                await LoadPageTypesAsync(settings.SkipAdvertisementPages, settings.SkipServerMarkedPages);
 
                 if (Comic.PageCount <= 0)
                 {
@@ -1390,6 +1456,7 @@ public partial class ReaderViewModel : ViewModelBase
 
     private async Task RunInitialKomgaSyncAsync()
     {
+        var comic = Comic;
         try
         {
             await SyncAndRefreshProgressAsync();
@@ -1397,6 +1464,20 @@ public partial class ReaderViewModel : ViewModelBase
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"ReaderViewModel: Initial Komga sync failed: {ex.Message}");
+        }
+
+        if (comic is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await RefreshServerSkippedPagesAsync(comic);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"ReaderViewModel: Reading the server's skipped pages failed: {ex.Message}");
         }
     }
 

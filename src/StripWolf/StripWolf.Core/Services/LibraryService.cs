@@ -584,6 +584,24 @@ public class LibraryService
         return Path.Combine(_comicsDirectory, fileName);
     }
 
+    /// <summary>
+    /// The pages a StripWolf Server marks to skip, stored with a downloaded book so they are also skipped offline
+    /// </summary>
+    /// <returns>See <see cref="Comic.ServerSkippedPages"/>; null when the server wasn't asked or couldn't answer</returns>
+    private static async Task<string?> ReadServerSkippedPagesAsync(KomgaApiService komgaApiService, string bookId, int pageCount, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var skipped = await komgaApiService.GetStripWolfSkippedPagesAsync(bookId, pageCount, cancellationToken);
+            return skipped is null ? null : ServerSkippedPageList.Format(skipped);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            // Optional: the reader asks again when the book is opened
+            return null;
+        }
+    }
+
     private KomgaApiService ResolveKomgaApiService(int? serverId)
     {
         var settings = _settingsService.LoadSettings();
@@ -754,7 +772,8 @@ public class LibraryService
                 AddedDate = DateTime.UtcNow,
                 CurrentPage = downloadedFile.Book.ReadProgress?.Page ?? 0,
                 IsCompleted = downloadedFile.Book.ReadProgress?.Completed ?? false,
-                ServerId = downloadedFile.ServerId
+                ServerId = downloadedFile.ServerId,
+                ServerSkippedPages = await ReadServerSkippedPagesAsync(komgaApiService, downloadedFile.Book.Id, pageCount, cancellationToken)
             };
 
             if (comicInfo == null)
@@ -810,6 +829,11 @@ public class LibraryService
             OnLibraryChanged();
         }
     }
+
+    /// <summary>
+    /// Stores the pages a StripWolf Server marks to skip (<see cref="Comic.ServerSkippedPages"/>)
+    /// </summary>
+    public Task SaveServerSkippedPagesAsync(Comic comic) => _databaseService.UpdateServerSkippedPagesAsync(comic);
 
     /// <summary>
     /// Downloads the current version of a Komga comic whose file was replaced on the server and replaces the local copy.
@@ -874,6 +898,7 @@ public class LibraryService
         comic.RemoteFileSize = imported.RemoteFileSize;
         comic.RemoteFileLastModified = imported.RemoteFileLastModified;
         comic.RemoteSeriesId = imported.RemoteSeriesId;
+        comic.ServerSkippedPages = imported.ServerSkippedPages;
         comic.RemoteFileReplaced = false;
 
         if (pageCountChanged)

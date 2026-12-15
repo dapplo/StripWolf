@@ -663,6 +663,45 @@ public class KomgaApiService : IDisposable
     }
 
     /// <summary>
+    /// The pages of a book that a StripWolf Server marks with <c>skip</c> (repeated pages such as a scanner's credit page, which
+    /// its admin chose to leave out): <c>GET api/stripwolf/v1/books/{id}/pages</c>. Komga and servers without the
+    /// <see cref="StripWolfFeatures.RepeatedPages"/> feature are not asked.
+    /// </summary>
+    /// <param name="bookId">The server's book id</param>
+    /// <param name="localPageCount">The page count of the local copy: the marks are page numbers, so they are only used when the
+    /// server counts the same pages</param>
+    /// <returns>The 0-based indexes of the pages to skip in order, empty when none; null when the server wasn't asked, didn't
+    /// answer or counts a different number of pages</returns>
+    public async Task<IReadOnlyList<int>?> GetStripWolfSkippedPagesAsync(string bookId, int localPageCount, CancellationToken cancellationToken = default)
+    {
+        if (localPageCount <= 0 || await GetStripWolfCapabilitiesAsync(cancellationToken).ConfigureAwait(false) is not { } capabilities
+            || !capabilities.HasFeature(StripWolfFeatures.RepeatedPages) || _httpClient is not { } httpClient)
+        {
+            return null;
+        }
+
+        using var response = await httpClient.GetAsync($"{StripWolfApiRouter.StripWolfApiPath}books/{Uri.EscapeDataString(bookId)}/pages",
+            HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        var pages = await JsonSerializer.DeserializeAsync(stream, StripWolf.Server.Contracts.Json.KomgaJsonContext.Default.ListPageDto, cancellationToken).ConfigureAwait(false);
+        if (pages is null || pages.Count != localPageCount)
+        {
+            return null;
+        }
+
+        return pages.Where(page => page.Skip && page.Number >= 1 && page.Number <= localPageCount)
+            .Select(page => page.Number - 1)
+            .Distinct()
+            .Order()
+            .ToList();
+    }
+
+    /// <summary>
     /// Gets a specific page image from a book
     /// </summary>
     public async Task<byte[]?> GetBookPageAsync(string bookId, int pageNumber)
