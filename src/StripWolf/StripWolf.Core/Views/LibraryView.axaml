@@ -553,42 +553,42 @@
                          <TextBlock Text="{Binding FormatDisplay}" FontSize="16"/>
                        </StackPanel>
                        <Button Click="OnViewSeriesOnKomgaClicked" HorizontalAlignment="Stretch" Padding="12,8" Margin="0,8,0,0">
-                         <StackPanel Orientation="Horizontal" Spacing="6">
+                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                            <Image Source="{StaticResource Icon.Online}" Width="18" Height="18" VerticalAlignment="Center"/>
-                           <TextBlock Text="{Binding ViewSeriesOnKomga, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
-                         </StackPanel>
+                           <TextBlock Grid.Column="1" Text="{Binding ViewSeriesOnKomga, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                         </Grid>
                         <Button.IsVisible>
                            <Binding Path="RemoteSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                         </Button.IsVisible>
                       </Button>
-                       <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,8,0,0">
-                         <Grid.IsVisible>
+                       <StackPanel Spacing="8" Margin="0,8,0,0">
+                         <StackPanel.IsVisible>
                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
                              <Binding Path="RemoteBookId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                              <Binding Path="RemoteSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                            </MultiBinding>
-                         </Grid.IsVisible>
-                         <Button Grid.Column="0"
+                         </StackPanel.IsVisible>
+                         <Button
                                  Click="OnOpenBookOnlineClicked" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center">
-                           <StackPanel Orientation="Horizontal" Spacing="6">
+                           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                              <Image Source="{StaticResource Icon.Online}" Width="18" Height="18" VerticalAlignment="Center"/>
-                             <TextBlock Text="{Binding OpenBookOnline, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
-                           </StackPanel>
+                             <TextBlock Grid.Column="1" Text="{Binding OpenBookOnline, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                           </Grid>
                            <Button.IsVisible>
                              <Binding Path="RemoteBookId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                            </Button.IsVisible>
                          </Button>
-                         <Button Grid.Column="1"
+                         <Button
                                  Click="OnOpenSeriesOnlineClicked" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center">
-                           <StackPanel Orientation="Horizontal" Spacing="6">
+                           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                              <Image Source="{StaticResource Icon.Online}" Width="18" Height="18" VerticalAlignment="Center"/>
-                             <TextBlock Text="{Binding OpenSeriesOnline, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
-                           </StackPanel>
+                             <TextBlock Grid.Column="1" Text="{Binding OpenSeriesOnline, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                           </Grid>
                            <Button.IsVisible>
                              <Binding Path="RemoteSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                            </Button.IsVisible>
                          </Button>
-                       </Grid>
+                       </StackPanel>
                     </StackPanel>
                   </Grid>
                 </StackPanel>
@@ -638,57 +638,59 @@
                             x:DataType="models:Comic"
                             IsVisible="{Binding !IsEditingMetadata, ElementName=Root, FallbackValue=True}">
                   <Button Command="{Binding OpenComicCommand, ElementName=Root}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="16,12" HorizontalContentAlignment="Center" IsEnabled="{Binding CanOpen, FallbackValue=False}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                       <Image Source="{StaticResource Icon.Book}" Width="18" Height="18" VerticalAlignment="Center"/>
-                      <TextBlock Text="{Binding ReadNow, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
-                    </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding ReadNow, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                    </Grid>
                   </Button>
                   <Button Command="{Binding ConvertComicNowCommand, ElementName=Root}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center" IsVisible="{Binding CanConvertNow, FallbackValue=False}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                       <Image Source="{StaticResource Icon.Convert}" Width="18" Height="18" VerticalAlignment="Center"/>
-                      <TextBlock Text="{Binding ConvertNow, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
-                    </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding ConvertNow, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                    </Grid>
                   </Button>
                   <TextBlock Text="{Binding Converting, Source={x:Static res:Loc.Instance}}" Foreground="Gray" HorizontalAlignment="Center" IsVisible="{Binding IsConverting, FallbackValue=False}"/>
                   <TextBlock Text="{Binding KomgaFileReplacedShort, Source={x:Static res:Loc.Instance}}" Foreground="#FFB74D" TextWrapping="Wrap" HorizontalAlignment="Center"
                              IsVisible="{Binding RemoteFileReplaced, FallbackValue=False}"/>
                   <Button Command="{Binding UpdateFromKomgaCommand, ElementName=Root}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center"
                           IsVisible="{Binding CanUpdateFromServer, FallbackValue=False}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                       <Image Source="{StaticResource Icon.Download}" Width="18" Height="18" VerticalAlignment="Center"/>
-                      <TextBlock Text="{Binding UpdateFromKomga, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
-                    </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding UpdateFromKomga, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                    </Grid>
                   </Button>
                   <TextBlock Text="{Binding UpdatingFromKomga, Source={x:Static res:Loc.Instance}}" Foreground="Gray" HorizontalAlignment="Center" IsVisible="{Binding IsUpdatingFromServer, FallbackValue=False}"/>
                   <Button Click="OnEditComicClicked" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center"
                           IsEnabled="{Binding CanOpen, FallbackValue=False}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                       <Image Source="{StaticResource Icon.Edit}" Width="18" Height="18" VerticalAlignment="Center"/>
-                      <TextBlock Text="{Binding EditorEditComic, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
-                    </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding EditorEditComic, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                    </Grid>
                   </Button>
                   <Grid ColumnDefinitions="*,*">
-                    <Button Grid.Column="0" Margin="0,0,4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding ToggleFavoriteCommand, ElementName=Root}" CommandParameter="{Binding}">
-                       <StackPanel Orientation="Horizontal" Spacing="8">
-                          <Image Source="{StaticResource Icon.Favorite}" Width="20" Height="20" IsVisible="{Binding IsFavorite, FallbackValue=False}"/>
-                          <Image Source="{StaticResource Icon.FavoriteOff}" Width="20" Height="20" IsVisible="{Binding !IsFavorite, FallbackValue=True}"/>
-                          <TextBlock Text="{Binding Favorite, Source={x:Static res:Loc.Instance}}" />
-                       </StackPanel>
+                    <Button Grid.Column="0" Margin="0,0,4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Command="{Binding ToggleFavoriteCommand, ElementName=Root}" CommandParameter="{Binding}">
+                       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                          <Image Source="{StaticResource Icon.Favorite}" Width="20" Height="20" VerticalAlignment="Center" IsVisible="{Binding IsFavorite, FallbackValue=False}"/>
+                          <Image Source="{StaticResource Icon.FavoriteOff}" Width="20" Height="20" VerticalAlignment="Center" IsVisible="{Binding !IsFavorite, FallbackValue=True}"/>
+                          <TextBlock Grid.Column="1" Text="{Binding Favorite, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                       </Grid>
                     </Button>
-                    <Button Grid.Column="1" Margin="4,0,0,0" Content="{Binding MarkRead, Source={x:Static res:Loc.Instance}}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding ToggleReadStatusCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                    <Button Grid.Column="1" Margin="4,0,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Command="{Binding ToggleReadStatusCommand, ElementName=Root}" CommandParameter="{Binding}">
+                      <TextBlock Text="{Binding MarkRead, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap" TextAlignment="Center"/>
+                    </Button>
                   </Grid>
                   <Grid ColumnDefinitions="*,*">
-                    <Button Grid.Column="0" Margin="0,0,4,0" Command="{Binding EditMetadataCommand, ElementName=Root}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Grid.Column="0" Margin="0,0,4,0" Command="{Binding EditMetadataCommand, ElementName=Root}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Padding="12,8" HorizontalContentAlignment="Center">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                         <Image Source="{StaticResource Icon.Edit}" Width="18" Height="18" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding EditMetadata, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
-                      </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding EditMetadata, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                      </Grid>
                     </Button>
-                    <Button Grid.Column="1" Margin="4,0,0,0" Background="#D32F2F" Foreground="White" Command="{Binding DeleteComicCommand, ElementName=Root}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Grid.Column="1" Margin="4,0,0,0" Background="#D32F2F" Foreground="White" Command="{Binding DeleteComicCommand, ElementName=Root}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Padding="12,8" HorizontalContentAlignment="Center">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                         <Image Source="{StaticResource Icon.Delete}" Width="18" Height="18" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding DeleteComic, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
-                      </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding DeleteComic, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                      </Grid>
                     </Button>
                   </Grid>
                 </StackPanel>
