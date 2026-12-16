@@ -90,10 +90,11 @@ public sealed class LocalImportServiceTests
 
         Assert.Equal(2, imported.Count);
         Assert.Equal(3, queue.PendingImports.Count);
-        Assert.Equal(["first.cbz", "missing.cbz", "second.cbz"], queue.PendingImports.Select(p => p.FileName));
-        Assert.True(queue.PendingImports[0].IsCompleted);
-        Assert.True(queue.PendingImports[1].IsFailed);
-        Assert.False(string.IsNullOrEmpty(queue.PendingImports[1].ErrorMessage));
+        // The failed file moves to the top of the list, the others keep their order
+        Assert.Equal(["missing.cbz", "first.cbz", "second.cbz"], queue.PendingImports.Select(p => p.FileName));
+        Assert.True(queue.PendingImports[0].IsFailed);
+        Assert.False(string.IsNullOrEmpty(queue.PendingImports[0].ErrorMessage));
+        Assert.True(queue.PendingImports[1].IsCompleted);
         Assert.True(queue.PendingImports[2].IsCompleted);
         Assert.Equal((3, 2, 1), service.GetCounts());
         Assert.True(work.Updates >= 3);
@@ -103,6 +104,38 @@ public sealed class LocalImportServiceTests
         var jobs = await host.Database.GetImportJobsAsync();
         Assert.Equal([ImportJobState.Completed, ImportJobState.Failed, ImportJobState.Completed], jobs.Select(job => job.State));
         Assert.Equal(imported.Select(c => c.Id).Order(), jobs.Where(job => job.ComicId is not null).Select(job => job.ComicId!.Value).Order());
+    }
+
+    [Fact]
+    public async Task A_cbr_which_is_a_zip_is_imported()
+    {
+        // dapplo/StripWolf#143: "Rar signature not found" for a ZIP named .cbr
+        await using var host = await TestServiceHost.CreateAsync();
+        var path = host.Temp.CopyFixture(TestFiles.CbzWithoutComicInfo, Path.Combine("external", "actually a zip.cbr"));
+        var (service, queue, _) = Create(host);
+
+        await WaitForQueueAsync(service, () => service.EnqueueLocalFilesAsync([path]));
+
+        var pending = queue.PendingImports.Single();
+        Assert.True(pending.IsCompleted, pending.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Failed_files_from_an_earlier_run_are_listed_first()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        await host.Database.AddImportJobsAsync(
+        [
+            new ImportJob { FileName = "a.cbz", SourcePath = "a.cbz", State = ImportJobState.Completed },
+            new ImportJob { FileName = "b.cbr", SourcePath = "b.cbr", State = ImportJobState.Failed, ErrorMessage = "broken" },
+            new ImportJob { FileName = "c.cbz", SourcePath = "c.cbz", State = ImportJobState.Completed },
+            new ImportJob { FileName = "d.cbr", SourcePath = "d.cbr", State = ImportJobState.Failed, ErrorMessage = "broken" }
+        ]);
+
+        var (service, queue, _) = Create(host);
+        await service.ResumeAsync();
+
+        Assert.Equal(["b.cbr", "d.cbr", "a.cbz", "c.cbz"], queue.PendingImports.Select(p => p.FileName));
     }
 
     [Fact]

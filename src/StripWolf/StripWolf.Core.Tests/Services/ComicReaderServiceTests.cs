@@ -55,6 +55,18 @@ public sealed class ComicReaderServiceTests
         Assert.Equal(expected, ComicReaderService.GetComicFormat(fileName));
     }
 
+    [Fact]
+    public async Task GetComicFormat_ReadsTheContentOfAnArchive()
+    {
+        // A .cbr which is really a ZIP (dapplo/StripWolf#143) is read as a ZIP; its pages can be listed
+        await using var host = await TestServiceHost.CreateAsync();
+        var path = host.Temp.CopyFixture(TestFiles.CbzWithoutComicInfo, "actually a zip.cbr");
+
+        Assert.Equal(ComicFormat.Cbz, ComicReaderService.GetComicFormat(path));
+        Assert.Equal(ComicArchiveType.Zip, ComicConverterService.GetArchiveType(path));
+        Assert.NotEmpty(await host.Reader.GetPageNamesWithoutCacheAsync(path));
+    }
+
     [Theory]
     [MemberData(nameof(StandardArchives))]
     public async Task GetPageNamesAsync_ReturnsOnlyImages_InNaturalOrder(string fixture)

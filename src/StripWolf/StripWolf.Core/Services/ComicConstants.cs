@@ -17,6 +17,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using StripWolf.Formats.Containers;
+
 namespace StripWolf.Core.Services;
 
 /// <summary>
@@ -81,41 +83,17 @@ public static class ComicConstants
     /// <returns>The comic extension (e.g. ".cbz"), or null when the content is not recognized</returns>
     public static string? DetectComicExtension(Stream stream)
     {
-        var header = new byte[512];
-        var length = 0;
-        int read;
-        while (length < header.Length && (read = stream.Read(header, length, header.Length - length)) > 0)
+        // The same detection as StripWolf Server, from the shared Formats package
+        return ComicContainerDetector.Detect(stream)?.Container switch
         {
-            length += read;
-        }
-        var bytes = header.AsSpan(0, length);
-
-        if (bytes.StartsWith("%PDF"u8))
-        {
-            return ".pdf";
-        }
-        if (bytes.StartsWith("Rar!\x1A\x07"u8))
-        {
-            return ".cbr";
-        }
-        if (bytes.StartsWith(new byte[] { 0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C }))
-        {
-            return ".cb7";
-        }
-        if (bytes.StartsWith("PK\x03\x04"u8))
-        {
-            // An EPUB starts with an uncompressed "mimetype" entry: the name at offset 30, the content right after it
-            if (bytes.Length >= 58 && bytes[30..38].SequenceEqual("mimetype"u8) && bytes[38..].StartsWith("application/epub+zip"u8))
-            {
-                return ComicExtensions.Contains(".epub") ? ".epub" : null;
-            }
-            return ".cbz";
-        }
-        if (bytes.Length >= 262 && bytes[257..262].SequenceEqual("ustar"u8))
-        {
-            return ".cbt";
-        }
-        return null;
+            ComicContainer.Pdf => ".pdf",
+            ComicContainer.Rar => ".cbr",
+            ComicContainer.SevenZip => ".cb7",
+            ComicContainer.Zip => ".cbz",
+            ComicContainer.Epub => ComicExtensions.Contains(".epub") ? ".epub" : null,
+            ComicContainer.Tar => ".cbt",
+            _ => null
+        };
     }
 
     /// <summary>
