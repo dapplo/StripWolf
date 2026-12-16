@@ -28,7 +28,8 @@ using StripWolf.Core.Services;
 namespace StripWolf.Core.ViewModels;
 
 /// <summary>
-/// "Upload to server" in the comic information of a local comic: offered when a configured StripWolf Server lets the user
+/// "Upload to server" in the comic information of any comic on the device (imported, or downloaded from a Komga or another
+/// StripWolf Server): offered when a configured StripWolf Server lets the user
 /// upload. Before sending anything it asks the server whether it has the comic already (the same file, ISBN or barcode number);
 /// then it shows what it found and uploads only after "Upload anyway". One upload runs at a time; it goes on when the dialog is
 /// closed.
@@ -119,7 +120,8 @@ public sealed partial class ServerUploadViewModel : ObservableObject
         StatusText = null;
         ProgressPercent = 0;
         _checkedFile = null;
-        if (comic is null || comic.Source != ComicSource.Local || string.IsNullOrEmpty(comic.FilePath) || !File.Exists(comic.FilePath))
+        // Any comic with its file on this device: imported here, or downloaded from a Komga or StripWolf Server
+        if (comic is null || string.IsNullOrEmpty(comic.FilePath) || !File.Exists(comic.FilePath))
         {
             IsAvailable = false;
             return;
@@ -133,7 +135,8 @@ public sealed partial class ServerUploadViewModel : ObservableObject
 
         var previous = SelectedTarget;
         Targets.Clear();
-        foreach (var target in targets)
+        // never back to the server it was downloaded from: it is there already
+        foreach (var target in targets.Where(target => comic.Source != ComicSource.Server || comic.ServerId != target.Server.Id))
         {
             Targets.Add(target);
         }
