@@ -114,7 +114,7 @@ public partial class LibraryViewModel : ViewModelBase
     [ObservableProperty]
     private Comic? _selectedInfoComic;
 
-    /// <summary>"Upload to server" in the comic information (local comics, when a StripWolf Server takes uploads)</summary>
+    /// <summary>"Upload to server" in the comic information (any comic on the device, when a StripWolf Server takes uploads)</summary>
     public ServerUploadViewModel Upload { get; }
 
     partial void OnSelectedInfoComicChanged(Comic? value)

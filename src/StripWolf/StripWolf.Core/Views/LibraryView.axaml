@@ -644,7 +644,7 @@
                     </TextBlock>
                   </Button>
                   <TextBlock Text="{Binding Converting, Source={x:Static res:Loc.Instance}}" Foreground="Gray" HorizontalAlignment="Center" IsVisible="{Binding IsConverting, FallbackValue=False}"/>
-                  <!-- Upload to a StripWolf Server (local comics only), with the duplicate check -->
+                  <!-- Upload to a StripWolf Server (any comic on the device, not back to the server it came from), with the duplicate check -->
                   <StackPanel Spacing="8" x:DataType="vm:ServerUploadViewModel" DataContext="{Binding Upload, ElementName=Root}"
                               IsVisible="{Binding IsAvailable, FallbackValue=False}">
                     <StackPanel Spacing="4" IsVisible="{Binding HasSeveralTargets}">
