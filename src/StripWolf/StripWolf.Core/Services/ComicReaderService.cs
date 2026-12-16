@@ -20,9 +20,8 @@
 using System.Collections.Concurrent;
 using System.IO.Compression;
 using StripWolf.Core.Models;
-using SharpCompress.Archives.Rar;
-using SharpCompress.Archives.SevenZip;
-using SharpCompress.Archives.Tar;
+using StripWolf.Archives;
+using StripWolf.Formats.Archives;
 using StripWolf.Formats.Containers;
 using StripWolf.Formats.Sorting;
 
@@ -202,10 +201,7 @@ public class ComicReaderService
         var format = GetComicFormat(filePath);
         return format switch
         {
-            ComicFormat.Cbz => await BuildCbzPageNamesAsync(filePath),
-            ComicFormat.Cbr => await BuildCbrPageNamesAsync(filePath),
-            ComicFormat.Cb7 => await BuildCb7PageNamesAsync(filePath),
-            ComicFormat.Cbt => await BuildCbtPageNamesAsync(filePath),
+            ComicFormat.Cbz or ComicFormat.Cbr or ComicFormat.Cb7 or ComicFormat.Cbt => await BuildArchivePageNamesAsync(filePath, format),
             ComicFormat.Pdf => BuildSyntheticPageNames(GetPdfPageCount(filePath), ".jpg"),
             ComicFormat.Epub => await GetEpubPageNamesWithoutCacheAsync(filePath),
             _ => throw new NotSupportedException($"Unsupported comic format: {format}")
@@ -233,10 +229,7 @@ public class ComicReaderService
         var format = GetComicFormat(filePath);
         var names = format switch
         {
-            ComicFormat.Cbz => await BuildCbzPageNamesAsync(filePath),
-            ComicFormat.Cbr => await BuildCbrPageNamesAsync(filePath),
-            ComicFormat.Cb7 => await BuildCb7PageNamesAsync(filePath),
-            ComicFormat.Cbt => await BuildCbtPageNamesAsync(filePath),
+            ComicFormat.Cbz or ComicFormat.Cbr or ComicFormat.Cb7 or ComicFormat.Cbt => await BuildArchivePageNamesAsync(filePath, format),
             ComicFormat.Pdf => BuildSyntheticPageNames((await GetOrCreatePdfSessionAsync(filePath)).PageCount, ".jpg"),
             ComicFormat.Epub => BuildSyntheticPageNames((await GetOrCreateEpubSessionAsync(filePath)).PageCount, ".png"),
             _ => throw new NotSupportedException($"Unsupported comic format: {format}")
@@ -336,17 +329,8 @@ public class ComicReaderService
 
         switch (format)
         {
-            case ComicFormat.Cbz:
-                await CopyCbzPageAsync(filePath, entryName, outputStream);
-                break;
-            case ComicFormat.Cbr:
-                await CopyCbrPageAsync(filePath, pageIndex, entryName, sortedNames, outputStream, populateCache);
-                break;
-            case ComicFormat.Cb7:
-                await CopyCb7PageAsync(filePath, pageIndex, entryName, sortedNames, outputStream, populateCache);
-                break;
-            case ComicFormat.Cbt:
-                await CopyCbtPageAsync(filePath, entryName, outputStream);
+            case ComicFormat.Cbz or ComicFormat.Cbr or ComicFormat.Cb7 or ComicFormat.Cbt:
+                await CopyArchivePageAsync(filePath, format, pageIndex, entryName, sortedNames, outputStream, populateCache);
                 break;
             case ComicFormat.Pdf:
                 await CopyPdfPageAsync(filePath, pageIndex, outputStream);
@@ -733,86 +717,57 @@ public class ComicReaderService
         }
     }
 
-    #region CBZ (ZIP) Operations
+    #region Archives (CBZ, CBR, CB7, CBT)
 
-    private static async Task<List<string>> BuildCbzPageNamesAsync(string filePath)
+    /// <summary>
+    /// The container to open for a format. The format already comes from the content (<see cref="GetComicFormat"/>), so the
+    /// archive reader does not detect it a second time.
+    /// </summary>
+    private static ComicContainer GetContainer(ComicFormat format) => format switch
+    {
+        ComicFormat.Cbz => ComicContainer.Zip,
+        ComicFormat.Cbr => ComicContainer.Rar,
+        ComicFormat.Cb7 => ComicContainer.SevenZip,
+        ComicFormat.Cbt => ComicContainer.Tar,
+        _ => throw new NotSupportedException($"Unsupported comic format: {format}")
+    };
+
+    /// <summary>
+    /// Opens an archive with the reader StripWolf Server uses (Dapplo.StripWolf.Archives): damaged books are read as far as they go
+    /// (a broken page costs that page, a RAR cut off at the end keeps its complete pages, old RAR 2.x files with a comment open).
+    /// </summary>
+    internal static IComicArchive OpenArchive(string filePath, ComicFormat format) =>
+        ComicArchive.Open(filePath, container: GetContainer(format));
+
+    private static async Task<List<string>> BuildArchivePageNamesAsync(string filePath, ComicFormat format)
     {
         return await Task.Run(() =>
         {
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+            using var archive = OpenArchive(filePath, format);
             return archive.Entries
-                .Where(e => !ComicConstants.IsIgnoredImportPath(e.FullName) && IsImageFile(e.FullName))
-                .Select(e => e.FullName)
+                .Select(e => e.Name)
+                .Where(name => !ComicConstants.IsIgnoredImportPath(name) && IsImageFile(name))
                 .OrderBy(name => name, NaturalPathComparer.Instance)
                 .ToList();
         });
     }
 
-    private static async Task CopyCbzPageAsync(string filePath, string entryName, Stream outputStream)
+    private async Task CopyArchivePageAsync(string filePath, ComicFormat format, int pageIndex, string entryName, List<string> sortedNames, Stream outputStream, bool populateCache)
     {
         await Task.Run(() =>
         {
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
-
-            var entry = archive.GetEntry(entryName);
-            if (entry is null)
-            {
-                throw new InvalidOperationException($"Could not find entry '{entryName}' in archive");
-            }
-
-            using var entryStream = entry.Open();
-            entryStream.CopyTo(outputStream);
-        });
-    }
-
-    #endregion
-
-    #region CBR (RAR) Operations
-
-    private static async Task<List<string>> BuildCbrPageNamesAsync(string filePath)
-    {
-        return await Task.Run(() =>
-        {
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = RarArchive.OpenArchive(stream);
-            return archive.Entries
-                .Where(e => !e.IsDirectory &&
-                    !ComicConstants.IsIgnoredImportPath(e.Key ?? string.Empty) &&
-                    IsImageFile(e.Key ?? string.Empty))
-                .Select(e => e.Key ?? string.Empty)
-                .OrderBy(name => name, NaturalPathComparer.Instance)
-                .ToList();
-        });
-    }
-
-    private async Task CopyCbrPageAsync(string filePath, int pageIndex, string entryName, List<string> sortedNames, Stream outputStream, bool populateCache)
-    {
-        await Task.Run(() =>
-        {
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = RarArchive.OpenArchive(stream);
+            using var archive = OpenArchive(filePath, format);
 
             if (archive.IsSolid)
             {
-                using var reader = archive.ExtractAllEntries();
-                CopyPageFromSolidReader(reader.MoveToNextEntry, () => (reader.Entry.IsDirectory, reader.Entry.Key), reader.OpenEntryStream, filePath, pageIndex, entryName, sortedNames, outputStream, populateCache);
+                CopyPageFromSolidArchive(archive, filePath, pageIndex, entryName, sortedNames, outputStream, populateCache);
                 return;
             }
 
-            var entry = archive.Entries.FirstOrDefault(e => e.Key == entryName);
-            if (entry is null)
-            {
-                throw new InvalidOperationException($"Could not find entry '{entryName}' in archive");
-            }
-
-            using var entryStream = entry.OpenEntryStream();
-            if (entryStream is null)
-            {
-                throw new InvalidOperationException($"Could not extract entry '{entryName}' from CBR archive. The entry may be corrupted or use an unsupported compression method.");
-            }
-
+            // Non-solid archives support random access, no need to decompress everything before the entry
+            var entry = archive.FindEntry(entryName)
+                ?? throw new InvalidOperationException($"Could not find entry '{entryName}' in archive");
+            using var entryStream = archive.OpenEntry(entry);
             entryStream.CopyTo(outputStream);
         });
     }
@@ -826,9 +781,9 @@ public class ComicReaderService
     /// Solid archives (RAR/7z) can only be read sequentially: to get page N all entries before it have to be
     /// decompressed. Previously every page (and every prefetch of the previous/next page) started from the beginning
     /// of the archive, which makes reading a book quadratic. Pages close to the requested one are now put into the
-    /// page cache while passing them, so turning pages mostly hits the cache.
+    /// page cache while passing them, so turning pages mostly hits the cache. The pass stops right after the last wanted page.
     /// </summary>
-    private void CopyPageFromSolidReader(Func<bool> moveToNextEntry, Func<(bool IsDirectory, string? Key)> getCurrentEntry, Func<Stream> openEntryStream, string filePath, int pageIndex, string targetName, List<string> sortedNames, Stream outputStream, bool populateCache)
+    private void CopyPageFromSolidArchive(IComicArchive archive, string filePath, int pageIndex, string targetName, List<string> sortedNames, Stream outputStream, bool populateCache)
     {
         if (pageIndex < 0 || pageIndex >= sortedNames.Count)
         {
@@ -851,28 +806,22 @@ public class ComicReaderService
 
         var found = false;
         var entriesAfterTarget = 0;
-        while (wanted.Count > 0 && moveToNextEntry())
+        // Every entry is passed to the visitor (in a solid archive an entry that is not read costs no more than skipping it), so
+        // the pass can stop shortly after the target
+        archive.ReadEntriesUntil(_ => true, (entry, entryStream) =>
         {
-            var (isDirectory, entryKey) = getCurrentEntry();
-            if (isDirectory)
-            {
-                continue;
-            }
-
             if (found && ++entriesAfterTarget > SolidArchiveReadAhead + 2)
             {
                 // Don't decompress the rest of the archive when its physical order differs from the page order
-                break;
+                return false;
             }
 
-            var key = entryKey ?? string.Empty;
-            if (!wanted.Remove(key, out var index))
+            if (!wanted.Remove(entry.Name, out var index))
             {
-                continue;
+                return true;
             }
 
-            using var entryStream = openEntryStream();
-            if (key == targetName)
+            if (entry.Name == targetName)
             {
                 entryStream.CopyTo(outputStream);
                 found = true;
@@ -883,7 +832,9 @@ public class ComicReaderService
                 entryStream.CopyTo(memoryStream);
                 CachePageData(filePath, index, memoryStream.ToArray());
             }
-        }
+
+            return wanted.Count > 0;
+        });
 
         if (!found)
         {
@@ -897,92 +848,6 @@ public class ComicReaderService
         {
             return _pageCache.ContainsKey((filePath, pageIndex));
         }
-    }
-
-    #endregion
-
-    #region CB7 (7-Zip) Operations
-
-    private static async Task<List<string>> BuildCb7PageNamesAsync(string filePath)
-    {
-        return await Task.Run(() =>
-        {
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = SevenZipArchive.OpenArchive(stream);
-            return archive.Entries
-                .Where(e => !e.IsDirectory &&
-                    !ComicConstants.IsIgnoredImportPath(e.Key ?? string.Empty) &&
-                    IsImageFile(e.Key ?? string.Empty))
-                .Select(e => e.Key ?? string.Empty)
-                .OrderBy(name => name, NaturalPathComparer.Instance)
-                .ToList();
-        });
-    }
-
-    private async Task CopyCb7PageAsync(string filePath, int pageIndex, string entryName, List<string> sortedNames, Stream outputStream, bool populateCache)
-    {
-        await Task.Run(() =>
-        {
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = SevenZipArchive.OpenArchive(stream);
-
-            if (!archive.IsSolid)
-            {
-                // Non-solid archives support random access, no need to decompress everything before the entry
-                var entry = archive.Entries.FirstOrDefault(e => !e.IsDirectory && e.Key == entryName);
-                if (entry is null)
-                {
-                    throw new InvalidOperationException($"Could not find entry '{entryName}' in CB7 archive");
-                }
-
-                using var entryStream = entry.OpenEntryStream();
-                entryStream.CopyTo(outputStream);
-                return;
-            }
-
-            using var reader = archive.ExtractAllEntries();
-            CopyPageFromSolidReader(reader.MoveToNextEntry, () => (reader.Entry.IsDirectory, reader.Entry.Key), reader.OpenEntryStream, filePath, pageIndex, entryName, sortedNames, outputStream, populateCache);
-        });
-    }
-
-    #endregion
-
-    #region CBT (TAR) Operations
-
-    private static async Task<List<string>> BuildCbtPageNamesAsync(string filePath)
-    {
-        return await Task.Run(() =>
-        {
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = TarArchive.OpenArchive(stream);
-            return archive.Entries
-                .Where(e => !e.IsDirectory &&
-                    !ComicConstants.IsIgnoredImportPath(e.Key ?? string.Empty) &&
-                    IsImageFile(e.Key ?? string.Empty))
-                .Select(e => e.Key ?? string.Empty)
-                .OrderBy(name => name, NaturalPathComparer.Instance)
-                .ToList();
-        });
-    }
-
-    private static async Task CopyCbtPageAsync(string filePath, string entryName, Stream outputStream)
-    {
-        await Task.Run(() =>
-        {
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = TarArchive.OpenArchive(stream);
-
-            var entry = archive.Entries
-                .FirstOrDefault(e => !e.IsDirectory && e.Key == entryName);
-
-            if (entry is null)
-            {
-                throw new InvalidOperationException($"Could not find entry '{entryName}' in CBT archive");
-            }
-
-            using var entryStream = entry.OpenEntryStream();
-            entryStream.CopyTo(outputStream);
-        });
     }
 
     #endregion

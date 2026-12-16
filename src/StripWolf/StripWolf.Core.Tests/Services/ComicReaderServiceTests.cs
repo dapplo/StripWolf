@@ -539,4 +539,68 @@ public sealed class ComicReaderServiceTests
 
         await Assert.ThrowsAnyAsync<Exception>(() => host.Reader.GetPageAsync(path, 1));
     }
+
+    /// <summary>
+    /// RAR 2.x kept the archive comment inside the main header and checksums only its first 13 bytes, as unrar does; SharpCompress
+    /// alone refuses such files ("rar header crc mismatch"). Seen: "Aliens - Special.cbr", which StripWolf Server read and the app did
+    /// not. The app now reads archives with the server's reader (Dapplo.StripWolf.Archives).
+    /// </summary>
+    [Fact]
+    public async Task A_rar_2_archive_with_a_comment_in_its_main_header_is_read()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var original = await File.ReadAllBytesAsync(TestFiles.Get(TestFiles.Rar4), TestContext.Current.CancellationToken);
+        var path = host.Temp.Combine("Aliens - Special.cbr");
+        await File.WriteAllBytesAsync(path, WithMainHeaderComment(original, "Scanned for testing"u8.ToArray()), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["komga-1.png", "komga-2.png", "komga-3.png"], await host.Reader.GetPageNamesAsync(path));
+        var expected = await host.Reader.GetPageAsync(TestFiles.Get(TestFiles.Rar4), 2);
+        Assert.Equal(expected, await host.Reader.GetPageAsync(path, 2));
+    }
+
+    [Theory]
+    [MemberData(nameof(SolidArchives))]
+    public async Task GetPageAsync_SolidArchive_CachesThePagesAroundTheRequestedOne(string fixture)
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var path = TestFiles.Get(fixture);
+        var copy = host.Temp.Combine("gone" + Path.GetExtension(path));
+        File.Copy(path, copy);
+        var names = await host.Reader.GetPageNamesAsync(copy);
+
+        await host.Reader.GetPageAsync(copy, 1);
+
+        // The pages around page 1 came along in the same pass: reading them again needs no archive, so they are served from the
+        // cache even when the file is gone
+        File.Delete(copy);
+        for (var i = 0; i < names.Count; i++)
+        {
+            Assert.NotEmpty(await host.Reader.GetPageAsync(copy, i));
+        }
+    }
+
+    /// <summary>
+    /// A RAR 4 archive with <paramref name="comment"/> stored in its main header the RAR 2.x way: a stored COMM_HEAD subblock after
+    /// the 13 header bytes, flag 0x0002, the header CRC over the first 13 bytes only (as in StripWolf Server's tests)
+    /// </summary>
+    private static byte[] WithMainHeaderComment(byte[] rar, byte[] comment)
+    {
+        var block = new List<byte>();
+        var blockSize = 13 + comment.Length;
+        block.AddRange([0, 0, 0x75, 0, 0]);
+        block.AddRange(BitConverter.GetBytes((ushort)blockSize));
+        block.AddRange(BitConverter.GetBytes((ushort)comment.Length));
+        block.Add(0x14);
+        block.Add(0x30);
+        block.AddRange(BitConverter.GetBytes((ushort)System.IO.Hashing.Crc32.HashToUInt32(comment)));
+        block.AddRange(comment);
+        var blockBytes = block.ToArray();
+        BitConverter.GetBytes((ushort)System.IO.Hashing.Crc32.HashToUInt32(blockBytes.AsSpan(2))).CopyTo(blockBytes, 0);
+
+        var main = rar.AsSpan(7, 13).ToArray();
+        main[3] |= 0x02;
+        BitConverter.GetBytes((ushort)(13 + blockBytes.Length)).CopyTo(main, 5);
+        BitConverter.GetBytes((ushort)System.IO.Hashing.Crc32.HashToUInt32(main.AsSpan(2, 11))).CopyTo(main, 0);
+        return [.. rar.AsSpan(0, 7), .. main, .. blockBytes, .. rar.AsSpan(20)];
+    }
 }
