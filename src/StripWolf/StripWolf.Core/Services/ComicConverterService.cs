@@ -19,10 +19,9 @@
 
 using System.IO.Compression;
 using StripWolf.Core.Models;
-using SharpCompress.Archives.Rar;
-using SharpCompress.Archives.SevenZip;
-using SharpCompress.Archives.Tar;
-using SharpCompress.Readers;
+using StripWolf.Archives;
+using StripWolf.Formats.Archives;
+using StripWolf.Formats.Containers;
 using StripWolf.Formats.Sorting;
 
 namespace StripWolf.Core.Services;
@@ -75,18 +74,7 @@ public class ComicConverterService
             return false;
         }
 
-        try
-        {
-            using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (var archive = RarArchive.OpenArchive(stream))
-            {
-                return archive.IsSolid;
-            }
-        }
-        catch
-        {
-            return false;
-        }
+        return IsSolid(filePath, ComicArchiveType.Rar);
     }
 
     /// <summary>
@@ -99,10 +87,14 @@ public class ComicConverterService
             return false;
         }
 
+        return IsSolid(filePath, ComicArchiveType.SevenZip);
+    }
+
+    private static bool IsSolid(string filePath, ComicArchiveType archiveType)
+    {
         try
         {
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = SevenZipArchive.OpenArchive(stream);
+            using var archive = ComicArchive.Open(filePath, container: GetContainer(archiveType));
             return archive.IsSolid;
         }
         catch
@@ -110,6 +102,16 @@ public class ComicConverterService
             return false;
         }
     }
+
+    /// <summary>The container of an archive type, for the archive reader StripWolf Server uses (Dapplo.StripWolf.Archives)</summary>
+    private static ComicContainer GetContainer(ComicArchiveType archiveType) => archiveType switch
+    {
+        ComicArchiveType.Zip => ComicContainer.Zip,
+        ComicArchiveType.Rar => ComicContainer.Rar,
+        ComicArchiveType.SevenZip => ComicContainer.SevenZip,
+        ComicArchiveType.Tar => ComicContainer.Tar,
+        _ => throw new NotSupportedException("Unsupported comic archive format.")
+    };
 
     /// <summary>
     /// Checks if the file needs to be converted to CBZ for reading.
@@ -230,14 +232,13 @@ public class ComicConverterService
             _ => ComicFormat.Unknown
         };
 
-        return archiveType switch
+        var capture = await Task.Run(() =>
         {
-            ComicArchiveType.Zip => await AnalyzeZipArchiveForImportAsync(filePath, format),
-            ComicArchiveType.Rar => await AnalyzeRarArchiveForImportAsync(filePath, format),
-            ComicArchiveType.SevenZip => await AnalyzeSevenZipArchiveForImportAsync(filePath, format),
-            ComicArchiveType.Tar => await AnalyzeTarArchiveForImportAsync(filePath, format),
-            _ => throw new NotSupportedException("Unsupported comic archive format.")
-        };
+            using var archive = ComicArchive.Open(filePath, container: GetContainer(archiveType));
+            return archive.IsSolid ? CaptureSolidArchive(archive) : CaptureArchiveEntries(archive);
+        });
+
+        return capture.Build(filePath, format, new FileInfo(filePath).Length);
     }
 
     /// <summary>
@@ -249,14 +250,9 @@ public class ComicConverterService
         
         try
         {
-            return archiveType switch
-            {
-                ComicArchiveType.Zip => await ExtractComicInfoFromZipAsync(filePath),
-                ComicArchiveType.Rar => await ExtractComicInfoFromRarAsync(filePath),
-                ComicArchiveType.SevenZip => await ExtractComicInfoFromSevenZipAsync(filePath),
-                ComicArchiveType.Tar => await ExtractComicInfoFromTarAsync(filePath),
-                _ => null
-            };
+            return archiveType is ComicArchiveType.Zip or ComicArchiveType.Rar or ComicArchiveType.SevenZip or ComicArchiveType.Tar
+                ? await ExtractComicInfoFromArchiveAsync(filePath, archiveType)
+                : null;
         }
         catch
         {
@@ -312,139 +308,32 @@ public class ComicConverterService
         return capture.Build(cbzFilePath, ComicFormat.Cbz, new FileInfo(cbzFilePath).Length);
     }
 
-    private async Task<ComicImportData> AnalyzeArchiveForImportAsync(
-        Stream inputStream,
-        ComicArchiveType archiveType,
-        ComicFormat format,
-        string filePath)
-    {
-        var capture = await Task.Run(() =>
-        {
-            if (inputStream.CanSeek)
-            {
-                inputStream.Position = 0;
-            }
-
-            using var reader = ReaderFactory.OpenReader(inputStream, new ReaderOptions
-            {
-                LeaveStreamOpen = true,
-                ExtensionHint = GetExtensionHint(archiveType)
-            });
-            using var comicImportCapture = new ComicImportCapture();
-
-            while (reader.MoveToNextEntry())
-            {
-                if (reader.Entry.IsDirectory)
-                {
-                    continue;
-                }
-
-                var safeEntryName = GetSafeEntryName(reader.Entry.Key ?? string.Empty);
-                if (!ShouldIncludeEntry(safeEntryName))
-                {
-                    continue;
-                }
-
-                using var entryStream = reader.OpenEntryStream();
-                comicImportCapture.ProcessEntry(safeEntryName, entryStream);
-            }
-
-            return comicImportCapture.Detach();
-        });
-
-        return capture.Build(filePath, format, new FileInfo(filePath).Length);
-    }
-
-    private async Task<ComicImportData> AnalyzeZipArchiveForImportAsync(string filePath, ComicFormat format)
-    {
-        var capture = await Task.Run(() =>
-        {
-            using var archive = ZipFile.OpenRead(filePath);
-            return CaptureArchiveEntries(
-                archive.Entries,
-                entry => entry.FullName,
-                entry => entry.FullName.EndsWith("/", StringComparison.Ordinal),
-                entry => entry.Open());
-        });
-
-        return capture.Build(filePath, format, new FileInfo(filePath).Length);
-    }
-
-    private async Task<ComicImportData> AnalyzeRarArchiveForImportAsync(string filePath, ComicFormat format)
-    {
-        await using var inputStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        using var archive = RarArchive.OpenArchive(inputStream);
-        if (archive.IsSolid)
-        {
-            inputStream.Position = 0;
-            return await AnalyzeArchiveForImportAsync(inputStream, ComicArchiveType.Rar, format, filePath);
-        }
-
-        var capture = await Task.Run(() =>
-        {
-            return CaptureArchiveEntries(
-                archive.Entries,
-                entry => entry.Key,
-                entry => entry.IsDirectory,
-                entry => entry.OpenEntryStream());
-        });
-
-        return capture.Build(filePath, format, new FileInfo(filePath).Length);
-    }
-
-    private async Task<ComicImportData> AnalyzeSevenZipArchiveForImportAsync(string filePath, ComicFormat format)
-    {
-        var capture = await Task.Run(() =>
-        {
-            using var inputStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = SevenZipArchive.OpenArchive(inputStream);
-            return CaptureArchiveEntries(
-                archive.Entries,
-                entry => entry.Key,
-                entry => entry.IsDirectory,
-                entry => entry.OpenEntryStream());
-        });
-
-        return capture.Build(filePath, format, new FileInfo(filePath).Length);
-    }
-
-    private async Task<ComicImportData> AnalyzeTarArchiveForImportAsync(string filePath, ComicFormat format)
-    {
-        var capture = await Task.Run(() =>
-        {
-            using var inputStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var archive = TarArchive.OpenArchive(inputStream);
-            return CaptureArchiveEntries(
-                archive.Entries,
-                entry => entry.Key,
-                entry => entry.IsDirectory,
-                entry => entry.OpenEntryStream());
-        });
-
-        return capture.Build(filePath, format, new FileInfo(filePath).Length);
-    }
-
-    private static ComicImportCapture CaptureArchiveEntries<TEntry>(
-        IEnumerable<TEntry> entries,
-        Func<TEntry, string?> getEntryKey,
-        Func<TEntry, bool> isDirectory,
-        Func<TEntry, Stream> openEntryStream)
-        where TEntry : class
+    /// <summary>
+    /// A solid archive in one sequential pass: every included entry goes through the capture (ComicInfo, page count, cover).
+    /// </summary>
+    private static ComicImportCapture CaptureSolidArchive(IComicArchive archive)
     {
         using var capture = new ComicImportCapture();
-        TEntry? comicInfoEntry = null;
-        TEntry? coverEntry = null;
+        archive.ReadEntries(
+            entry => ShouldIncludeEntry(GetSafeEntryName(entry.Name)),
+            (entry, entryStream) => capture.ProcessEntry(GetSafeEntryName(entry.Name), entryStream));
+        return capture.Detach();
+    }
+
+    /// <summary>
+    /// A random-access archive: the entry list gives the page count and the cover; only ComicInfo.xml and the cover are read.
+    /// </summary>
+    private static ComicImportCapture CaptureArchiveEntries(IComicArchive archive)
+    {
+        using var capture = new ComicImportCapture();
+        ComicArchiveEntry? comicInfoEntry = null;
+        ComicArchiveEntry? coverEntry = null;
         string? coverEntryName = null;
         var pageCount = 0;
 
-        foreach (var entry in entries)
+        foreach (var entry in archive.Entries)
         {
-            if (isDirectory(entry))
-            {
-                continue;
-            }
-
-            var safeEntryName = GetSafeEntryName(getEntryKey(entry) ?? string.Empty);
+            var safeEntryName = GetSafeEntryName(entry.Name);
             if (!ShouldIncludeEntry(safeEntryName))
             {
                 continue;
@@ -470,13 +359,13 @@ public class ComicConverterService
 
         if (comicInfoEntry is not null)
         {
-            using var comicInfoStream = openEntryStream(comicInfoEntry);
+            using var comicInfoStream = archive.OpenEntry(comicInfoEntry);
             capture.SetComicInfo(ParseComicInfo(comicInfoStream));
         }
 
         if (coverEntry is not null && coverEntryName is not null)
         {
-            using var coverStream = openEntryStream(coverEntry);
+            using var coverStream = archive.OpenEntry(coverEntry);
             capture.SetCover(coverEntryName, coverStream);
         }
 
@@ -490,46 +379,24 @@ public class ComicConverterService
         ZipArchive outputArchive,
         IProgress<double>? progress)
     {
-        if (inputStream.CanSeek)
-        {
-            inputStream.Position = 0;
-        }
-
-        // SharpCompress has no forward-only reader for 7z (ReaderFactory throws "Cannot determine compressed stream type"),
-        // 7z is read through the archive API, which also handles solid archives sequentially via ExtractAllEntries.
-        using var sevenZipArchive = archiveType == ComicArchiveType.SevenZip
-            ? SevenZipArchive.OpenArchive(inputStream, new ReaderOptions { LeaveStreamOpen = true })
-            : null;
-        using var reader = sevenZipArchive is not null
-            ? sevenZipArchive.ExtractAllEntries()
-            : ReaderFactory.OpenReader(inputStream, new ReaderOptions
-            {
-                LeaveStreamOpen = true,
-                ExtensionHint = GetExtensionHint(archiveType)
-            });
+        // One sequential pass, so solid archives are decompressed only once
+        using var archive = ComicArchive.Open(inputStream, leaveOpen: true, container: GetContainer(archiveType));
+        var included = archive.Entries.Count(entry => ShouldIncludeEntry(GetSafeEntryName(entry.Name)));
+        var done = 0;
         using var comicImportCapture = new ComicImportCapture();
-        while (reader.MoveToNextEntry())
-        {
-            if (reader.Entry.IsDirectory)
+        archive.ReadEntries(
+            entry => ShouldIncludeEntry(GetSafeEntryName(entry.Name)),
+            (entry, entryStream) =>
             {
-                continue;
-            }
-
-            var safeEntryName = GetSafeEntryName(reader.Entry.Key ?? string.Empty);
-            if (!ShouldIncludeEntry(safeEntryName))
-            {
-                continue;
-            }
-
-            using var entryStream = reader.OpenEntryStream();
-            using var bufferedEntryStream = RecyclableStreamManagerProvider.Manager.GetStream(nameof(ComicConverterService));
-            entryStream.CopyTo(bufferedEntryStream);
-            bufferedEntryStream.Position = 0;
-            comicImportCapture.ProcessEntry(safeEntryName, bufferedEntryStream);
-            bufferedEntryStream.Position = 0;
-            CopyEntryToZip(bufferedEntryStream, outputArchive, safeEntryName);
-            ReportStreamingProgress(progress, inputStream);
-        }
+                var safeEntryName = GetSafeEntryName(entry.Name);
+                using var bufferedEntryStream = RecyclableStreamManagerProvider.Manager.GetStream(nameof(ComicConverterService));
+                entryStream.CopyTo(bufferedEntryStream);
+                bufferedEntryStream.Position = 0;
+                comicImportCapture.ProcessEntry(safeEntryName, bufferedEntryStream);
+                bufferedEntryStream.Position = 0;
+                CopyEntryToZip(bufferedEntryStream, outputArchive, safeEntryName);
+                progress?.Report((double)++done / Math.Max(1, included));
+            });
 
         progress?.Report(1);
         return comicImportCapture.Detach();
@@ -565,34 +432,6 @@ public class ComicConverterService
             ".bmp" or ".tif" or ".tiff" or ".xml" => CompressionLevel.Optimal,
             _ when ComicConstants.IsImageFile(entryName) => CompressionLevel.NoCompression,
             _ => CompressionLevel.Optimal
-        };
-    }
-
-    private static void ReportStreamingProgress(IProgress<double>? progress, Stream inputStream)
-    {
-        if (progress is null || !inputStream.CanSeek)
-        {
-            return;
-        }
-
-        var length = inputStream.Length;
-        if (length <= 0)
-        {
-            return;
-        }
-
-        progress.Report(Math.Min(1, (double)inputStream.Position / length));
-    }
-
-    private static string GetExtensionHint(ComicArchiveType archiveType)
-    {
-        return archiveType switch
-        {
-            ComicArchiveType.Rar => ".cbr",
-            ComicArchiveType.SevenZip => ".cb7",
-            ComicArchiveType.Tar => ".cbt",
-            ComicArchiveType.Zip => ".cbz",
-            _ => string.Empty
         };
     }
 
@@ -720,136 +559,24 @@ public class ComicConverterService
     }
     #region ComicInfo Extraction
 
-    private static async Task<ComicInfo?> ExtractComicInfoFromZipAsync(string filePath)
+    private static async Task<ComicInfo?> ExtractComicInfoFromArchiveAsync(string filePath, ComicArchiveType archiveType)
     {
         return await Task.Run(() =>
         {
-            using (var archive = ZipFile.OpenRead(filePath))
-            {
-                var entry = archive.Entries.FirstOrDefault(e => 
-                    !ComicConstants.IsIgnoredImportPath(e.FullName) &&
-                    Path.GetFileName(e.FullName).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase));
-                
-                if (entry is null)
+            using var archive = ComicArchive.Open(filePath, container: GetContainer(archiveType));
+            ComicInfo? comicInfo = null;
+            // The first ComicInfo.xml in archive order; a solid archive is read only up to it
+            archive.ReadEntriesUntil(
+                entry => !ComicConstants.IsIgnoredImportPath(entry.Name) &&
+                         Path.GetFileName(entry.Name).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase),
+                (_, entryStream) =>
                 {
-                    return null;
-                }
-
-                using (var stream = entry.Open())
-                using (var memoryStream = new MemoryStream())
-                {
-                    stream.CopyTo(memoryStream);
-                    return ParseComicInfo(memoryStream.ToArray());
-                }
-            }
-        });
-    }
-
-    private static async Task<ComicInfo?> ExtractComicInfoFromRarAsync(string filePath)
-    {
-        return await Task.Run(() =>
-        {
-            using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (var archive = RarArchive.OpenArchive(stream))
-            {
-                if (archive.IsSolid)
-                {
-                    // For solid archives, use reader interface
-                    using (var reader = archive.ExtractAllEntries())
-                    {
-                        while (reader.MoveToNextEntry())
-                        {
-                            if (!reader.Entry.IsDirectory && 
-                                !ComicConstants.IsIgnoredImportPath(reader.Entry.Key ?? string.Empty) &&
-                                Path.GetFileName(reader.Entry.Key ?? string.Empty).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase))
-                            {
-                                using (var entryStream = reader.OpenEntryStream())
-                                using (var memoryStream = new MemoryStream())
-                                {
-                                    entryStream.CopyTo(memoryStream);
-                                    return ParseComicInfo(memoryStream.ToArray());
-                                }
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    var entry = archive.Entries.FirstOrDefault(e => 
-                        !e.IsDirectory &&
-                        !ComicConstants.IsIgnoredImportPath(e.Key ?? string.Empty) &&
-                        Path.GetFileName(e.Key ?? string.Empty).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase));
-                    
-                    if (entry is not null)
-                    {
-                        using (var entryStream = entry.OpenEntryStream())
-                        using (var memoryStream = new MemoryStream())
-                        {
-                            entryStream.CopyTo(memoryStream);
-                            return ParseComicInfo(memoryStream.ToArray());
-                        }
-                    }
-                }
-
-                return null;
-            }
-        });
-    }
-
-    private static async Task<ComicInfo?> ExtractComicInfoFromSevenZipAsync(string filePath)
-    {
-        return await Task.Run(() =>
-        {
-            using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (var archive = SevenZipArchive.OpenArchive(stream))
-            {
-                using (var reader = archive.ExtractAllEntries())
-                {
-                    while (reader.MoveToNextEntry())
-                    {
-                        if (!reader.Entry.IsDirectory && 
-                            !ComicConstants.IsIgnoredImportPath(reader.Entry.Key ?? string.Empty) &&
-                            Path.GetFileName(reader.Entry.Key ?? string.Empty).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase))
-                        {
-                            using (var entryStream = reader.OpenEntryStream())
-                            using (var memoryStream = new MemoryStream())
-                            {
-                                entryStream.CopyTo(memoryStream);
-                                return ParseComicInfo(memoryStream.ToArray());
-                            }
-                        }
-                    }
-                }
-
-                return null;
-            }
-        });
-    }
-
-    private static async Task<ComicInfo?> ExtractComicInfoFromTarAsync(string filePath)
-    {
-        return await Task.Run(() =>
-        {
-            using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (var archive = TarArchive.OpenArchive(stream))
-            {
-                var entry = archive.Entries.FirstOrDefault(e => 
-                    !e.IsDirectory &&
-                    !ComicConstants.IsIgnoredImportPath(e.Key ?? string.Empty) &&
-                    Path.GetFileName(e.Key ?? string.Empty).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase));
-                
-                if (entry is null)
-                {
-                    return null;
-                }
-
-                using (var entryStream = entry.OpenEntryStream())
-                using (var memoryStream = new MemoryStream())
-                {
+                    using var memoryStream = new MemoryStream();
                     entryStream.CopyTo(memoryStream);
-                    return ParseComicInfo(memoryStream.ToArray());
-                }
-            }
+                    comicInfo = ParseComicInfo(memoryStream.ToArray());
+                    return false;
+                });
+            return comicInfo;
         });
     }
 

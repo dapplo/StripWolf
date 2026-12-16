@@ -36,6 +36,13 @@ internal static class TestFiles
     public const string Cbr = "comic.cbr";
     public const string CbrSolid = "comic_solid.cbr";
     public const string Pdf = "comic.pdf";
+
+    /// <summary>
+    /// A RAR 4 archive (the generated CBR fixtures are RAR 5) with three PNG pages, komga-1.png to komga-3.png: Komga's
+    /// <c>src/test/resources/archives/rar4.rar</c> (https://github.com/gotson/komga), MIT, Copyright (c) 2019 Gauthier Roebroeck,
+    /// unchanged. StripWolf Server's tests use the same file.
+    /// </summary>
+    public const string Rar4 = "rar4_komga.cbr";
     public const string Epub = "comic.epub";
 
     public const string ComicInfoTitle = "The Wolf Strip";

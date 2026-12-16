@@ -55,7 +55,8 @@
     <!-- For SQLite local storage -->
     <PackageReference Include="sqlite-net-pcl" />
     <!-- For CBR (RAR) file support -->
-    <PackageReference Include="SharpCompress" />
+    <!-- The archive readers shared with StripWolf Server (CBZ, CBR, CB7, CBT; brings SharpCompress) -->
+    <PackageReference Include="Dapplo.StripWolf.Archives" />
     <PackageReference Include="Dapplo.StripWolf.Server.Contracts" />
     <PackageReference Include="System.IO.Hashing" />
     <PackageReference Include="Dapplo.StripWolf.Formats" />

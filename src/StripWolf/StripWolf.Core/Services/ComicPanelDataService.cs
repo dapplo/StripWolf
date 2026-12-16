@@ -19,9 +19,6 @@
 
 
 using System.IO.Compression;
-using SharpCompress.Archives.Rar;
-using SharpCompress.Archives.SevenZip;
-using SharpCompress.Archives.Tar;
 using StripWolf.Core.Models;
 
 namespace StripWolf.Core.Services;
@@ -162,99 +159,25 @@ public class ComicPanelDataService
         static bool IsAcbfEntry(string? key) =>
             !string.IsNullOrEmpty(key) && ComicConstants.IsAcbfFile(key) && !ComicConstants.IsIgnoredImportPath(key);
 
-        switch (ComicReaderService.GetComicFormat(comicFilePath))
+        var format = ComicReaderService.GetComicFormat(comicFilePath);
+        if (format is not (ComicFormat.Cbz or ComicFormat.Cbr or ComicFormat.Cb7 or ComicFormat.Cbt))
         {
-            case ComicFormat.Cbz:
-            {
-                using var archive = ZipFile.OpenRead(comicFilePath);
-                var entry = archive.Entries
-                    .Where(e => IsAcbfEntry(e.FullName))
-                    .OrderBy(e => e.FullName, StringComparer.OrdinalIgnoreCase)
-                    .FirstOrDefault();
-                if (entry is null)
-                {
-                    return null;
-                }
-
-                using var entryStream = entry.Open();
-                return ReadDocument(entry.FullName, entryStream);
-            }
-            case ComicFormat.Cbr:
-            {
-                using var stream = new FileStream(comicFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                using var archive = RarArchive.OpenArchive(stream);
-                if (archive.IsSolid)
-                {
-                    using var reader = archive.ExtractAllEntries();
-                    while (reader.MoveToNextEntry())
-                    {
-                        if (!reader.Entry.IsDirectory && IsAcbfEntry(reader.Entry.Key))
-                        {
-                            using var entryStream = reader.OpenEntryStream();
-                            return ReadDocument(reader.Entry.Key!, entryStream);
-                        }
-                    }
-
-                    return null;
-                }
-
-                var entry = archive.Entries.FirstOrDefault(e => !e.IsDirectory && IsAcbfEntry(e.Key));
-                if (entry is null)
-                {
-                    return null;
-                }
-
-                using (var entryStream = entry.OpenEntryStream())
-                {
-                    return ReadDocument(entry.Key!, entryStream);
-                }
-            }
-            case ComicFormat.Cb7:
-            {
-                using var stream = new FileStream(comicFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                using var archive = SevenZipArchive.OpenArchive(stream);
-                if (archive.IsSolid)
-                {
-                    using var reader = archive.ExtractAllEntries();
-                    while (reader.MoveToNextEntry())
-                    {
-                        if (!reader.Entry.IsDirectory && IsAcbfEntry(reader.Entry.Key))
-                        {
-                            using var entryStream = reader.OpenEntryStream();
-                            return ReadDocument(reader.Entry.Key!, entryStream);
-                        }
-                    }
-
-                    return null;
-                }
-
-                var entry = archive.Entries.FirstOrDefault(e => !e.IsDirectory && IsAcbfEntry(e.Key));
-                if (entry is null)
-                {
-                    return null;
-                }
-
-                using (var entryStream = entry.OpenEntryStream())
-                {
-                    return ReadDocument(entry.Key!, entryStream);
-                }
-            }
-            case ComicFormat.Cbt:
-            {
-                using var stream = new FileStream(comicFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                using var archive = TarArchive.OpenArchive(stream);
-                var entry = archive.Entries.FirstOrDefault(e => !e.IsDirectory && IsAcbfEntry(e.Key));
-                if (entry is null)
-                {
-                    return null;
-                }
-
-                using var entryStream = entry.OpenEntryStream();
-                return ReadDocument(entry.Key!, entryStream);
-            }
-            default:
-                return null;
+            return null;
         }
+
+        using var archive = ComicReaderService.OpenArchive(comicFilePath, format);
+        var candidates = archive.Entries.Where(e => IsAcbfEntry(e.Name));
+        // In a ZIP the first by name, otherwise the first in archive order (a solid archive is read only up to it)
+        var entry = format == ComicFormat.Cbz
+            ? candidates.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault()
+            : candidates.FirstOrDefault();
+        if (entry is null)
+        {
+            return null;
+        }
+
+        using var entryStream = archive.OpenEntry(entry);
+        return ReadDocument(entry.Name, entryStream);
     }
 
     private static (string EntryName, AcbfDocument Document)? ReadDocument(string entryName, Stream entryStream)

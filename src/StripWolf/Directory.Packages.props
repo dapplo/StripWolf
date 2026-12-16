@@ -45,11 +45,12 @@
     <!-- For SQLite local storage -->
     <PackageVersion Include="sqlite-net-pcl" Version="1.11.285" />
     <!-- For CBR (RAR) file support -->
-    <PackageVersion Include="SharpCompress" Version="0.50.11" />
+    <PackageVersion Include="SharpCompress" Version="0.50.12" />
     <!-- The StripWolf Server API types, published by dapplo/StripWolf-Server (docs/packages.md there) -->
     <PackageVersion Include="Dapplo.StripWolf.Server.Contracts" Version="2.7.0" />
     <!-- The comic file formats shared with StripWolf Server (ComicInfo, ACBF, page order, image headers), published by dapplo/StripWolf-Server -->
-    <PackageVersion Include="Dapplo.StripWolf.Formats" Version="1.6.0" />
+    <PackageVersion Include="Dapplo.StripWolf.Formats" Version="1.7.0" />
+    <PackageVersion Include="Dapplo.StripWolf.Archives" Version="1.0.0" />
     <!-- OpenCV for panel detection -->
     <PackageVersion Include="OpenCvSharp4" Version="4.13.0.20261107" />
     <PackageVersion Include="OpenCvSharp4.runtime.win" Version="4.13.0.20261107" />
