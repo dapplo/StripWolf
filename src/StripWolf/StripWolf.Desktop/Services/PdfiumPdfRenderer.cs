@@ -334,7 +334,7 @@ public class PdfiumPdfRenderer : IPdfRenderer
 
         public Task RenderPageToJpegAsync(int pageIndex, Stream outputStream)
         {
-            return Task.Run(() => RenderPageToJpeg(pageIndex, outputStream, renderDpi, jpegQuality));
+            return Task.Run(() => RenderPage(pageIndex, outputStream, original: false));
         }
 
         /// <summary>
@@ -344,112 +344,177 @@ public class PdfiumPdfRenderer : IPdfRenderer
         /// </summary>
         public Task<string> RenderPageOriginalAsync(int pageIndex, Stream outputStream) => Task.Run(() =>
         {
-            var (jpeg, dpi) = AnalyzePage(pageIndex);
-            if (jpeg is not null && IsPlainJpeg(jpeg))
-            {
-                outputStream.Write(jpeg);
-                return ".jpg";
-            }
-
-            RenderPageToJpeg(pageIndex, outputStream, Math.Max(dpi, renderDpi), Math.Max(EditJpegQuality, jpegQuality));
+            RenderPage(pageIndex, outputStream, original: true);
             return ".jpg";
         });
 
         private const int EditDpi = 300;
         private const int MaxEditDpi = 600;
         private const int EditJpegQuality = 95;
+        private const int PageObjectText = 1; // FPDF_PAGEOBJ_TEXT
         private const int PageObjectImage = 3; // FPDF_PAGEOBJ_IMAGE
+        private const int TextRenderModeInvisible = 3; // FPDF_TEXTRENDERMODE_INVISIBLE, the OCR layer of scans
 
         /// <summary>
-        /// The raw JPEG of a page that is one image covering the whole page (else null), and the DPI to render it at
+        /// What the analysis of a page found
         /// </summary>
-        private (byte[]? Jpeg, int Dpi) AnalyzePage(int pageIndex)
+        /// <param name="Image">The largest image of the page, null when it has none</param>
+        /// <param name="ImageDpi">The resolution the largest image is drawn at, 0 when unknown</param>
+        /// <param name="FullPageJpeg">The page is just this image covering all of it, upright and stored as JPEG</param>
+        /// <param name="Crop">The page is one picture with margins: the picture, in points from the page's top left
+        /// corner, and its own size in pixels</param>
+        private readonly record struct PageLayout(FpdfPageobjectT? Image, double ImageDpi, bool FullPageJpeg, PageCrop? Crop);
+
+        private readonly record struct PageCrop(double Left, double Top, double Width, double Height, int PixelWidth, int PixelHeight, bool UprightJpeg);
+
+        /// <summary>
+        /// Looks at the objects of a page: a page that is a single image covering it can be copied as it is, a page that
+        /// is a single image with margins (a scan centered on a page of another shape) is cut to the image
+        /// </summary>
+        private static PageLayout AnalyzePage(FpdfPageT page)
         {
-            lock (PdfiumLock)
+            using var box = new FS_RECTF_();
+            if (fpdfview.FPDF_GetPageBoundingBox(page, box) == 0 || box.Right <= box.Left || box.Top <= box.Bottom)
             {
-                var document = OpenDocument(pdfFilePath);
-                FpdfPageT? page = null;
-                try
+                return default;
+            }
+
+            float pageLeft = box.Left, pageTop = box.Top, pageWidth = box.Right - box.Left, pageHeight = box.Top - box.Bottom;
+            int count = fpdf_edit.FPDFPageCountObjects(page);
+            FpdfPageobjectT? largest = null;
+            double largestArea = 0;
+            int images = 0, others = 0;
+            uint largestPixelWidth = 0, largestPixelHeight = 0;
+            float left = 0, bottom = 0, right = 0, top = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var item = fpdf_edit.FPDFPageGetObject(page, i);
+                if (item == null)
                 {
-                    page = fpdfview.FPDF_LoadPage(document, pageIndex);
-                    if (page == null)
-                    {
-                        return (null, EditDpi);
-                    }
-
-                    float pageWidth = fpdfview.FPDF_GetPageWidthF(page), pageHeight = fpdfview.FPDF_GetPageHeightF(page);
-                    int count = fpdf_edit.FPDFPageCountObjects(page);
-                    FpdfPageobjectT? largest = null;
-                    double largestArea = 0, dpi = 0;
-                    int images = 0;
-                    float left = 0, bottom = 0, right = 0, top = 0;
-                    for (int i = 0; i < count; i++)
-                    {
-                        var item = fpdf_edit.FPDFPageGetObject(page, i);
-                        if (item == null || fpdf_edit.FPDFPageObjGetType(item) != PageObjectImage)
-                        {
-                            continue;
-                        }
-
-                        images++;
-                        float l = 0, b = 0, r = 0, t = 0;
-                        uint pixelWidth = 0, pixelHeight = 0;
-                        if (fpdf_edit.FPDFPageObjGetBounds(item, ref l, ref b, ref r, ref t) == 0 ||
-                            fpdf_edit.FPDFImageObjGetImagePixelSize(item, ref pixelWidth, ref pixelHeight) == 0)
-                        {
-                            continue;
-                        }
-
-                        double area = (r - l) * (double)(t - b);
-                        if (area > largestArea && r > l)
-                        {
-                            largestArea = area;
-                            largest = item;
-                            (left, bottom, right, top) = (l, b, r, t);
-                            dpi = pixelWidth / ((r - l) / 72.0);
-                        }
-                    }
-
-                    int renderAt = dpi > 0 ? (int)Math.Clamp(dpi, EditDpi, MaxEditDpi) : EditDpi;
-                    // Only one object on the page, an image covering (nearly) all of it, upright, stored as JPEG
-                    bool fullPage = count == 1 && images == 1 && largest is not null && pageWidth > 0 && pageHeight > 0 &&
-                                    largestArea >= 0.97 * pageWidth * pageHeight &&
-                                    left <= pageWidth * 0.02 && bottom <= pageHeight * 0.02 &&
-                                    right >= pageWidth * 0.98 && top >= pageHeight * 0.98;
-                    if (!fullPage || !IsOnlyFilter(largest!, "DCTDecode"))
-                    {
-                        return (null, renderAt);
-                    }
-
-                    var length = (int)fpdf_edit.FPDFImageObjGetImageDataRaw(largest!, IntPtr.Zero, 0);
-                    if (length <= 0)
-                    {
-                        return (null, renderAt);
-                    }
-
-                    var data = new byte[length];
-                    var handle = GCHandle.Alloc(data, GCHandleType.Pinned);
-                    try
-                    {
-                        fpdf_edit.FPDFImageObjGetImageDataRaw(largest!, handle.AddrOfPinnedObject(), (ulong)length);
-                    }
-                    finally
-                    {
-                        handle.Free();
-                    }
-
-                    return (data, renderAt);
+                    continue;
                 }
-                finally
-                {
-                    if (page != null)
-                    {
-                        fpdfview.FPDF_ClosePage(page);
-                    }
 
-                    fpdfview.FPDF_CloseDocument(document);
+                var type = fpdf_edit.FPDFPageObjGetType(item);
+                if (type == PageObjectText && (int)fpdf_edit.FPDFTextObjGetTextRenderMode(item) == TextRenderModeInvisible)
+                {
+                    continue; // Invisible text (an OCR layer) does not show
+                }
+
+                if (type != PageObjectImage)
+                {
+                    others++;
+                    continue;
+                }
+
+                images++;
+                float l = 0, b = 0, r = 0, t = 0;
+                uint pixelWidth = 0, pixelHeight = 0;
+                if (fpdf_edit.FPDFPageObjGetBounds(item, ref l, ref b, ref r, ref t) == 0 ||
+                    fpdf_edit.FPDFImageObjGetImagePixelSize(item, ref pixelWidth, ref pixelHeight) == 0)
+                {
+                    continue;
+                }
+
+                double area = (r - l) * (double)(t - b);
+                if (area > largestArea && r > l && t > b)
+                {
+                    largestArea = area;
+                    largest = item;
+                    (left, bottom, right, top) = (l, b, r, t);
+                    (largestPixelWidth, largestPixelHeight) = (pixelWidth, pixelHeight);
                 }
             }
+
+            if (largest is null)
+            {
+                return default;
+            }
+
+            // The image's pixels along the page's sides: an image turned by a quarter has its width upright
+            bool quarterTurned = IsQuarterTurned(largest);
+            double pixelsAcross = quarterTurned ? largestPixelHeight : largestPixelWidth;
+            double pixelsDown = quarterTurned ? largestPixelWidth : largestPixelHeight;
+            double dpi = pixelsAcross / ((right - left) / 72.0);
+            bool onlyImage = images == 1 && others == 0;
+            bool upright = IsUpright(largest);
+            bool jpeg = onlyImage && upright && IsOnlyFilter(largest, "DCTDecode") && !IsClipped(largest);
+
+            // Only the image on the page, covering (nearly) all of it
+            const float edge = 0.02f;
+            bool fullPage = onlyImage && largestArea >= 0.97 * pageWidth * pageHeight &&
+                            left <= pageLeft + pageWidth * edge && bottom <= box.Bottom + pageHeight * edge &&
+                            right >= box.Right - pageWidth * edge && top >= pageTop - pageHeight * edge;
+            if (fullPage)
+            {
+                return new PageLayout(largest, dpi, jpeg, null);
+            }
+
+            // One image with margins on a page that is not turned: cut the page to the image (where it is on the page)
+            double cropLeft = Math.Max(left, box.Left), cropRight = Math.Min(right, box.Right);
+            double cropBottom = Math.Max(bottom, box.Bottom), cropTop = Math.Min(top, box.Top);
+            if (!onlyImage || fpdf_edit.FPDFPageGetRotation(page) != 0 || cropRight <= cropLeft || cropTop <= cropBottom ||
+                !PdfPictureCrop.ShouldCrop(pageWidth, pageHeight, cropRight - cropLeft, cropTop - cropBottom))
+            {
+                return new PageLayout(largest, dpi, false, null);
+            }
+
+            // The JPEG can be used as it is only when all of it shows
+            const float slack = 0.5f;
+            bool whollyOnPage = left >= box.Left - slack && right <= box.Right + slack && bottom >= box.Bottom - slack && top <= box.Top + slack;
+            var crop = new PageCrop(cropLeft - pageLeft, pageTop - cropTop, cropRight - cropLeft, cropTop - cropBottom,
+                (int)Math.Round(pixelsAcross * (cropRight - cropLeft) / (right - left)),
+                (int)Math.Round(pixelsDown * (cropTop - cropBottom) / (top - bottom)),
+                jpeg && whollyOnPage);
+            return new PageLayout(largest, dpi, false, crop);
+        }
+
+        /// <summary>
+        /// The image is drawn the right way up: not turned, not mirrored (a PDF image is drawn upright with a positive
+        /// scale on both axes)
+        /// </summary>
+        private static bool IsUpright(FpdfPageobjectT image)
+        {
+            using var matrix = new FS_MATRIX_();
+            return fpdf_edit.FPDFPageObjGetMatrix(image, matrix) != 0 &&
+                   matrix.A > 0 && matrix.D > 0 && Math.Abs(matrix.B) < 1e-4 && Math.Abs(matrix.C) < 1e-4;
+        }
+
+        private static bool IsQuarterTurned(FpdfPageobjectT image)
+        {
+            using var matrix = new FS_MATRIX_();
+            return fpdf_edit.FPDFPageObjGetMatrix(image, matrix) != 0 &&
+                   Math.Abs(matrix.A) < 1e-4 && Math.Abs(matrix.D) < 1e-4 && matrix.B != 0 && matrix.C != 0;
+        }
+
+        /// <summary>
+        /// The image has a clip path, so possibly only a part of it shows
+        /// </summary>
+        private static bool IsClipped(FpdfPageobjectT image)
+        {
+            var clipPath = fpdf_transformpage.FPDFPageObjGetClipPath(image);
+            return clipPath != null && fpdf_transformpage.FPDFClipPathCountPaths(clipPath) > 0;
+        }
+
+        private static byte[]? ReadRawImage(FpdfPageobjectT image)
+        {
+            var length = (int)fpdf_edit.FPDFImageObjGetImageDataRaw(image, IntPtr.Zero, 0);
+            if (length <= 0)
+            {
+                return null;
+            }
+
+            var data = new byte[length];
+            var handle = GCHandle.Alloc(data, GCHandleType.Pinned);
+            try
+            {
+                fpdf_edit.FPDFImageObjGetImageDataRaw(image, handle.AddrOfPinnedObject(), (ulong)length);
+            }
+            finally
+            {
+                handle.Free();
+            }
+
+            return data;
         }
 
         private static bool IsOnlyFilter(FpdfPageobjectT image, string filter)
@@ -500,10 +565,15 @@ public class PdfiumPdfRenderer : IPdfRenderer
             ((IDisposable?)_pageBuffer)?.Dispose();
         }
 
-        private void RenderPageToJpeg(int pageIndex, Stream outputStream, int dpi, int quality)
+        /// <summary>
+        /// Writes a page as JPEG. A page that is one picture with margins is cut to the picture, never larger than the
+        /// picture's own pixels. In original quality the JPEG stored in the PDF is copied where it shows unchanged.
+        /// </summary>
+        private void RenderPage(int pageIndex, Stream outputStream, bool original)
         {
             int widthInPixels;
             int heightInPixels;
+            int quality = original ? Math.Max(EditJpegQuality, jpegQuality) : jpegQuality;
             PinnedBgra32Buffer pixelBuffer;
 
             // Only the PDFium part is done under the global lock, the JPEG encoding runs outside of it
@@ -517,20 +587,50 @@ public class PdfiumPdfRenderer : IPdfRenderer
                     page = fpdfview.FPDF_LoadPage(document, pageIndex);
                     if (page == null)
                     {
-                        // Note: the document used to leak in this case, the throw happened before the try/finally
                         throw new InvalidOperationException($"Failed to load page {pageIndex}");
                     }
 
+                    var layout = AnalyzePage(page);
+                    if (original && (layout.FullPageJpeg || layout.Crop is { UprightJpeg: true }) &&
+                        ReadRawImage(layout.Image!) is { } jpeg && IsPlainJpeg(jpeg))
+                    {
+                        outputStream.Write(jpeg);
+                        return;
+                    }
+
+                    var dpi = original
+                        ? Math.Max(layout.ImageDpi > 0 ? (int)Math.Clamp(layout.ImageDpi, EditDpi, MaxEditDpi) : EditDpi, renderDpi)
+                        : renderDpi;
                     var widthInPoints = fpdfview.FPDF_GetPageWidthF(page);
                     var heightInPoints = fpdfview.FPDF_GetPageHeightF(page);
                     var scale = dpi / 72.0;
-                    var maxPoints = Math.Max(widthInPoints, heightInPoints);
-                    if (maxPoints * scale > MaxRenderDimension)
+                    int startX = 0, startY = 0;
+                    if (layout.Crop is { } crop)
                     {
-                        scale = MaxRenderDimension / maxPoints;
+                        // The picture at no more than its own pixel size
+                        scale = Math.Min(scale, crop.PixelWidth / crop.Width);
+                        if (Math.Max(crop.Width, crop.Height) * scale > MaxRenderDimension)
+                        {
+                            scale = MaxRenderDimension / Math.Max(crop.Width, crop.Height);
+                        }
+
+                        widthInPixels = Math.Max(1, (int)Math.Round(crop.Width * scale));
+                        heightInPixels = Math.Max(1, (int)Math.Round(crop.Height * scale));
+                        startX = -(int)Math.Round(crop.Left * scale);
+                        startY = -(int)Math.Round(crop.Top * scale);
                     }
-                    widthInPixels = Math.Max(1, (int)(widthInPoints * scale));
-                    heightInPixels = Math.Max(1, (int)(heightInPoints * scale));
+                    else
+                    {
+                        var maxPoints = Math.Max(widthInPoints, heightInPoints);
+                        if (maxPoints * scale > MaxRenderDimension)
+                        {
+                            scale = MaxRenderDimension / maxPoints;
+                        }
+
+                        widthInPixels = Math.Max(1, (int)(widthInPoints * scale));
+                        heightInPixels = Math.Max(1, (int)(heightInPoints * scale));
+                    }
+
                     var stride = widthInPixels * 4; // BGRA, 4 bytes per pixel
                     pixelBuffer = EnsurePageBufferCapacity(stride * heightInPixels);
 
@@ -546,13 +646,14 @@ public class PdfiumPdfRenderer : IPdfRenderer
                         throw new InvalidOperationException($"Failed to create bitmap for page {pageIndex}");
                     }
 
+                    // The whole page is laid out at the scale, the bitmap shows the part from the start offset on
                     fpdfview.FPDFBitmapFillRect(bitmap, 0, 0, widthInPixels, heightInPixels, WhiteBackgroundColor);
                     fpdfview.FPDF_RenderPageBitmap(
                         bitmap,
                         page,
-                        0, 0,
-                        widthInPixels,
-                        heightInPixels,
+                        startX, startY,
+                        Math.Max(1, (int)Math.Round(widthInPoints * scale)),
+                        Math.Max(1, (int)Math.Round(heightInPoints * scale)),
                         0,
                         (int)(RenderFlags.RenderAnnotations | RenderFlags.LimitedImageCache));
                 }
