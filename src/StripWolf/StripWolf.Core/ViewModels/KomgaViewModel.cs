@@ -29,7 +29,6 @@ using StripWolf.Core.Data;
 using StripWolf.Core.Editing;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
-using StripWolf.Core.Models.StripWolfApi;
 using StripWolf.Core.Services;
 using StripWolf.Core.Resources;
 using System.Diagnostics.CodeAnalysis;
@@ -2161,7 +2160,7 @@ public partial class KomgaViewModel : ViewModelBase
             batched = batcher is not null && thumbnailId is not null;
             fetch = ct => KomgaThumbnailCache.GetOrFetchAsync(serverId, "series", seriesId,
                 batched
-                    ? (eTag, token) => batcher!.FetchAsync(ThumbnailBatchKind.Series, seriesId, eTag, () => single(eTag, token))
+                    ? (eTag, token) => batcher!.FetchAsync(ThumbnailBatchKinds.Series, seriesId, eTag, () => single(eTag, token))
                     : single,
                 ct, thumbnailId);
         }
@@ -2174,7 +2173,7 @@ public partial class KomgaViewModel : ViewModelBase
             batched = batcher is not null && thumbnailId is not null;
             fetch = ct => KomgaThumbnailCache.GetOrFetchAsync(serverId, "books", bookId,
                 batched
-                    ? (eTag, token) => batcher!.FetchAsync(ThumbnailBatchKind.Book, bookId, eTag, () => single(eTag, token))
+                    ? (eTag, token) => batcher!.FetchAsync(ThumbnailBatchKinds.Book, bookId, eTag, () => single(eTag, token))
                     : single,
                 ct, thumbnailId);
         }

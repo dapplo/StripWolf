@@ -746,7 +746,7 @@ public class ComicReaderService
             using var archive = OpenArchive(filePath, format);
             return archive.Entries
                 .Select(e => e.Name)
-                .Where(name => !ComicConstants.IsIgnoredImportPath(name) && IsImageFile(name))
+                .Where(PageEntries.IsPageByName)
                 .OrderBy(name => name, NaturalPathComparer.Instance)
                 .ToList();
         });
@@ -852,7 +852,6 @@ public class ComicReaderService
 
     #endregion
 
-    private static bool IsImageFile(string fileName) => ComicConstants.IsImageFile(fileName);
 
     private sealed class PageCacheEntry(byte[] data, LinkedListNode<(string, int)> node)
     {

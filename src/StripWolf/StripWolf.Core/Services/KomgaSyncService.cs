@@ -20,7 +20,6 @@
 using StripWolf.Core.Data;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
-using StripWolf.Core.Models.StripWolfApi;
 
 namespace StripWolf.Core.Services;
 

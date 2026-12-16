@@ -1312,24 +1312,24 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>
     /// The host (and port) of the address to confirm, empty while the typed address is not valid
     /// </summary>
-    public string PairingHost => PairingRules.TryNormalizeBaseUrl(PairingServerUrl, out var baseUrl) ? PairingRules.GetDisplayHost(baseUrl) : string.Empty;
+    public string PairingHost => PairingAddress.TryNormalize(PairingServerUrl, out var baseUrl, out _) ? PairingCodeRules.GetDisplayHost(baseUrl) : string.Empty;
 
     /// <summary>
     /// The address uses http: the code and the API key would travel unencrypted
     /// </summary>
-    public bool IsPairingPlainHttp => PairingRules.TryNormalizeBaseUrl(PairingServerUrl, out var baseUrl) && PairingRules.IsPlainHttp(baseUrl);
+    public bool IsPairingPlainHttp => PairingAddress.TryNormalize(PairingServerUrl, out var baseUrl, out _) && PairingCodeRules.IsPlainHttp(baseUrl);
 
     /// <summary>
     /// "This server is already configured, its API key will be replaced", empty for a new server
     /// </summary>
     public string PairingExistingServerText =>
-        PairingRules.TryNormalizeBaseUrl(PairingServerUrl, out var baseUrl) && StripWolfPairingService.FindServerWithBaseUrl(Servers, baseUrl) is { } existing
+        PairingAddress.TryNormalize(PairingServerUrl, out var baseUrl, out _) && StripWolfPairingService.FindServerWithBaseUrl(Servers, baseUrl) is { } existing
             ? string.Format(Loc.Instance.PairingExistingServer, existing.Name)
             : string.Empty;
 
     public bool CanConfirmPairing => !IsRedeemingPairing && !IsPairingDone && !IsPairingLinkInvalid
-                                     && PairingRules.TryNormalizeBaseUrl(PairingServerUrl, out _)
-                                     && (IsPairingFromLink || PairingRules.TryNormalizeCode(PairingCode, out _));
+                                     && PairingAddress.TryNormalize(PairingServerUrl, out _, out _)
+                                     && (IsPairingFromLink || PairingCodeRules.TryNormalizeCode(PairingCode, out _));
 
     /// <summary>
     /// "Pair with StripWolf Server" in the settings: enter the address and the short code shown next to the QR code
@@ -1374,14 +1374,14 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private async Task ConfirmPairingAsync()
     {
-        if (!PairingRules.TryNormalizeBaseUrl(PairingServerUrl, out var baseUrl))
+        if (!PairingAddress.TryNormalize(PairingServerUrl, out var baseUrl, out _))
         {
             PairingStatus = "✗ " + Loc.Instance.PairingInvalidAddress;
             return;
         }
 
         var code = IsPairingFromLink ? _pairingLinkCode : null;
-        if (code is null && !PairingRules.TryNormalizeCode(PairingCode, out code))
+        if (code is null && !PairingCodeRules.TryNormalizeCode(PairingCode, out code))
         {
             PairingStatus = "✗ " + Loc.Instance.PairingInvalidShortCode;
             return;
@@ -1419,7 +1419,7 @@ public partial class SettingsViewModel : ViewModelBase
             }
             await PersistServerAsync(server, existing);
 
-            Logger.Info($"Paired with StripWolf Server at {PairingRules.GetDisplayHost(baseUrl)} ({(existing is null ? "new server" : "API key of an existing server replaced")})");
+            Logger.Info($"Paired with StripWolf Server at {PairingCodeRules.GetDisplayHost(baseUrl)} ({(existing is null ? "new server" : "API key of an existing server replaced")})");
             if (!ReferenceEquals(_pairingCts, pairingCts))
             {
                 return;

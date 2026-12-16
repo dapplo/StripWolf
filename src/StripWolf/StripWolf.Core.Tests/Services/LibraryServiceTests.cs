@@ -756,4 +756,24 @@ public sealed class LibraryServiceTests
         Assert.Equal("Wolf_Strips 001", sanitized);
         Assert.DoesNotContain(sanitized, character => Path.GetInvalidFileNameChars().Contains(character));
     }
+
+    [Theory]
+    [InlineData("What? Now: \"Part 1\".cbz", "What_ Now_ _Part 1_.cbz")]
+    [InlineData("CON.cbz", "_CON.cbz")]
+    [InlineData("  spaced\tout  .CBZ", "spaced out.cbz")]
+    [InlineData("???", "___")]
+    [InlineData("", "comic")]
+    public void SanitizeFileName_FollowsTheServerRules(string input, string expected)
+    {
+        Assert.Equal(expected, LibraryService.SanitizeFileName(input));
+    }
+
+    [Fact]
+    public void SanitizeFileName_KeepsTheExtensionOfLongNames()
+    {
+        var sanitized = LibraryService.SanitizeFileName(new string('a', 400) + ".cbz");
+
+        Assert.EndsWith(".cbz", sanitized);
+        Assert.True(sanitized.Length <= 150);
+    }
 }

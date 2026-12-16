@@ -695,10 +695,6 @@ public sealed class EpubShadowConversionService
                string.Equals(fullFilePath, fullDirectoryPath, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string SanitizeFileName(string fileName)
-    {
-        var invalidChars = Path.GetInvalidFileNameChars();
-        return string.Join("_", fileName.Split(invalidChars, StringSplitOptions.RemoveEmptyEntries));
-    }
+    private static string SanitizeFileName(string fileName) => LibraryService.SanitizeFileName(fileName);
 }
 

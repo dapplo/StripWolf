@@ -28,6 +28,7 @@ using SixLabors.ImageSharp.Processing;
 using StripWolf.Core.Data;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
+using StripWolf.Formats.Naming;
 
 namespace StripWolf.Core.Services;
 
@@ -1529,11 +1530,26 @@ public class LibraryService
         });
     }
 
+    /// <summary>
+    /// A safe file name with the rules StripWolf Server uses (Dapplo.StripWolf.Formats): no path, no characters Windows, SMB shares
+    /// or Android storage refuse, no reserved names, at most <see cref="SafeFileNames.MaxLength"/> characters; a short extension
+    /// like ".cbz" is kept when the name is shortened.
+    /// </summary>
     internal static string SanitizeFileName(string fileName)
     {
-        var invalidChars = Path.GetInvalidFileNameChars();
-        return string.Join("_", fileName.Split(invalidChars, StringSplitOptions.RemoveEmptyEntries));
+        // A separator inside a title ("AC/DC") is part of the name, not a folder
+        var name = (fileName ?? string.Empty).Replace('/', '_').Replace('\\', '_');
+        var extension = Path.GetExtension(name);
+        if (extension.Length is < 2 or > 6 || extension.AsSpan(1).ContainsAnyExcept(AsciiLettersAndDigits))
+        {
+            extension = string.Empty;
+        }
+        var stem = SafeFileNames.Sanitize(name[..^extension.Length], "comic", SafeFileNames.MaxLength - extension.Length);
+        return stem + extension.ToLowerInvariant();
     }
+
+    private static readonly System.Buffers.SearchValues<char> AsciiLettersAndDigits =
+        System.Buffers.SearchValues.Create("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
 
     private static string GetKomgaDownloadExtension(KomgaBook book)
     {

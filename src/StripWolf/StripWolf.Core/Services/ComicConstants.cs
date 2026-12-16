@@ -18,6 +18,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using StripWolf.Formats.Containers;
+using StripWolf.Formats.Images;
 
 namespace StripWolf.Core.Services;
 
@@ -29,12 +30,9 @@ public static class ComicConstants
     private const string IgnoredImportDirectoryName = "__MACOSX";
 
     /// <summary>
-    /// Supported image file extensions for comic pages
+    /// Supported image file extensions for comic pages: the list StripWolf Server uses (Dapplo.StripWolf.Formats), so page numbers match
     /// </summary>
-    public static readonly string[] ImageExtensions = 
-    [
-        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tiff", ".tif", ".avif"
-    ];
+    public static readonly string[] ImageExtensions = [.. PageMediaTypes.ImageExtensions];
 
     /// <summary>
     /// Supported comic book file extensions
@@ -55,8 +53,7 @@ public static class ComicConstants
     /// </summary>
     public static bool IsImageFile(string fileName)
     {
-        var extension = Path.GetExtension(fileName).ToLowerInvariant();
-        return ImageExtensions.Contains(extension);
+        return PageMediaTypes.IsImageFileName(fileName);
     }
 
     /// <summary>

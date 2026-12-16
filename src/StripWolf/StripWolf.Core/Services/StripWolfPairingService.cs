@@ -24,7 +24,6 @@ using System.Text;
 using System.Text.Json;
 using StripWolf.Core.Data;
 using StripWolf.Core.Models;
-using StripWolf.Core.Models.StripWolfApi;
 
 namespace StripWolf.Core.Services;
 
@@ -175,7 +174,7 @@ public sealed class StripWolfPairingService
     /// </summary>
     public static KomgaServer? FindServerWithBaseUrl(IEnumerable<KomgaServer> servers, string baseUrl)
     {
-        return servers.FirstOrDefault(server => PairingRules.IsSameBaseUrl(server.BaseUrl, baseUrl));
+        return servers.FirstOrDefault(server => PairingCodeRules.IsSameBaseUrl(server.BaseUrl, baseUrl));
     }
 
     /// <summary>
@@ -202,7 +201,7 @@ public sealed class StripWolfPairingService
         var serverName = CleanDeviceName(response.ServerName) ?? "StripWolf Server";
         return new KomgaServer
         {
-            Name = $"{serverName} ({PairingRules.GetDisplayHost(baseUrl)})",
+            Name = $"{serverName} ({PairingCodeRules.GetDisplayHost(baseUrl)})",
             BaseUrl = baseUrl,
             ApiKey = response.ApiKey,
             Type = ServerType.StripWolf
@@ -212,18 +211,18 @@ public sealed class StripWolfPairingService
     /// <summary>
     /// Redeems a pairing code at a StripWolf Server.
     /// </summary>
-    /// <param name="baseUrl">The server address, already checked with <see cref="PairingRules.TryNormalizeBaseUrl"/></param>
-    /// <param name="code">The code, already checked with <see cref="PairingRules.TryNormalizeCode"/></param>
+    /// <param name="baseUrl">The server address, already checked with <see cref="PairingCodeRules.TryNormalizeBaseUrl"/></param>
+    /// <param name="code">The code, already checked with <see cref="PairingCodeRules.TryNormalizeCode"/></param>
     /// <param name="deviceName">The name of this device for the API key's comment</param>
     /// <param name="cancellationToken">Cancels the request</param>
     public async Task<PairingRedeemOutcome> RedeemAsync(string baseUrl, string code, string? deviceName, CancellationToken cancellationToken = default)
     {
-        if (!PairingRules.TryNormalizeBaseUrl(baseUrl, out var normalizedBaseUrl))
+        if (!PairingAddress.TryNormalize(baseUrl, out var normalizedBaseUrl, out _))
         {
             throw new ArgumentException("Not a valid StripWolf Server address", nameof(baseUrl));
         }
 
-        if (!PairingRules.TryNormalizeCode(code, out var normalizedCode))
+        if (!PairingCodeRules.TryNormalizeCode(code, out var normalizedCode))
         {
             return new PairingRedeemOutcome(PairingRedeemStatus.InvalidCode);
         }
@@ -261,12 +260,12 @@ public sealed class StripWolfPairingService
         }
         catch (HttpRequestException ex) when (ex.HttpRequestError == HttpRequestError.SecureConnectionError || HasInner<AuthenticationException>(ex))
         {
-            Logger.Info($"Pairing: TLS connection to {PairingRules.GetDisplayHost(normalizedBaseUrl)} failed: {ex.Message}");
+            Logger.Info($"Pairing: TLS connection to {PairingCodeRules.GetDisplayHost(normalizedBaseUrl)} failed: {ex.Message}");
             return new PairingRedeemOutcome(PairingRedeemStatus.CertificateError, Detail: ex.Message);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException)
         {
-            Logger.Info($"Pairing: {PairingRules.GetDisplayHost(normalizedBaseUrl)} could not be reached: {ex.Message}");
+            Logger.Info($"Pairing: {PairingCodeRules.GetDisplayHost(normalizedBaseUrl)} could not be reached: {ex.Message}");
             return new PairingRedeemOutcome(PairingRedeemStatus.Unreachable, Detail: ex.Message);
         }
     }

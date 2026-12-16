@@ -35,7 +35,7 @@ public sealed class PairingLinkTests
     [Fact]
     public void LongCodeConstant_HasTheLengthOfTheServerCode()
     {
-        Assert.Equal(PairingRules.LongCodeLength, LongCode.Length);
+        Assert.Equal(PairingCodeRules.LongCodeLength, LongCode.Length);
     }
 
     [Theory]
@@ -133,10 +133,10 @@ public sealed class PairingLinkTests
     [Fact]
     public void OverlongAddress_IsRejected()
     {
-        var url = "https://comics.example.org/" + new string('a', PairingRules.MaxBaseUrlLength);
+        var url = "https://comics.example.org/" + new string('a', PairingAddress.MaxLength);
         Assert.False(PairingLink.TryParse(Link(url), out _));
 
-        var longestAllowed = "https://comics.example.org/" + new string('a', PairingRules.MaxBaseUrlLength - "https://comics.example.org/".Length);
+        var longestAllowed = "https://comics.example.org/" + new string('a', PairingAddress.MaxLength - "https://comics.example.org/".Length);
         Assert.True(PairingLink.TryParse(Link(longestAllowed), out var link));
         Assert.Equal(longestAllowed, link.BaseUrl);
     }
@@ -152,7 +152,7 @@ public sealed class PairingLinkTests
     {
         // A homograph must not look like the name it imitates
         Assert.True(PairingLink.TryParse(Link("https://exаmple.org"), out var link)); // Cyrillic "а"
-        Assert.StartsWith("xn--", PairingRules.GetDisplayHost(link.BaseUrl), StringComparison.Ordinal);
+        Assert.StartsWith("xn--", PairingCodeRules.GetDisplayHost(link.BaseUrl), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class PairingLinkTests
     [InlineData(LongCode, LongCode)]
     public void Code_IsNormalized(string input, string expected)
     {
-        Assert.True(PairingRules.TryNormalizeCode(input, out var code));
+        Assert.True(PairingCodeRules.TryNormalizeCode(input, out var code));
         Assert.Equal(expected, code);
     }
 
@@ -184,7 +184,7 @@ public sealed class PairingLinkTests
     [InlineData("G-V-K-8-Y-6-8-R-------")]
     public void InvalidCode_IsRejected(string input)
     {
-        Assert.False(PairingRules.TryNormalizeCode(input, out _));
+        Assert.False(PairingCodeRules.TryNormalizeCode(input, out _));
     }
 
     [Theory]
@@ -192,7 +192,7 @@ public sealed class PairingLinkTests
     [InlineData("https://comics.example.org", false)]
     public void PlainHttp_IsDetected(string baseUrl, bool expected)
     {
-        Assert.Equal(expected, PairingRules.IsPlainHttp(baseUrl));
+        Assert.Equal(expected, PairingCodeRules.IsPlainHttp(baseUrl));
     }
 
     [Theory]
@@ -201,7 +201,7 @@ public sealed class PairingLinkTests
     [InlineData("http://192.168.1.20:80", "192.168.1.20")]
     public void DisplayHost_ShowsHostAndPort(string baseUrl, string expected)
     {
-        Assert.Equal(expected, PairingRules.GetDisplayHost(baseUrl));
+        Assert.Equal(expected, PairingCodeRules.GetDisplayHost(baseUrl));
     }
 
     [Theory]
@@ -212,7 +212,7 @@ public sealed class PairingLinkTests
     [InlineData("not a url", "not a url", false)]
     public void SameBaseUrl(string first, string second, bool expected)
     {
-        Assert.Equal(expected, PairingRules.IsSameBaseUrl(first, second));
+        Assert.Equal(expected, PairingCodeRules.IsSameBaseUrl(first, second));
     }
 
     [Theory]

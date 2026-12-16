@@ -18,7 +18,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using StripWolf.Core.Models.Komga;
-using StripWolf.Core.Models.StripWolfApi;
 
 namespace StripWolf.Core.Services;
 
@@ -69,7 +68,7 @@ public sealed class StripWolfThumbnailBatcher
     /// <summary>
     /// Fetches one cover as part of a batch
     /// </summary>
-    /// <param name="kind"><see cref="ThumbnailBatchKind.Series"/> or <see cref="ThumbnailBatchKind.Book"/></param>
+    /// <param name="kind"><see cref="ThumbnailBatchKinds.Series"/> or <see cref="ThumbnailBatchKinds.Book"/></param>
     /// <param name="id">The series or book id</param>
     /// <param name="cachedETag">The ETag of the cached cover, the server then answers "unchanged" when it is still current</param>
     /// <param name="fallback">The single request, used when the batch doesn't deliver this cover</param>

@@ -21,7 +21,6 @@ using System.Buffers;
 using System.IO.Hashing;
 using System.Net;
 using StripWolf.Core.Models;
-using StripWolf.Core.Models.StripWolfApi;
 
 namespace StripWolf.Core.Services;
 

@@ -21,7 +21,6 @@ using System.Text.Json.Serialization;
 using StripWolf.Core.Editing;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
-using StripWolf.Core.Models.StripWolfApi;
 using StripWolf.Core.Services;
 
 namespace StripWolf.Core.Data;
