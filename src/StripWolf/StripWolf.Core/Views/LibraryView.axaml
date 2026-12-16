@@ -650,6 +650,59 @@
                     </Grid>
                   </Button>
                   <TextBlock Text="{Binding Converting, Source={x:Static res:Loc.Instance}}" Foreground="Gray" HorizontalAlignment="Center" IsVisible="{Binding IsConverting, FallbackValue=False}"/>
+                  <!-- Upload to a StripWolf Server (local comics only), with the duplicate check -->
+                  <StackPanel Spacing="8" x:DataType="vm:ServerUploadViewModel" DataContext="{Binding Upload, ElementName=Root}"
+                              IsVisible="{Binding IsAvailable, FallbackValue=False}">
+                    <StackPanel Spacing="4" IsVisible="{Binding HasSeveralTargets}">
+                      <TextBlock Text="{Binding UploadTarget, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+                      <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" HorizontalAlignment="Stretch"
+                                IsEnabled="{Binding CanStart}"/>
+                    </StackPanel>
+                    <Button Command="{Binding StartCommand}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center"
+                            IsVisible="{Binding !IsAskingToOverride}">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                        <Image Source="{StaticResource Icon.Upload}" Width="18" Height="18" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding UploadToServer, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                      </Grid>
+                    </Button>
+                    <TextBlock Text="{Binding UploadOtherRunning, Source={x:Static res:Loc.Instance}}" Foreground="Gray" TextWrapping="Wrap" HorizontalAlignment="Center"
+                               IsVisible="{Binding IsBusyWithOther}"/>
+                    <StackPanel Spacing="4" IsVisible="{Binding !IsBusyWithOther}">
+                      <TextBlock Text="{Binding StatusText}" Foreground="Gray" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"
+                                 IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                      <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" IsIndeterminate="{Binding IsProgressIndeterminate}"
+                                   IsVisible="{Binding IsWorking}"/>
+                    </StackPanel>
+                    <Border Background="#33FFB74D" CornerRadius="4" Padding="12" IsVisible="{Binding IsAskingToOverride}">
+                      <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding OverrideQuestion}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        <ItemsControl ItemsSource="{Binding Duplicates}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                              <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" FontSize="13"/>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Border>
+                    <Grid ColumnDefinitions="*,*" IsVisible="{Binding IsAskingToOverride}">
+                      <Button Grid.Column="0" Margin="0,0,4,0" Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}" Command="{Binding CancelCommand}"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8"/>
+                      <Button Grid.Column="1" Margin="4,0,0,0" Command="{Binding UploadAnywayCommand}" Background="#E65100" Foreground="White"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8">
+                        <TextBlock Text="{Binding UploadAnyway, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap" TextAlignment="Center"/>
+                      </Button>
+                    </Grid>
+                    <Button Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}" Command="{Binding CancelCommand}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8">
+                      <Button.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                          <Binding Path="IsWorking"/>
+                          <Binding Path="!IsBusyWithOther"/>
+                        </MultiBinding>
+                      </Button.IsVisible>
+                    </Button>
+                  </StackPanel>
                   <TextBlock Text="{Binding KomgaFileReplacedShort, Source={x:Static res:Loc.Instance}}" Foreground="#FFB74D" TextWrapping="Wrap" HorizontalAlignment="Center"
                              IsVisible="{Binding RemoteFileReplaced, FallbackValue=False}"/>
                   <Button Command="{Binding UpdateFromKomgaCommand, ElementName=Root}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center"

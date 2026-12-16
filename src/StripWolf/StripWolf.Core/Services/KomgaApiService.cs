@@ -77,7 +77,7 @@ public sealed record KomgaServerCompatibility(bool SupportsSearchListApi, string
 /// <summary>
 /// Service for interacting with Komga API
 /// </summary>
-public class KomgaApiService : IDisposable
+public partial class KomgaApiService : IDisposable
 {
     private HttpClient? _httpClient;
     private KomgaServer? _currentServer;

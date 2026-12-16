@@ -2049,4 +2049,58 @@
   <data name="NotAStripWolfServer" xml:space="preserve">
     <value>Dieser Server hat nicht als StripWolf Server geantwortet. Wenn es ein Komga-Server ist, wähle Komga als Servertyp.</value>
   </data>
+  <data name="UploadToServer" xml:space="preserve">
+    <value>Auf den Server hochladen</value>
+  </data>
+  <data name="UploadTarget" xml:space="preserve">
+    <value>Hochladen nach</value>
+  </data>
+  <data name="UploadHashing" xml:space="preserve">
+    <value>Datei wird gelesen…</value>
+  </data>
+  <data name="UploadChecking" xml:space="preserve">
+    <value>Server wird gefragt, ob er diesen Comic schon hat…</value>
+  </data>
+  <data name="UploadUploading" xml:space="preserve">
+    <value>Wird hochgeladen… {0} %</value>
+  </data>
+  <data name="UploadStoring" xml:space="preserve">
+    <value>Der Server legt den Comic ab…</value>
+  </data>
+  <data name="UploadDuplicatesFound" xml:space="preserve">
+    <value>Dieser Comic scheint schon auf dem Server zu sein:</value>
+  </data>
+  <data name="UploadCannotCheck" xml:space="preserve">
+    <value>Dieser Server kann nicht auf doppelte Comics prüfen (StripWolf Server aktualisieren). Trotzdem hochladen?</value>
+  </data>
+  <data name="UploadAnyway" xml:space="preserve">
+    <value>Trotzdem hochladen</value>
+  </data>
+  <data name="UploadReasonFile" xml:space="preserve">
+    <value>gleiche Datei</value>
+  </data>
+  <data name="UploadReasonIsbn" xml:space="preserve">
+    <value>gleiche ISBN</value>
+  </data>
+  <data name="UploadReasonGtin" xml:space="preserve">
+    <value>gleicher Barcode</value>
+  </data>
+  <data name="UploadDone" xml:space="preserve">
+    <value>Nach {0} hochgeladen.</value>
+  </data>
+  <data name="UploadStillStoring" xml:space="preserve">
+    <value>Nach {0} hochgeladen. Der Server legt ihn noch ab.</value>
+  </data>
+  <data name="UploadFailed" xml:space="preserve">
+    <value>Hochladen fehlgeschlagen: {0}</value>
+  </data>
+  <data name="UploadTooLarge" xml:space="preserve">
+    <value>Die Datei ist zu groß für diesen Server.</value>
+  </data>
+  <data name="UploadCancelled" xml:space="preserve">
+    <value>Hochladen abgebrochen.</value>
+  </data>
+  <data name="UploadOtherRunning" xml:space="preserve">
+    <value>Ein anderer Comic wird gerade hochgeladen.</value>
+  </data>
 </root>
