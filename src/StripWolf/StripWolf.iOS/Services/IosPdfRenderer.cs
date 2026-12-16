@@ -19,6 +19,7 @@
 
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using CoreGraphics;
 using Foundation;
@@ -150,11 +151,21 @@ public class IosPdfRenderer : IPdfRenderer
             context.ScaleCTM((nfloat)scale, (nfloat)scale);
             context.DrawPDFPage(page);
 
-            using var cgImage = context.ToImage();
-            if (cgImage == null)
+            using var pageImage = context.ToImage();
+            if (pageImage == null)
             {
                 throw new InvalidOperationException($"Failed to extract image from context for page {pageIndex}");
             }
+
+            // A scan centered on a page of another shape: show the scan without the white bars around it. The first
+            // row of the context's memory is the top of the image, as in CGImage coordinates.
+            var bytesPerRow = (int)context.BytesPerRow;
+            var pixels = new byte[bytesPerRow * heightInPixels];
+            Marshal.Copy(context.Data, pixels, 0, pixels.Length);
+            var picture = PdfPictureCrop.FindPicture(pixels, widthInPixels, heightInPixels, bytesPerRow);
+            using var cgImage = picture is { } crop
+                ? pageImage.WithImageInRect(new CGRect(crop.X, crop.Y, crop.Width, crop.Height)) ?? pageImage
+                : pageImage;
 
             using var uiImage = UIImage.FromImage(cgImage);
             if (uiImage == null)

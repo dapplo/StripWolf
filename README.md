@@ -8,7 +8,7 @@ A cross-platform comic book reader built with Avalonia UI that supports offline 
 ## Features
 
 - **Local Comic Reading**: Read CBZ, CBR, CB7, CBT, PDF, and EPUB files stored on your device
-- **PDF Support**: Import PDF files - they are automatically converted to CBZ format for optimal viewing
+- **PDF Support**: Import PDF files - they are automatically converted to CBZ format for optimal viewing. A page that is one scanned picture with white margins (a scan centered on a page of another shape) is shown cut to the picture
 - **EPUB Support**: On supported platforms you can import EPUB files either by converting them to CBZ on import or by converting pages on demand while you read
 - **Extended Format Support**: Read CB7 (7-Zip) and CBT (TAR) archives natively, while solid RAR archives are automatically converted to CBZ for reliable reading
 - **ComicInfo.xml Support**: Automatically extracts and displays metadata from ComicInfo.xml files embedded in comic archives

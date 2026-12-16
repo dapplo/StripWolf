@@ -19,6 +19,7 @@
 
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Android.Graphics;
 using Android.Graphics.Pdf;
@@ -143,6 +144,21 @@ public class AndroidPdfRenderer : IPdfRenderer
 
             bitmap.EraseColor(Color.White);
             page.Render(bitmap, null, null, PdfRenderMode.ForDisplay);
+
+            // A scan centered on a page of another shape: show the scan without the white bars around it
+            var pixels = new int[widthInPixels * heightInPixels];
+            bitmap.GetPixels(pixels, 0, widthInPixels, 0, 0, widthInPixels, heightInPixels);
+            var picture = PdfPictureCrop.FindPicture(MemoryMarshal.AsBytes(pixels.AsSpan()), widthInPixels, heightInPixels, widthInPixels * 4);
+            if (picture is { } crop)
+            {
+                using var cropped = Bitmap.CreateBitmap(bitmap, crop.X, crop.Y, crop.Width, crop.Height);
+                if (cropped != null)
+                {
+                    cropped.Compress(Bitmap.CompressFormat.Jpeg!, jpegQuality, outputStream);
+                    return;
+                }
+            }
+
             bitmap.Compress(Bitmap.CompressFormat.Jpeg!, jpegQuality, outputStream);
         }
     }
