@@ -43,6 +43,10 @@ If you like the project, you can support me:
 | PDF | .pdf | ✅ Converted to CBZ |
 | EPUB | .epub | ✅ Supported on android (convert on import or convert while reading) |
 
+The archive type is read from the file's content, not its extension, so a ZIP named `.cbr` (or a RAR named `.cbz`) opens
+too. Archives are read with the same code as StripWolf Server (the `Dapplo.StripWolf.Archives` package), which also keeps the
+complete pages of a RAR that is cut off at the end.
+
 ### Supported Image Formats
 
 Comics can contain images in the following formats:
@@ -185,6 +189,11 @@ extras:
   `http://` addresses (the code and the key would travel unencrypted).
 - **Faster progress sync**: reading progress made offline is sent in one request (last change wins), instead of one request
   per book.
+- **Upload to server**: any comic on the device (imported, or downloaded from another server) can be sent to a StripWolf
+  Server from its comic information ("Upload to server"), into a library that takes uploads; the server files it into the
+  right series. StripWolf first asks the server whether it already has the comic (the same file, ISBN or barcode) and shows
+  the doubles; "Upload anyway" still sends it. The button shows only when a StripWolf Server is configured whose account may
+  upload, and never offers the server the comic came from. The upload continues when the dialog is closed.
 
 The server type is stored with the server and decides which API StripWolf uses; it never guesses per request. With a
 StripWolf Server every request goes to its own API (`/api/stripwolf/v1/...`), which offers everything Komga's API does plus
