@@ -277,9 +277,42 @@ public sealed class LocalImportService
             {
                 foreach (var entry in entries)
                 {
-                    _importQueueService.PendingImports.Add(entry.Pending);
+                    var list = _importQueueService.PendingImports;
+                    if (entry.Pending.IsFailed)
+                    {
+                        // Failed files stay at the top, so they are seen at a glance in a long import
+                        list.Insert(CountLeadingFailed(list), entry.Pending);
+                    }
+                    else
+                    {
+                        list.Add(entry.Pending);
+                    }
                 }
             });
+    }
+
+    /// <summary>
+    /// Moves a file whose import just failed up to the failed files at the top of the list (after the ones already there).
+    /// </summary>
+    private void MoveFailedToTop(PendingImport pending)
+    {
+        var list = _importQueueService.PendingImports;
+        var index = list.IndexOf(pending);
+        var failedAtTop = CountLeadingFailed(list);
+        if (index > failedAtTop)
+        {
+            list.Move(index, failedAtTop);
+        }
+    }
+
+    private static int CountLeadingFailed(IList<PendingImport> list)
+    {
+        var count = 0;
+        while (count < list.Count && list[count].IsFailed)
+        {
+            count++;
+        }
+        return count;
     }
 
     private Task InvokeOnUiThreadAsync(Action action)
@@ -604,7 +637,14 @@ public sealed class LocalImportService
         {
             _batchDone++;
         }
-        await InvokeOnUiThreadAsync(() => ApplyState(pending, job));
+        await InvokeOnUiThreadAsync(() =>
+        {
+            ApplyState(pending, job);
+            if (pending.IsFailed)
+            {
+                MoveFailedToTop(pending);
+            }
+        });
     }
 
     private async Task SaveAsync(ImportJob job)

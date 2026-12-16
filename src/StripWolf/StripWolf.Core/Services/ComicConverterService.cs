@@ -38,14 +38,18 @@ public class ComicConverterService
     /// </summary>
     public static ComicArchiveType GetArchiveType(string filePath)
     {
-        var extension = Path.GetExtension(filePath).ToLowerInvariant();
-        return extension switch
+        if (Path.GetExtension(filePath).Equals(".cba", StringComparison.OrdinalIgnoreCase))
         {
-            ".cbz" => ComicArchiveType.Zip,
-            ".cbr" => ComicArchiveType.Rar,
-            ".cb7" => ComicArchiveType.SevenZip,
-            ".cbt" => ComicArchiveType.Tar,
-            ".cba" => ComicArchiveType.Ace, // ACE is not supported by SharpCompress
+            return ComicArchiveType.Ace; // ACE is not supported by SharpCompress
+        }
+
+        // The content decides which archive a .cbz/.cbr/.cb7/.cbt really is (a .cbr is often a ZIP)
+        return ComicReaderService.GetComicFormat(filePath) switch
+        {
+            ComicFormat.Cbz => ComicArchiveType.Zip,
+            ComicFormat.Cbr => ComicArchiveType.Rar,
+            ComicFormat.Cb7 => ComicArchiveType.SevenZip,
+            ComicFormat.Cbt => ComicArchiveType.Tar,
             _ => ComicArchiveType.Unknown
         };
     }

@@ -17,11 +17,13 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Collections.Concurrent;
 using System.IO.Compression;
 using StripWolf.Core.Models;
 using SharpCompress.Archives.Rar;
 using SharpCompress.Archives.SevenZip;
 using SharpCompress.Archives.Tar;
+using StripWolf.Formats.Containers;
 using StripWolf.Formats.Sorting;
 
 namespace StripWolf.Core.Services;
@@ -50,12 +52,14 @@ public class ComicReaderService
     }
 
     /// <summary>
-    /// Gets the format of a comic file based on its extension
+    /// The format of a comic file. The extension names the format, but for an archive (.cbz, .cbr, .cb7, .cbt) the first bytes
+    /// decide which archive it really is: a .cbr that is a ZIP (common) is read as a ZIP instead of failing with
+    /// "Rar signature not found". Same detection as StripWolf Server (Dapplo.StripWolf.Formats).
     /// </summary>
     public static ComicFormat GetComicFormat(string filePath)
     {
         var extension = Path.GetExtension(filePath).ToLowerInvariant();
-        return extension switch
+        var byExtension = extension switch
         {
             ".cbz" => ComicFormat.Cbz,
             ".cbr" => ComicFormat.Cbr,
@@ -67,6 +71,59 @@ public class ComicReaderService
 #endif
             _ => ComicFormat.Unknown
         };
+
+        return byExtension is ComicFormat.Cbz or ComicFormat.Cbr or ComicFormat.Cb7 or ComicFormat.Cbt
+            ? GetArchiveFormatFromContent(filePath) ?? byExtension
+            : byExtension;
+    }
+
+    private const int MaxDetectedFormats = 512;
+    private static readonly ConcurrentDictionary<string, (long Length, long WriteTicks, ComicFormat? Format)> DetectedFormats = new();
+
+    /// <summary>
+    /// The archive format of a file from its first bytes, remembered per path, size and write time (the reader asks for every page).
+    /// Null when the file can't be read or its content says nothing usable, so the extension decides as before.
+    /// </summary>
+    private static ComicFormat? GetArchiveFormatFromContent(string filePath)
+    {
+        try
+        {
+            var fileInfo = new FileInfo(filePath);
+            if (!fileInfo.Exists)
+            {
+                return null;
+            }
+
+            var length = fileInfo.Length;
+            var writeTicks = fileInfo.LastWriteTimeUtc.Ticks;
+            if (DetectedFormats.TryGetValue(filePath, out var known) && known.Length == length && known.WriteTicks == writeTicks)
+            {
+                return known.Format;
+            }
+
+            ComicFormat? format = ComicContainerDetector.Detect(filePath)?.Container switch
+            {
+                ComicContainer.Zip => ComicFormat.Cbz,
+                // An EPUB is a ZIP; named as an archive it is read as one, like before
+                ComicContainer.Epub => ComicFormat.Cbz,
+                ComicContainer.Rar => ComicFormat.Cbr,
+                ComicContainer.SevenZip => ComicFormat.Cb7,
+                ComicContainer.Tar => ComicFormat.Cbt,
+                ComicContainer.Pdf => ComicFormat.Pdf,
+                _ => null
+            };
+
+            if (DetectedFormats.Count >= MaxDetectedFormats)
+            {
+                DetectedFormats.Clear();
+            }
+            DetectedFormats[filePath] = (length, writeTicks, format);
+            return format;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
