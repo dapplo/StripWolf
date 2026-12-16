@@ -366,6 +366,18 @@
     </DrawingGroup>
   </DrawingImage>
 
+  <DrawingImage x:Key="Icon.Upload">
+    <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
+      <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>
+      <GeometryDrawing Brush="#FFCA28" Geometry="F1 M2.5,14 L7.5,14 L9,17 L15,17 L16.5,14 L21.5,14 L21.5,19.5 C21.5,19.76 21.43,20.02 21.3,20.25 C21.17,20.48 20.98,20.67 20.75,20.8 C20.52,20.93 20.26,21 20,21 L4,21 C3.74,21 3.48,20.93 3.25,20.8 C3.02,20.67 2.83,20.48 2.7,20.25 C2.57,20.02 2.5,19.76 2.5,19.5 Z">
+        <GeometryDrawing.Pen><Pen Brush="#263238" Thickness="1.2" LineJoin="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="F1 M12,12.5 L12,3 M8,6.5 L12,2.5 L16,6.5">
+        <GeometryDrawing.Pen><Pen Brush="#1E88E5" Thickness="2.6" LineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
   <DrawingImage x:Key="Icon.Online">
     <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
       <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>

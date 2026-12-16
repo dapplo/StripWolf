@@ -2059,4 +2059,58 @@
   <data name="NotAStripWolfServer" xml:space="preserve">
     <value>Deze server antwoordde niet als StripWolf Server. Is het een Komga-server, kies dan Komga als servertype.</value>
   </data>
+  <data name="UploadToServer" xml:space="preserve">
+    <value>Uploaden naar server</value>
+  </data>
+  <data name="UploadTarget" xml:space="preserve">
+    <value>Uploaden naar</value>
+  </data>
+  <data name="UploadHashing" xml:space="preserve">
+    <value>Bestand wordt gelezen…</value>
+  </data>
+  <data name="UploadChecking" xml:space="preserve">
+    <value>Server wordt gevraagd of deze strip er al is…</value>
+  </data>
+  <data name="UploadUploading" xml:space="preserve">
+    <value>Bezig met uploaden… {0}%</value>
+  </data>
+  <data name="UploadStoring" xml:space="preserve">
+    <value>De server slaat de strip op…</value>
+  </data>
+  <data name="UploadDuplicatesFound" xml:space="preserve">
+    <value>Deze strip lijkt al op de server te staan:</value>
+  </data>
+  <data name="UploadCannotCheck" xml:space="preserve">
+    <value>Deze server kan niet op dubbele strips controleren (werk StripWolf Server bij). Toch uploaden?</value>
+  </data>
+  <data name="UploadAnyway" xml:space="preserve">
+    <value>Toch uploaden</value>
+  </data>
+  <data name="UploadReasonFile" xml:space="preserve">
+    <value>zelfde bestand</value>
+  </data>
+  <data name="UploadReasonIsbn" xml:space="preserve">
+    <value>zelfde ISBN</value>
+  </data>
+  <data name="UploadReasonGtin" xml:space="preserve">
+    <value>zelfde streepjescode</value>
+  </data>
+  <data name="UploadDone" xml:space="preserve">
+    <value>Geüpload naar {0}.</value>
+  </data>
+  <data name="UploadStillStoring" xml:space="preserve">
+    <value>Geüpload naar {0}. De server is hem nog aan het opslaan.</value>
+  </data>
+  <data name="UploadFailed" xml:space="preserve">
+    <value>Uploaden mislukt: {0}</value>
+  </data>
+  <data name="UploadTooLarge" xml:space="preserve">
+    <value>Het bestand is te groot voor deze server.</value>
+  </data>
+  <data name="UploadCancelled" xml:space="preserve">
+    <value>Uploaden geannuleerd.</value>
+  </data>
+  <data name="UploadOtherRunning" xml:space="preserve">
+    <value>Er wordt al een andere strip geüpload.</value>
+  </data>
 </root>
