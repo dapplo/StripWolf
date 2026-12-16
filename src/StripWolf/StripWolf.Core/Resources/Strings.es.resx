@@ -2049,4 +2049,58 @@
   <data name="NotAStripWolfServer" xml:space="preserve">
     <value>Este servidor no respondió como un StripWolf Server. Si es un servidor Komga, elige Komga como tipo de servidor.</value>
   </data>
+  <data name="UploadToServer" xml:space="preserve">
+    <value>Subir al servidor</value>
+  </data>
+  <data name="UploadTarget" xml:space="preserve">
+    <value>Subir a</value>
+  </data>
+  <data name="UploadHashing" xml:space="preserve">
+    <value>Leyendo el archivo…</value>
+  </data>
+  <data name="UploadChecking" xml:space="preserve">
+    <value>Preguntando al servidor si ya tiene este cómic…</value>
+  </data>
+  <data name="UploadUploading" xml:space="preserve">
+    <value>Subiendo… {0} %</value>
+  </data>
+  <data name="UploadStoring" xml:space="preserve">
+    <value>El servidor está guardando el cómic…</value>
+  </data>
+  <data name="UploadDuplicatesFound" xml:space="preserve">
+    <value>Este cómic parece estar ya en el servidor:</value>
+  </data>
+  <data name="UploadCannotCheck" xml:space="preserve">
+    <value>Este servidor no puede buscar duplicados (actualiza StripWolf Server). ¿Subir de todos modos?</value>
+  </data>
+  <data name="UploadAnyway" xml:space="preserve">
+    <value>Subir de todos modos</value>
+  </data>
+  <data name="UploadReasonFile" xml:space="preserve">
+    <value>mismo archivo</value>
+  </data>
+  <data name="UploadReasonIsbn" xml:space="preserve">
+    <value>mismo ISBN</value>
+  </data>
+  <data name="UploadReasonGtin" xml:space="preserve">
+    <value>mismo código de barras</value>
+  </data>
+  <data name="UploadDone" xml:space="preserve">
+    <value>Subido a {0}.</value>
+  </data>
+  <data name="UploadStillStoring" xml:space="preserve">
+    <value>Subido a {0}. El servidor todavía lo está guardando.</value>
+  </data>
+  <data name="UploadFailed" xml:space="preserve">
+    <value>Error al subir: {0}</value>
+  </data>
+  <data name="UploadTooLarge" xml:space="preserve">
+    <value>El archivo es demasiado grande para este servidor.</value>
+  </data>
+  <data name="UploadCancelled" xml:space="preserve">
+    <value>Subida cancelada.</value>
+  </data>
+  <data name="UploadOtherRunning" xml:space="preserve">
+    <value>Se está subiendo otro cómic.</value>
+  </data>
 </root>

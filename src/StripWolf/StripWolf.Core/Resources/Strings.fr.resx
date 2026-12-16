@@ -2049,4 +2049,58 @@
   <data name="NotAStripWolfServer" xml:space="preserve">
     <value>Ce serveur n'a pas répondu comme un StripWolf Server. S'il s'agit d'un serveur Komga, choisissez Komga comme type de serveur.</value>
   </data>
+  <data name="UploadToServer" xml:space="preserve">
+    <value>Envoyer sur le serveur</value>
+  </data>
+  <data name="UploadTarget" xml:space="preserve">
+    <value>Envoyer vers</value>
+  </data>
+  <data name="UploadHashing" xml:space="preserve">
+    <value>Lecture du fichier…</value>
+  </data>
+  <data name="UploadChecking" xml:space="preserve">
+    <value>Recherche de cette BD sur le serveur…</value>
+  </data>
+  <data name="UploadUploading" xml:space="preserve">
+    <value>Envoi en cours… {0} %</value>
+  </data>
+  <data name="UploadStoring" xml:space="preserve">
+    <value>Le serveur range la BD…</value>
+  </data>
+  <data name="UploadDuplicatesFound" xml:space="preserve">
+    <value>Cette BD semble déjà être sur le serveur :</value>
+  </data>
+  <data name="UploadCannotCheck" xml:space="preserve">
+    <value>Ce serveur ne peut pas détecter les doublons (mettez à jour StripWolf Server). Envoyer quand même ?</value>
+  </data>
+  <data name="UploadAnyway" xml:space="preserve">
+    <value>Envoyer quand même</value>
+  </data>
+  <data name="UploadReasonFile" xml:space="preserve">
+    <value>même fichier</value>
+  </data>
+  <data name="UploadReasonIsbn" xml:space="preserve">
+    <value>même ISBN</value>
+  </data>
+  <data name="UploadReasonGtin" xml:space="preserve">
+    <value>même code-barres</value>
+  </data>
+  <data name="UploadDone" xml:space="preserve">
+    <value>Envoyé vers {0}.</value>
+  </data>
+  <data name="UploadStillStoring" xml:space="preserve">
+    <value>Envoyé vers {0}. Le serveur est encore en train de le ranger.</value>
+  </data>
+  <data name="UploadFailed" xml:space="preserve">
+    <value>Échec de l'envoi : {0}</value>
+  </data>
+  <data name="UploadTooLarge" xml:space="preserve">
+    <value>Le fichier est trop volumineux pour ce serveur.</value>
+  </data>
+  <data name="UploadCancelled" xml:space="preserve">
+    <value>Envoi annulé.</value>
+  </data>
+  <data name="UploadOtherRunning" xml:space="preserve">
+    <value>Une autre BD est en cours d'envoi.</value>
+  </data>
 </root>

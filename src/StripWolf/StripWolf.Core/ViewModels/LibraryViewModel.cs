@@ -114,6 +114,14 @@ public partial class LibraryViewModel : ViewModelBase
     [ObservableProperty]
     private Comic? _selectedInfoComic;
 
+    /// <summary>"Upload to server" in the comic information (local comics, when a StripWolf Server takes uploads)</summary>
+    public ServerUploadViewModel Upload { get; }
+
+    partial void OnSelectedInfoComicChanged(Comic? value)
+    {
+        _ = Upload.PrepareAsync(value);
+    }
+
     [ObservableProperty]
     private bool _isEditingMetadata;
 
@@ -186,8 +194,10 @@ public partial class LibraryViewModel : ViewModelBase
         IExternalLinkService externalLinkService,
         DatabaseService databaseService,
         ICloudLibraryService cloudLibraryService,
-        LocalImportService localImportService)
+        LocalImportService localImportService,
+        ServerUploadViewModel upload)
     {
+        Upload = upload;
         _libraryService = libraryService;
         _comicReaderService = comicReaderService;
         _importQueueService = importQueueService;

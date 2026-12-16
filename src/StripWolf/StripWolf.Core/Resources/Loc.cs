@@ -696,4 +696,24 @@ public class Loc : INotifyPropertyChanged
     public string ServerTypeStripWolf => GetString();
     public string ServerTypeHint => GetString();
     public string NotAStripWolfServer => GetString();
+
+    // Upload to a StripWolf Server
+    public string UploadToServer => GetString();
+    public string UploadTarget => GetString();
+    public string UploadHashing => GetString();
+    public string UploadChecking => GetString();
+    public string UploadUploading => GetString();
+    public string UploadStoring => GetString();
+    public string UploadDuplicatesFound => GetString();
+    public string UploadCannotCheck => GetString();
+    public string UploadAnyway => GetString();
+    public string UploadReasonFile => GetString();
+    public string UploadReasonIsbn => GetString();
+    public string UploadReasonGtin => GetString();
+    public string UploadDone => GetString();
+    public string UploadStillStoring => GetString();
+    public string UploadFailed => GetString();
+    public string UploadTooLarge => GetString();
+    public string UploadCancelled => GetString();
+    public string UploadOtherRunning => GetString();
 }
