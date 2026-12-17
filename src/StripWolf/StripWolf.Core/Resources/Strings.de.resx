@@ -2103,6 +2103,75 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Ein anderer Comic wird gerade hochgeladen.</value>
   </data>
+  <data name="PanelFixAction" xml:space="preserve">
+    <value>Panels korrigieren</value>
+  </data>
+  <data name="PanelFixTitle" xml:space="preserve">
+    <value>Panels von Seite {0}</value>
+  </data>
+  <data name="PanelFixHint" xml:space="preserve">
+    <value>Tippe ein Panel an, um es auszuwählen, ziehe es, um es zu verschieben, und ziehe an einer Ecke, um die Größe zu ändern. Ziehe auf der Seite, um ein neues Panel zu zeichnen. Die Zahlen sind die Lesereihenfolge.</value>
+  </data>
+  <data name="PanelFixAdd" xml:space="preserve">
+    <value>Hinzufügen</value>
+  </data>
+  <data name="PanelFixEarlier" xml:space="preserve">
+    <value>Früher</value>
+  </data>
+  <data name="PanelFixLater" xml:space="preserve">
+    <value>Später</value>
+  </data>
+  <data name="PanelFixWholePage" xml:space="preserve">
+    <value>Ganze Seite</value>
+  </data>
+  <data name="PanelFixReset" xml:space="preserve">
+    <value>Meine Korrektur verwerfen</value>
+  </data>
+  <data name="PanelsSection" xml:space="preserve">
+    <value>Panels</value>
+  </data>
+  <data name="PanelsFromFile" xml:space="preserve">
+    <value>Seiten mit Panels aus der Datei (ACBF): {0}</value>
+  </data>
+  <data name="PanelsDetected" xml:space="preserve">
+    <value>Beim Lesen erkannt</value>
+  </data>
+  <data name="PanelsFixed" xml:space="preserve">
+    <value>Von dir korrigierte Seiten: {0}</value>
+  </data>
+  <data name="PanelsNotInFile" xml:space="preserve">
+    <value>noch nicht in der Datei: {0}</value>
+  </data>
+  <data name="PanelsNotOnServer" xml:space="preserve">
+    <value>noch nicht auf dem Server: {0}</value>
+  </data>
+  <data name="PanelsSaveIntoFile" xml:space="preserve">
+    <value>In der Datei speichern</value>
+  </data>
+  <data name="PanelsSendToServer" xml:space="preserve">
+    <value>An den Server senden</value>
+  </data>
+  <data name="PanelsSaved" xml:space="preserve">
+    <value>In der Datei gespeichert. Geschriebene Seiten: {0}</value>
+  </data>
+  <data name="PanelsSaveFailed" xml:space="preserve">
+    <value>Die Panels konnten nicht in der Datei gespeichert werden: {0}</value>
+  </data>
+  <data name="PanelsSent" xml:space="preserve">
+    <value>An den Server gesendet. Gesendete Seiten: {0}</value>
+  </data>
+  <data name="PanelsSendNotAllowed" xml:space="preserve">
+    <value>Der Server hat abgelehnt: Dein Konto braucht das Recht "Panels bearbeiten".</value>
+  </data>
+  <data name="PanelsSendOtherFile" xml:space="preserve">
+    <value>Die Datei auf dem Server ist nicht die auf diesem Gerät, die Panels könnten auf anderen Seiten landen. Aktualisiere den Comic zuerst vom Server.</value>
+  </data>
+  <data name="PanelsSendNotFound" xml:space="preserve">
+    <value>Der Server hat diesen Comic nicht mehr.</value>
+  </data>
+  <data name="PanelsSendFailed" xml:space="preserve">
+    <value>Der Server war nicht erreichbar. Versuche es später noch einmal.</value>
+  </data>
   <data name="Share" xml:space="preserve">
     <value>Teilen</value>
   </data>

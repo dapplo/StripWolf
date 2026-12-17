@@ -2113,6 +2113,75 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Er wordt al een andere strip geüpload.</value>
   </data>
+  <data name="PanelFixAction" xml:space="preserve">
+    <value>Panelen corrigeren</value>
+  </data>
+  <data name="PanelFixTitle" xml:space="preserve">
+    <value>Panelen van pagina {0}</value>
+  </data>
+  <data name="PanelFixHint" xml:space="preserve">
+    <value>Tik op een paneel om het te kiezen, sleep het om het te verplaatsen en sleep een hoek om het groter of kleiner te maken. Sleep op de pagina om een nieuw paneel te tekenen. De nummers zijn de leesvolgorde.</value>
+  </data>
+  <data name="PanelFixAdd" xml:space="preserve">
+    <value>Toevoegen</value>
+  </data>
+  <data name="PanelFixEarlier" xml:space="preserve">
+    <value>Eerder</value>
+  </data>
+  <data name="PanelFixLater" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="PanelFixWholePage" xml:space="preserve">
+    <value>Hele pagina</value>
+  </data>
+  <data name="PanelFixReset" xml:space="preserve">
+    <value>Mijn correctie ongedaan maken</value>
+  </data>
+  <data name="PanelsSection" xml:space="preserve">
+    <value>Panelen</value>
+  </data>
+  <data name="PanelsFromFile" xml:space="preserve">
+    <value>Pagina's met panelen uit het bestand (ACBF): {0}</value>
+  </data>
+  <data name="PanelsDetected" xml:space="preserve">
+    <value>Herkend tijdens het lezen</value>
+  </data>
+  <data name="PanelsFixed" xml:space="preserve">
+    <value>Door jou gecorrigeerde pagina's: {0}</value>
+  </data>
+  <data name="PanelsNotInFile" xml:space="preserve">
+    <value>nog niet in het bestand: {0}</value>
+  </data>
+  <data name="PanelsNotOnServer" xml:space="preserve">
+    <value>nog niet op de server: {0}</value>
+  </data>
+  <data name="PanelsSaveIntoFile" xml:space="preserve">
+    <value>In het bestand opslaan</value>
+  </data>
+  <data name="PanelsSendToServer" xml:space="preserve">
+    <value>Naar de server sturen</value>
+  </data>
+  <data name="PanelsSaved" xml:space="preserve">
+    <value>In het bestand opgeslagen. Geschreven pagina's: {0}</value>
+  </data>
+  <data name="PanelsSaveFailed" xml:space="preserve">
+    <value>De panelen konden niet in het bestand worden opgeslagen: {0}</value>
+  </data>
+  <data name="PanelsSent" xml:space="preserve">
+    <value>Naar de server gestuurd. Verstuurde pagina's: {0}</value>
+  </data>
+  <data name="PanelsSendNotAllowed" xml:space="preserve">
+    <value>De server weigerde: je account heeft het recht "Panelen bewerken" nodig.</value>
+  </data>
+  <data name="PanelsSendOtherFile" xml:space="preserve">
+    <value>Het bestand op de server is niet dat op dit apparaat, dus de panelen kunnen op andere pagina's belanden. Werk de strip eerst bij vanaf de server.</value>
+  </data>
+  <data name="PanelsSendNotFound" xml:space="preserve">
+    <value>De server heeft deze strip niet meer.</value>
+  </data>
+  <data name="PanelsSendFailed" xml:space="preserve">
+    <value>De server was niet bereikbaar. Probeer het later opnieuw.</value>
+  </data>
   <data name="Share" xml:space="preserve">
     <value>Delen</value>
   </data>

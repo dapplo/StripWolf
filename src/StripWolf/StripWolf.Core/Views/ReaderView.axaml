@@ -117,6 +117,18 @@
                   ToolTip.Tip="{Binding ReadingModeGuidedTitle, Source={x:Static res:Loc.Instance}}">
             <Image Source="{StaticResource Icon.ModeGuided}" Width="24" Height="24"/>
           </Button>
+          <!-- Quick panel fix of the current page (guided mode) -->
+          <Button Classes="reader-icon" Margin="8,0,0,0"
+                  Command="{Binding StartPanelFixCommand}"
+                  ToolTip.Tip="{Binding PanelFixAction, Source={x:Static res:Loc.Instance}}">
+            <Button.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="IsGuidedMode"/>
+                <Binding Path="!IsTwoPageMode"/>
+              </MultiBinding>
+            </Button.IsVisible>
+            <Image Source="{StaticResource Icon.Edit}" Width="24" Height="24"/>
+          </Button>
         </StackPanel>
 
         <Button Grid.Column="5" Classes="reader-icon" Command="{Binding ToggleHandednessCommand}"
@@ -288,6 +300,46 @@
       </Border>
     </Panel>
 
+    <!-- Quick panel fix: the page with its panel boxes, editing tools below -->
+    <Grid IsVisible="{Binding IsFixingPanels}" ZIndex="120" RowDefinitions="Auto,*,Auto" Background="#101010">
+      <StackPanel Grid.Row="0" Margin="16,12,16,8" Spacing="4">
+        <TextBlock Text="{Binding PanelFixTitle}" FontSize="20" FontWeight="Bold" Foreground="White"/>
+        <TextBlock Text="{Binding PanelFixHint, Source={x:Static res:Loc.Instance}}" Foreground="#BBB" FontSize="13" TextWrapping="Wrap"/>
+      </StackPanel>
+      <controls:PanelFixCanvas Grid.Row="1" Source="{Binding CurrentPageImage}" Editor="{Binding PanelFix}"/>
+      <Border Grid.Row="2" Background="#E0000000" Padding="8">
+        <Grid ColumnDefinitions="*,Auto">
+          <WrapPanel Grid.Column="0" Orientation="Horizontal">
+            <WrapPanel.Styles>
+              <Style Selector="Button">
+                <Setter Property="Background" Value="#444"/>
+                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="Margin" Value="4"/>
+                <Setter Property="Padding" Value="12,8"/>
+                <Setter Property="MinHeight" Value="40"/>
+              </Style>
+            </WrapPanel.Styles>
+            <Button Command="{Binding PanelFixAddCommand}" Content="{Binding PanelFixAdd, Source={x:Static res:Loc.Instance}}"/>
+            <Button Command="{Binding PanelFixDeleteCommand}" Content="{Binding Delete, Source={x:Static res:Loc.Instance}}"
+                    IsEnabled="{Binding PanelFix.HasSelection, FallbackValue=False}"/>
+            <Button Command="{Binding PanelFixEarlierCommand}" Content="{Binding PanelFixEarlier, Source={x:Static res:Loc.Instance}}"
+                    IsEnabled="{Binding PanelFix.CanMoveEarlier, FallbackValue=False}"/>
+            <Button Command="{Binding PanelFixLaterCommand}" Content="{Binding PanelFixLater, Source={x:Static res:Loc.Instance}}"
+                    IsEnabled="{Binding PanelFix.CanMoveLater, FallbackValue=False}"/>
+            <Button Command="{Binding PanelFixWholePageCommand}" Content="{Binding PanelFixWholePage, Source={x:Static res:Loc.Instance}}"/>
+            <Button Command="{Binding ResetPanelFixCommand}" Content="{Binding PanelFixReset, Source={x:Static res:Loc.Instance}}"
+                    IsVisible="{Binding PanelFixPageHadFix}"/>
+          </WrapPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+            <Button Command="{Binding CancelPanelFixCommand}" Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}"
+                    Background="#444" Foreground="White" Margin="4" Padding="12,8" MinHeight="40"/>
+            <Button Command="{Binding SavePanelFixCommand}" Content="{Binding Save, Source={x:Static res:Loc.Instance}}"
+                    Background="{DynamicResource SystemAccentColor}" Foreground="White" Margin="4" Padding="16,8" MinHeight="40"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+
     <!-- Info Panel Overlay -->
     <Panel IsVisible="{Binding IsInfoPanelVisible}" ZIndex="100">
       <!-- Click background to close -->
@@ -417,6 +469,34 @@
                     </DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
+              </StackPanel>
+
+              <!-- Panels: where they come from, the reader's own fixes and where they can go -->
+              <StackPanel Spacing="6" IsVisible="{Binding HasPanelInfo}">
+                <TextBlock Text="{Binding PanelsSection, Source={x:Static res:Loc.Instance}}" Foreground="#888" FontSize="12"/>
+                <TextBlock Text="{Binding PanelSourceDisplay}" Foreground="White" TextWrapping="Wrap"
+                           IsVisible="{Binding PanelSourceDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <TextBlock Text="{Binding PanelFixDisplay}" Foreground="White" TextWrapping="Wrap"
+                           IsVisible="{Binding PanelFixDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <WrapPanel Orientation="Horizontal">
+                  <Button Command="{Binding SavePanelsIntoFileCommand}" IsVisible="{Binding CanSavePanelsIntoFile}"
+                          Background="#444" Foreground="White" Padding="12,8" Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Image Source="{StaticResource Icon.Save}" Width="18" Height="18" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding PanelsSaveIntoFile, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding SendPanelsToServerCommand}" IsVisible="{Binding CanSendPanelsToServer}"
+                          Background="#444" Foreground="White" Padding="12,8" Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Image Source="{StaticResource Icon.Upload}" Width="18" Height="18" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding PanelsSendToServer, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                </WrapPanel>
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsPanelActionRunning}" Height="4"/>
+                <TextBlock Text="{Binding PanelActionMessage}" Foreground="#CCC" FontSize="13" TextWrapping="Wrap"
+                           IsVisible="{Binding PanelActionMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
               </StackPanel>
 
               <Separator Background="#333" IsVisible="{Binding ComicInfoSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
