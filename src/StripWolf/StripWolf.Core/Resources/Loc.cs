@@ -716,4 +716,27 @@ public class Loc : INotifyPropertyChanged
     public string UploadTooLarge => GetString();
     public string UploadCancelled => GetString();
     public string UploadOtherRunning => GetString();
+    public string PanelFixAction => GetString();
+    public string PanelFixTitle => GetString();
+    public string PanelFixHint => GetString();
+    public string PanelFixAdd => GetString();
+    public string PanelFixEarlier => GetString();
+    public string PanelFixLater => GetString();
+    public string PanelFixWholePage => GetString();
+    public string PanelFixReset => GetString();
+    public string PanelsSection => GetString();
+    public string PanelsFromFile => GetString();
+    public string PanelsDetected => GetString();
+    public string PanelsFixed => GetString();
+    public string PanelsNotInFile => GetString();
+    public string PanelsNotOnServer => GetString();
+    public string PanelsSaveIntoFile => GetString();
+    public string PanelsSendToServer => GetString();
+    public string PanelsSaved => GetString();
+    public string PanelsSaveFailed => GetString();
+    public string PanelsSent => GetString();
+    public string PanelsSendNotAllowed => GetString();
+    public string PanelsSendOtherFile => GetString();
+    public string PanelsSendNotFound => GetString();
+    public string PanelsSendFailed => GetString();
 }

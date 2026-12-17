@@ -2103,4 +2103,73 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Une autre BD est en cours d'envoi.</value>
   </data>
+  <data name="PanelFixAction" xml:space="preserve">
+    <value>Corriger les cases</value>
+  </data>
+  <data name="PanelFixTitle" xml:space="preserve">
+    <value>Cases de la page {0}</value>
+  </data>
+  <data name="PanelFixHint" xml:space="preserve">
+    <value>Touchez une case pour la sélectionner, faites-la glisser pour la déplacer, tirez un coin pour la redimensionner. Faites glisser sur la page pour dessiner une nouvelle case. Les numéros indiquent l'ordre de lecture.</value>
+  </data>
+  <data name="PanelFixAdd" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="PanelFixEarlier" xml:space="preserve">
+    <value>Avant</value>
+  </data>
+  <data name="PanelFixLater" xml:space="preserve">
+    <value>Après</value>
+  </data>
+  <data name="PanelFixWholePage" xml:space="preserve">
+    <value>Page entière</value>
+  </data>
+  <data name="PanelFixReset" xml:space="preserve">
+    <value>Annuler ma correction</value>
+  </data>
+  <data name="PanelsSection" xml:space="preserve">
+    <value>Cases</value>
+  </data>
+  <data name="PanelsFromFile" xml:space="preserve">
+    <value>Pages avec cases du fichier (ACBF) : {0}</value>
+  </data>
+  <data name="PanelsDetected" xml:space="preserve">
+    <value>Détectées pendant la lecture</value>
+  </data>
+  <data name="PanelsFixed" xml:space="preserve">
+    <value>Pages corrigées par vous : {0}</value>
+  </data>
+  <data name="PanelsNotInFile" xml:space="preserve">
+    <value>pas encore dans le fichier : {0}</value>
+  </data>
+  <data name="PanelsNotOnServer" xml:space="preserve">
+    <value>pas encore sur le serveur : {0}</value>
+  </data>
+  <data name="PanelsSaveIntoFile" xml:space="preserve">
+    <value>Enregistrer dans le fichier</value>
+  </data>
+  <data name="PanelsSendToServer" xml:space="preserve">
+    <value>Envoyer au serveur</value>
+  </data>
+  <data name="PanelsSaved" xml:space="preserve">
+    <value>Enregistré dans le fichier. Pages écrites : {0}</value>
+  </data>
+  <data name="PanelsSaveFailed" xml:space="preserve">
+    <value>Impossible d'enregistrer les cases dans le fichier : {0}</value>
+  </data>
+  <data name="PanelsSent" xml:space="preserve">
+    <value>Envoyé au serveur. Pages envoyées : {0}</value>
+  </data>
+  <data name="PanelsSendNotAllowed" xml:space="preserve">
+    <value>Le serveur a refusé : votre compte a besoin du droit « Modifier les cases ».</value>
+  </data>
+  <data name="PanelsSendOtherFile" xml:space="preserve">
+    <value>Le fichier du serveur n'est pas celui de cet appareil, les cases pourraient se retrouver sur d'autres pages. Mettez d'abord la BD à jour depuis le serveur.</value>
+  </data>
+  <data name="PanelsSendNotFound" xml:space="preserve">
+    <value>Le serveur n'a plus cette BD.</value>
+  </data>
+  <data name="PanelsSendFailed" xml:space="preserve">
+    <value>Le serveur est injoignable. Réessayez plus tard.</value>
+  </data>
 </root>

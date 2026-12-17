@@ -126,6 +126,27 @@ public partial class ReaderView : UserControl
             return;
         }
 
+        if (vm.IsFixingPanels)
+        {
+            // While fixing panels the keys edit the fix, they don't turn pages
+            switch (e.Key)
+            {
+                case Key.Escape:
+                    vm.CancelPanelFixCommand.Execute(null);
+                    break;
+                case Key.Delete:
+                case Key.Back:
+                    vm.PanelFixDeleteCommand.Execute(null);
+                    break;
+                case Key.Enter:
+                    vm.SavePanelFixCommand.Execute(null);
+                    break;
+            }
+
+            e.Handled = true;
+            return;
+        }
+
         switch (e.Key)
         {
             case Key.Left:

@@ -257,9 +257,8 @@ public sealed class AcbfServiceTests
 
         Assert.True(await service.HasPanelDataAsync(cbzPath));
 
-        var cover = await service.GetPanelsAsync(cbzPath, 0, TestFiles.PageBytes("page1.jpg"));
-        Assert.NotNull(cover);
-        Assert.True(cover.IsSplashPage);
+        // The cover page has no frames: no panel data, the reader shows a cover whole by its page type or detects it
+        Assert.Null(await service.GetPanelsAsync(cbzPath, 0, TestFiles.PageBytes("page1.jpg")));
 
         var page = await service.GetPanelsAsync(cbzPath, 1, TestFiles.PageBytes("page2.png"));
         Assert.NotNull(page);

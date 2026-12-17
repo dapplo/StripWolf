@@ -393,6 +393,7 @@ public partial class App : Application
         services.AddSingleton<ComicReaderService>();
         services.AddSingleton<PanelDetectionService>();
         services.AddSingleton<ComicPanelDataService>();
+        services.AddSingleton<PanelFixService>();
         services.AddSingleton<KomgaApiServiceFactory>();
         services.AddSingleton<ComicConverterService>();
         services.AddSingleton<IExternalLinkService, ExternalLinkService>();

@@ -82,6 +82,9 @@ public class DatabaseService : IAsyncDisposable
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(ImportJob))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(PanelFix))]
     private async Task<SQLiteAsyncConnection> GetDatabaseAsync()
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
@@ -132,6 +135,7 @@ public class DatabaseService : IAsyncDisposable
             await MigrateUsageStatsAsync(_database);
             await _database.CreateTableAsync<BookmarkedFileImport>();
             await _database.CreateTableAsync<ImportJob>();
+            await _database.CreateTableAsync<PanelFix>();
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_FilePath ON Comic(FilePath)");
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_EpubConversionState_Status ON EpubConversionState(Status)");
 
@@ -287,6 +291,7 @@ public class DatabaseService : IAsyncDisposable
     public async Task<int> DeleteComicAsync(Comic comic)
     {
         var db = await GetDatabaseAsync();
+        await db.ExecuteAsync("DELETE FROM PanelFix WHERE ComicId = ?", comic.Id);
         return await db.DeleteAsync(comic);
     }
 
@@ -1040,6 +1045,53 @@ public class DatabaseService : IAsyncDisposable
             ModifiedUtcTicks = modified?.UtcTicks,
             ImportedUtcTicks = DateTime.UtcNow.Ticks
         });
+    }
+
+    #endregion
+
+    #region Panel fixes
+
+    /// <summary>
+    /// The panel fixes of a comic, by page index
+    /// </summary>
+    public async Task<List<PanelFix>> GetPanelFixesAsync(int comicId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<PanelFix>().Where(fix => fix.ComicId == comicId).ToListAsync();
+    }
+
+    public async Task SavePanelFixAsync(PanelFix fix)
+    {
+        fix.Key = PanelFix.CreateKey(fix.ComicId, fix.PageIndex);
+        var db = await GetDatabaseAsync();
+        await db.InsertOrReplaceAsync(fix);
+    }
+
+    /// <summary>
+    /// Stores several fixes in one transaction (marking them saved or sent)
+    /// </summary>
+    public async Task SavePanelFixesAsync(IReadOnlyCollection<PanelFix> fixes)
+    {
+        if (fixes.Count == 0)
+        {
+            return;
+        }
+
+        var db = await GetDatabaseAsync();
+        await db.RunInTransactionAsync(connection =>
+        {
+            foreach (var fix in fixes)
+            {
+                fix.Key = PanelFix.CreateKey(fix.ComicId, fix.PageIndex);
+                connection.InsertOrReplace(fix);
+            }
+        });
+    }
+
+    public async Task DeletePanelFixAsync(int comicId, int pageIndex)
+    {
+        var db = await GetDatabaseAsync();
+        await db.DeleteAsync<PanelFix>(PanelFix.CreateKey(comicId, pageIndex));
     }
 
     #endregion

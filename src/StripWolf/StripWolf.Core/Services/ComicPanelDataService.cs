@@ -54,6 +54,15 @@ public class ComicPanelDataService
     }
 
     /// <summary>
+    /// How many pages of the comic have panel data (ACBF frames), 0 for none
+    /// </summary>
+    public async Task<int> CountPagesWithPanelDataAsync(string comicFilePath)
+    {
+        var pages = await GetPanelDataAsync(comicFilePath);
+        return pages?.Count ?? 0;
+    }
+
+    /// <summary>
     /// Returns the panels of the page from the panel data of the comic, or null when the comic has none for this
     /// page (then the panels have to be detected).
     /// </summary>
@@ -128,7 +137,12 @@ public class ComicPanelDataService
             }
 
             var pageNames = await _comicReaderService.GetPageNamesAsync(comicFilePath);
-            var pages = AcbfService.MapPages(acbf.Value.Document, acbf.Value.EntryName, pageNames);
+            // A page without frames has no panel data: its panels are detected. A document may list every page of the book (StripWolf
+            // Server's "Save panels into the file" and the app's saved panel fixes do, to keep the page order), the pages nobody checked
+            // then have no frames and must not be shown whole.
+            var pages = AcbfService.MapPages(acbf.Value.Document, acbf.Value.EntryName, pageNames)
+                .Where(page => page.Value.Count > 0)
+                .ToDictionary(page => page.Key, page => page.Value);
             if (pages.Count == 0)
             {
                 Logger.Warning($"ComicPanelDataService: the ACBF document {acbf.Value.EntryName} has frames, but none of its images is a page of {Path.GetFileName(comicFilePath)}");

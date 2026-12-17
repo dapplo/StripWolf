@@ -41,6 +41,7 @@ public partial class ReaderViewModel : ViewModelBase
     private readonly KomgaApiServiceFactory _komgaApiServiceFactory;
     private readonly PanelDetectionService _panelDetectionService;
     private readonly ComicPanelDataService _comicPanelDataService;
+    private readonly PanelFixService _panelFixService;
     private readonly SettingsService _settingsService;
     private readonly EpubShadowConversionService _epubShadowConversionService;
     private readonly DispatcherTimer _periodicSyncTimer;
@@ -324,6 +325,7 @@ public partial class ReaderViewModel : ViewModelBase
         // Clear panel info when leaving guided mode
         if (value != ReadingMode.Guided)
         {
+            PanelFix = null;
             ShowGuidedReadingHint = false;
             CurrentPagePanels = null;
             CurrentPanel = null;
@@ -545,7 +547,7 @@ public partial class ReaderViewModel : ViewModelBase
     /// <summary>
     /// Guided reading needs the panel detection (OpenCV), or a comic which brings its own panels (ACBF frames)
     /// </summary>
-    public bool IsGuidedReadingAvailable => _panelDetectionService.IsAvailable || _comicHasPanelData;
+    public bool IsGuidedReadingAvailable => _panelDetectionService.IsAvailable || _comicHasPanelData || _comicHasPanelFixes;
 
     /// <summary>
     /// The open comic has its own panel data (ACBF frames) for at least one page
@@ -935,6 +937,7 @@ public partial class ReaderViewModel : ViewModelBase
         KomgaApiServiceFactory komgaApiServiceFactory,
         PanelDetectionService panelDetectionService,
         ComicPanelDataService comicPanelDataService,
+        PanelFixService panelFixService,
         SettingsService settingsService,
         EpubShadowConversionService epubShadowConversionService,
         TrialService trialService,
@@ -946,6 +949,7 @@ public partial class ReaderViewModel : ViewModelBase
         _komgaApiServiceFactory = komgaApiServiceFactory;
         _panelDetectionService = panelDetectionService;
         _comicPanelDataService = comicPanelDataService;
+        _panelFixService = panelFixService;
         _settingsService = settingsService;
         _epubShadowConversionService = epubShadowConversionService;
         _trialService = trialService;
@@ -1267,6 +1271,9 @@ public partial class ReaderViewModel : ViewModelBase
             // Load reading mode preferences
             var settings = _settingsService.LoadSettings();
             _comicHasPanelData = false;
+            _comicHasPanelFixes = false;
+            PanelFix = null;
+            ResetPanelInfo();
             OnPropertyChanged(nameof(IsGuidedReadingAvailable));
             ReadingMode = NormalizeReadingMode(settings.PreferredReadingMode);
             Handedness = settings.Handedness;
@@ -1697,6 +1704,12 @@ public partial class ReaderViewModel : ViewModelBase
 
     private void OnCurrentPageChanged(int value)
     {
+        if (PanelFix is { } fix && fix.PageIndex != value)
+        {
+            // A fix belongs to its page
+            PanelFix = null;
+        }
+
         if (ReadingMode == ReadingMode.Guided && CurrentPagePanels is not null && CurrentPagePanels.PageIndex != value)
         {
             // The panels belong to the previous page, don't navigate/draw them on the new page
@@ -1978,6 +1991,7 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         IsInfoPanelVisible = true;
+        await RefreshPanelInfoAsync();
     }
 
     [RelayCommand]
@@ -2341,6 +2355,7 @@ public partial class ReaderViewModel : ViewModelBase
         try
         {
             _comicHasPanelData = !HasPendingEpubConversion && await _comicPanelDataService.HasPanelDataAsync(GetActiveReadPath());
+            _comicHasPanelFixes = Comic is { } comic && await _panelFixService.HasFixesAsync(comic.Id);
         }
         catch (Exception ex)
         {
@@ -2349,7 +2364,7 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(IsGuidedReadingAvailable));
-        if (_comicHasPanelData && settings.GuidedReadingForPanelData && ReadingMode != ReadingMode.Guided)
+        if ((_comicHasPanelData || _comicHasPanelFixes) && settings.GuidedReadingForPanelData && ReadingMode != ReadingMode.Guided)
         {
             Logger.Info("Reader: the comic has its own panel data, opening it in guided reading");
             ReadingMode = ReadingMode.Guided;
@@ -2363,6 +2378,12 @@ public partial class ReaderViewModel : ViewModelBase
     /// </summary>
     private async Task<PagePanelInfo> GetPagePanelsAsync(string readPath, int pageIndex, byte[] pageData)
     {
+        // A fix the reader made in the app comes first
+        if (Comic is { } comic && await _panelFixService.GetPanelsAsync(comic.Id, pageIndex) is { } fixedPanels)
+        {
+            return fixedPanels;
+        }
+
         var fromComic = await _comicPanelDataService.GetPanelsAsync(readPath, pageIndex, pageData);
         if (fromComic is not null)
         {
@@ -3172,6 +3193,12 @@ public partial class ReaderViewModel : ViewModelBase
     /// </summary>
     public void HandleBack()
     {
+        if (PanelFix is not null)
+        {
+            PanelFix = null;
+            return;
+        }
+
         if (IsInfoPanelVisible)
         {
             IsInfoPanelVisible = false;
