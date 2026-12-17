@@ -20,7 +20,9 @@
 using System.Buffers;
 using System.IO.Hashing;
 using System.Net;
+using StripWolf.Archives;
 using StripWolf.Core.Models;
+using StripWolf.Formats.Quality;
 
 namespace StripWolf.Core.Services;
 
@@ -76,6 +78,16 @@ public enum ServerUploadOutcome
 /// <param name="BookId">The new book on the server (<see cref="ServerUploadOutcome.Stored"/>)</param>
 /// <param name="Error">The server's message or what went wrong (<see cref="ServerUploadOutcome.Failed"/>)</param>
 public sealed record ServerUploadResult(ServerUploadOutcome Outcome, string? BookId = null, string? Error = null);
+
+/// <summary>
+/// The comic on the device compared with a book the server has already (a rough check from page headers, <see cref="CopyQuality"/>):
+/// <see cref="CopyComparison.Candidate"/> is the device's copy, <see cref="CopyComparison.Existing"/> the server's.
+/// </summary>
+/// <param name="Duplicate">The server's book, as the duplicate check found it</param>
+/// <param name="Comparison">The verdict is said of the device's copy: <see cref="CopyQualityVerdicts.Better"/> means it looks better</param>
+/// <param name="CanReplace">The user may replace the server's book with this copy (<c>BOOK_REPLACE</c> and <c>UPLOAD</c>, not replaced yet)</param>
+/// <param name="LibraryId">Where a replacement goes: the server's book's library when it takes files, else null (the upload target)</param>
+public sealed record ServerCopyCheck(UploadDuplicateDto Duplicate, CopyComparison Comparison, bool CanReplace, string? LibraryId);
 
 /// <summary>
 /// Uploads a comic of the local library to a StripWolf Server: finds the libraries the user may upload to, asks the server
@@ -202,6 +214,66 @@ public sealed class ServerUploadService
         // The GTIN goes as it is: the server takes an ISBN in it as the ISBN and any other number as a barcode number
         api.CheckUploadAsync(new UploadCheckDto { Xxh128 = file.Xxh128, Gtin = file.Gtin }, cancellationToken);
 
+    /// <summary>
+    /// Compares the comic on the device with a book the server has already and asks whether the user may replace that book. Only
+    /// the headers of the local pages are read and only the server's page list is asked for: no page is downloaded.
+    /// </summary>
+    public Task<ServerCopyCheck> CompareAsync(ServerUploadTarget target, ServerUploadFile file, UploadDuplicateDto duplicate, CancellationToken cancellationToken = default) =>
+        CompareAsync(_komgaApiServiceFactory.GetForServer(target.Server), file.Path, duplicate, cancellationToken);
+
+    internal static async Task<ServerCopyCheck> CompareAsync(KomgaApiService api, string path, UploadDuplicateDto duplicate, CancellationToken cancellationToken)
+    {
+        var book = duplicate.Book;
+        var local = await Task.Run(() => MeasureLocal(path, cancellationToken), cancellationToken);
+        BookQuality? remote = null;
+        BookFileStateDto? state = null;
+        try
+        {
+            var pages = await api.GetStripWolfPagesAsync(book.Id, cancellationToken);
+            remote = pages is null
+                ? null
+                : CopyQuality.Measure([.. pages.Select(page => new PageQuality(page.Width, page.Height, page.SizeBytes, page.MediaType))], book.SizeBytes);
+            state = await api.GetBookFileStateAsync(book.Id, cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or System.Text.Json.JsonException
+                                   || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            Logger.Info($"Book {book.Id} could not be compared: {ex.Message}");
+        }
+
+        var pdf = local.Pdf || string.Equals(book.Media?.MediaType, "application/pdf", StringComparison.OrdinalIgnoreCase);
+        var comparison = CopyQuality.Compare(local.Quality, remote, pdf);
+        return new ServerCopyCheck(duplicate, comparison, state?.CanReplace == true, state is { Writable: true } ? state.LibraryId : null);
+    }
+
+    /// <summary>The device's copy measured from its page headers; a PDF has no page sizes of its own</summary>
+    internal static (BookQuality? Quality, bool Pdf) MeasureLocal(string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (ArchiveQuality.Measure(path, cancellationToken: cancellationToken), false);
+        }
+        catch (NotSupportedException)
+        {
+            return (null, string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            Logger.Info($"{path} could not be measured: {ex.Message}");
+            return (null, false);
+        }
+    }
+
+    /// <summary>
+    /// Uploads the file as the replacement of a book of the server: a new book that hides the old one, whose file the server never
+    /// changes or deletes (deleting the replacement brings it back). It goes into the old book's library and series when that
+    /// library takes files, else into the target library.
+    /// </summary>
+    public Task<ServerUploadResult> ReplaceAsync(ServerUploadTarget target, ServerUploadFile file, ServerCopyCheck check, IProgress<ServerUploadProgress>? progress,
+        CancellationToken cancellationToken = default) =>
+        UploadAsync(_komgaApiServiceFactory.GetForServer(target.Server), check.LibraryId ?? target.LibraryId, file, progress, DefaultPollInterval, cancellationToken,
+            check.Duplicate.Book.Id);
+
     /// <summary>Uploads the file into the target library and waits until the server stored it</summary>
     public Task<ServerUploadResult> UploadAsync(ServerUploadTarget target, ServerUploadFile file, IProgress<ServerUploadProgress>? progress,
         CancellationToken cancellationToken = default) =>
@@ -212,7 +284,7 @@ public sealed class ServerUploadService
     /// complete it in the background and ask until the server stored or refused the file. A cancelled upload cancels its session.
     /// </summary>
     internal static async Task<ServerUploadResult> UploadAsync(KomgaApiService api, string libraryId, ServerUploadFile file,
-        IProgress<ServerUploadProgress>? progress, TimeSpan pollInterval, CancellationToken cancellationToken)
+        IProgress<ServerUploadProgress>? progress, TimeSpan pollInterval, CancellationToken cancellationToken, string? replacesBookId = null)
     {
         var start = await api.StartUploadAsync(new UploadCreateDto
         {
@@ -220,7 +292,9 @@ public sealed class ServerUploadService
             FileName = Path.GetFileName(file.Path),
             Size = file.Size,
             Xxh128 = file.Xxh128,
-            Placement = UploadPlacements.Auto,
+            // a replacement goes where the book it replaces is (the server ignores the placement then)
+            ReplacesBookId = replacesBookId,
+            Placement = replacesBookId is null ? UploadPlacements.Auto : null,
         }, cancellationToken);
         if (!start.IsSuccess || start.Session is not { Id.Length: > 0 } session)
         {

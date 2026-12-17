@@ -31,8 +31,9 @@ namespace StripWolf.Core.ViewModels;
 /// "Upload to server" in the comic information of any comic on the device (imported, or downloaded from a Komga or another
 /// StripWolf Server): offered when a configured StripWolf Server lets the user
 /// upload. Before sending anything it asks the server whether it has the comic already (the same file, ISBN or barcode number);
-/// then it shows what it found and uploads only after "Upload anyway". One upload runs at a time; it goes on when the dialog is
-/// closed.
+/// then it shows what it found, compares the comic with each book found (a rough quality check from page headers) and uploads
+/// only after "Upload anyway", or "Replace on server" for one of them: a new book that hides the server's copy (deleting the new
+/// book brings the old one back). One upload runs at a time; it goes on when the dialog is closed.
 /// </summary>
 public sealed partial class ServerUploadViewModel : ObservableObject
 {
@@ -45,6 +46,7 @@ public sealed partial class ServerUploadViewModel : ObservableObject
     private Comic? _uploadingComic;
     private ServerUploadFile? _checkedFile;
     private CancellationTokenSource? _cancellation;
+    private CancellationTokenSource? _compareCancellation;
     private int _prepareVersion;
 
     public ServerUploadViewModel(ServerUploadService uploadService)
@@ -55,8 +57,8 @@ public sealed partial class ServerUploadViewModel : ObservableObject
     /// <summary>The libraries the comic can be uploaded to</summary>
     public ObservableCollection<ServerUploadTarget> Targets { get; } = [];
 
-    /// <summary>What the server already has, one line per book</summary>
-    public ObservableCollection<string> Duplicates { get; } = [];
+    /// <summary>What the server already has, one entry per book with its quality comparison</summary>
+    public ObservableCollection<ServerDuplicateItem> Duplicates { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanStart))]
@@ -116,6 +118,7 @@ public sealed partial class ServerUploadViewModel : ObservableObject
 
         IsBusyWithOther = false;
         IsAskingToOverride = false;
+        StopComparing();
         Duplicates.Clear();
         StatusText = null;
         ProgressPercent = 0;
@@ -194,14 +197,81 @@ public sealed partial class ServerUploadViewModel : ObservableObject
 
             // The server has the comic already, or could not tell: the user decides
             _checkedFile = file;
+            StopComparing();
             Duplicates.Clear();
             foreach (var duplicate in duplicates ?? [])
             {
-                Duplicates.Add(Describe(duplicate));
+                Duplicates.Add(new ServerDuplicateItem(duplicate, ReplaceAsync) { IsComparing = true });
             }
             OverrideQuestion = duplicates is null ? Loc.Instance.UploadCannotCheck : Loc.Instance.UploadDuplicatesFound;
             StatusText = null;
+            IsProgressIndeterminate = false;
             IsAskingToOverride = true;
+        });
+
+        if (IsAskingToOverride && _checkedFile is { } checkedFile && Duplicates.Count > 0)
+        {
+            // while the user reads the list: not part of the upload, so Cancel or a choice stops it
+            StopComparing();
+            _compareCancellation = new CancellationTokenSource();
+            await CompareAsync(target, checkedFile, [.. Duplicates], _compareCancellation.Token);
+        }
+    }
+
+    private void StopComparing()
+    {
+        _compareCancellation?.Cancel();
+        _compareCancellation?.Dispose();
+        _compareCancellation = null;
+    }
+
+    /// <summary>Compares the comic with each book found, one after the other; the same file needs no comparison</summary>
+    private async Task CompareAsync(ServerUploadTarget target, ServerUploadFile file, IReadOnlyList<ServerDuplicateItem> items, CancellationToken token)
+    {
+        foreach (var item in items)
+        {
+            if (item.IsSameFile)
+            {
+                item.IsComparing = false;
+                continue;
+            }
+
+            try
+            {
+                item.Show(await _uploadService.CompareAsync(target, file, item.Duplicate, token));
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"Comparing {file.Path} with book {item.Duplicate.Book.Id} failed: {ex.Message}");
+                item.IsComparing = false;
+            }
+        }
+    }
+
+    /// <summary>"Replace on server": uploads the comic as the replacement of that book</summary>
+    private async Task ReplaceAsync(ServerDuplicateItem item)
+    {
+        if (_comic is not { } comic || SelectedTarget is not { } target || _checkedFile is not { } file || item.Check is not { CanReplace: true } check)
+        {
+            return;
+        }
+
+        IsAskingToOverride = false;
+        StopComparing();
+        Duplicates.Clear();
+        await RunAsync(comic, target, async token =>
+        {
+            var result = await _uploadService.ReplaceAsync(target, file, check, Reporter(), token);
+            Finish(result.Outcome switch
+            {
+                ServerUploadOutcome.Stored => string.Format(CultureInfo.CurrentCulture, Loc.Instance.UploadReplaced, item.Title),
+                ServerUploadOutcome.StillStoring => string.Format(CultureInfo.CurrentCulture, Loc.Instance.UploadStillStoring, target.DisplayName),
+                _ => string.Format(CultureInfo.CurrentCulture, Loc.Instance.UploadFailed, result.Error),
+            });
         });
     }
 
@@ -214,6 +284,7 @@ public sealed partial class ServerUploadViewModel : ObservableObject
         }
 
         IsAskingToOverride = false;
+        StopComparing();
         Duplicates.Clear();
         await RunAsync(comic, target, token => UploadAsync(target, file, token));
     }
@@ -224,6 +295,7 @@ public sealed partial class ServerUploadViewModel : ObservableObject
         if (IsAskingToOverride)
         {
             IsAskingToOverride = false;
+            StopComparing();
             Duplicates.Clear();
             _checkedFile = null;
             return;

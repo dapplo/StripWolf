@@ -2199,4 +2199,61 @@
   <data name="ShareSaveFailed" xml:space="preserve">
     <value>La copie n'a pas pu être enregistrée.</value>
   </data>
+  <data name="UploadComparing" xml:space="preserve">
+    <value>Comparaison avec la copie du serveur…</value>
+  </data>
+  <data name="UploadThisCopy" xml:space="preserve">
+    <value>Cette copie : {0}</value>
+  </data>
+  <data name="UploadServerCopy" xml:space="preserve">
+    <value>Sur le serveur : {0}</value>
+  </data>
+  <data name="UploadQualityUnknown" xml:space="preserve">
+    <value>non mesurable</value>
+  </data>
+  <data name="UploadQualityPages" xml:space="preserve">
+    <value>pages : {0}</value>
+  </data>
+  <data name="UploadQualityPerPage" xml:space="preserve">
+    <value>{0} par page</value>
+  </data>
+  <data name="UploadQualityBetter" xml:space="preserve">
+    <value>Cette copie semble meilleure</value>
+  </data>
+  <data name="UploadQualityWorse" xml:space="preserve">
+    <value>La copie du serveur semble meilleure</value>
+  </data>
+  <data name="UploadQualitySame" xml:space="preserve">
+    <value>Qualité à peu près égale</value>
+  </data>
+  <data name="UploadQualityCannotCompare" xml:space="preserve">
+    <value>Comparaison impossible</value>
+  </data>
+  <data name="UploadQualityHigherResolution" xml:space="preserve">
+    <value>résolution plus élevée</value>
+  </data>
+  <data name="UploadQualityLessCompressed" xml:space="preserve">
+    <value>moins compressée</value>
+  </data>
+  <data name="UploadQualityLowerResolution" xml:space="preserve">
+    <value>résolution plus faible</value>
+  </data>
+  <data name="UploadQualityMoreCompressed" xml:space="preserve">
+    <value>plus compressée</value>
+  </data>
+  <data name="UploadQualityFewerPages" xml:space="preserve">
+    <value>moins de pages</value>
+  </data>
+  <data name="UploadQualityPdf" xml:space="preserve">
+    <value>les pages PDF n'ont pas de taille en pixels</value>
+  </data>
+  <data name="UploadQualityNoSizes" xml:space="preserve">
+    <value>tailles des pages inconnues</value>
+  </data>
+  <data name="UploadReplaceOnServer" xml:space="preserve">
+    <value>Remplacer sur le serveur</value>
+  </data>
+  <data name="UploadReplaced" xml:space="preserve">
+    <value>« {0} » a été remplacé sur le serveur. Supprimer le nouveau livre là-bas fait revenir l'ancien.</value>
+  </data>
 </root>

@@ -17,10 +17,15 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.IO.Compression;
 using System.Net;
 using System.Text;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 using StripWolf.Core.Models;
 using StripWolf.Core.Services;
+using StripWolf.Core.ViewModels;
+using StripWolf.Formats.Quality;
 using Xunit;
 
 namespace StripWolf.Core.Tests;
@@ -242,5 +247,97 @@ public sealed class ServerUploadServiceTests : IDisposable
     private sealed class SyncProgress(Action<ServerUploadProgress> report) : IProgress<ServerUploadProgress>
     {
         public void Report(ServerUploadProgress value) => report(value);
+    }
+
+    private string WriteCbz(int pages, int width, int height)
+    {
+        var path = Path.Combine(_folder, $"Copy {width}.cbz");
+        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+        for (var i = 1; i <= pages; i++)
+        {
+            using var image = new Image<Rgb24>(width, height);
+            using var entry = zip.CreateEntry($"{i:00}.jpg").Open();
+            image.SaveAsJpeg(entry);
+        }
+        return path;
+    }
+
+    private static UploadDuplicateDto Duplicate(string reason = "ISBN") => new([reason], new StripWolf.Server.Contracts.Komga.BookDto
+    {
+        Id = "B1", SeriesTitle = "Saga", Name = "Saga 01", SizeBytes = 4_000_000, Media = new StripWolf.Server.Contracts.Komga.MediaDto { MediaType = "application/zip", PagesCount = 3 },
+    });
+
+    private static string Pages(int width, int height) =>
+        "[" + string.Join(",", Enumerable.Range(1, 3).Select(n =>
+            $$"""{"number": {{n}}, "fileName": "{{n}}.jpg", "mediaType": "image/jpeg", "width": {{width}}, "height": {{height}}, "sizeBytes": 50000, "size": "48 KB"}""")) + "]";
+
+    [Fact]
+    public async Task Compare_MeasuresThePageHeaders_AgainstTheServersPageList_AndReadsTheReplaceRight()
+    {
+        var path = WriteCbz(3, 600, 900);
+        var (service, fake) = Create(request => request.Path switch
+        {
+            "/api/stripwolf/v1/books/B1/pages" => FakeKomgaServer.Json(Pages(300, 450)),
+            "/api/stripwolf/v1/books/B1/file-state" => FakeKomgaServer.Json("""{"bookId": "B1", "libraryId": "L1", "writable": true, "canReplace": true, "canDelete": false}"""),
+            _ => FakeKomgaServer.Status(HttpStatusCode.NotFound),
+        });
+
+        var check = await ServerUploadService.CompareAsync(service, path, Duplicate(), Ct);
+
+        Assert.Equal((CopyQualityVerdicts.Better, CopyQualityReasons.HigherResolution), (check.Comparison.Verdict, check.Comparison.Reason));
+        Assert.Equal((3, 600, 900), (check.Comparison.Candidate!.Pages, check.Comparison.Candidate.Width, check.Comparison.Candidate.Height));
+        Assert.Equal((300, 450, 50_000L, 4_000_000L), (check.Comparison.Existing!.Width, check.Comparison.Existing.Height,
+            check.Comparison.Existing.BytesPerPage, check.Comparison.Existing.FileSize));
+        Assert.True(check.CanReplace);
+        Assert.Equal("L1", check.LibraryId);
+        // only the page list and the file state: no page or file is downloaded
+        Assert.Equal(["/api/stripwolf/v1/books/B1/pages", "/api/stripwolf/v1/books/B1/file-state"], fake.Requests.Select(request => request.Path));
+
+        var item = new ServerDuplicateItem(check.Duplicate, _ => Task.CompletedTask);
+        item.Show(check);
+        Assert.True(item.ReplaceCommand.CanExecute(null));
+        Assert.Contains("600 × 900 px", item.ThisCopy);
+        Assert.Contains("300 × 450 px", item.ServerCopy);
+    }
+
+    [Fact]
+    public async Task Compare_WithoutTheRight_OrAServerThatCannotTell_OffersNoReplace()
+    {
+        var path = WriteCbz(3, 300, 450);
+        var (service, _) = Create(request => request.Path switch
+        {
+            "/api/stripwolf/v1/books/B1/pages" => FakeKomgaServer.Status(HttpStatusCode.NotFound),
+            "/api/stripwolf/v1/books/B1/file-state" => FakeKomgaServer.Json("""{"bookId": "B1", "libraryId": "L1", "writable": false, "canReplace": false}"""),
+            _ => FakeKomgaServer.Status(HttpStatusCode.NotFound),
+        });
+
+        var check = await ServerUploadService.CompareAsync(service, path, Duplicate(), Ct);
+
+        Assert.Equal((CopyQualityVerdicts.Unknown, CopyQualityReasons.NoSizes), (check.Comparison.Verdict, check.Comparison.Reason));
+        Assert.False(check.CanReplace);
+        Assert.Null(check.LibraryId);
+
+        var pdf = Path.Combine(_folder, "Comic.pdf");
+        await File.WriteAllTextAsync(pdf, "%PDF-1.7\n%%EOF\n", Ct);
+        Assert.Equal(CopyQualityReasons.Pdf, (await ServerUploadService.CompareAsync(service, pdf, Duplicate(), Ct)).Comparison.Reason);
+        Assert.True(new ServerDuplicateItem(Duplicate("FILE"), _ => Task.CompletedTask).IsSameFile);
+    }
+
+    [Fact]
+    public async Task Replace_StartsAnUploadThatNamesTheBook_WithoutAPlacement()
+    {
+        var file = WriteFile();
+        var (service, fake) = Create(request =>
+            request.Method == HttpMethod.Post && request.Path == "/api/stripwolf/v1/uploads"
+                ? FakeKomgaServer.Status(HttpStatusCode.Forbidden)
+                : FakeKomgaServer.Status(HttpStatusCode.NotFound));
+
+        var result = await ServerUploadService.UploadAsync(service, "L1", file, null, TimeSpan.Zero, Ct, replacesBookId: "B1");
+
+        Assert.Equal(ServerUploadOutcome.Failed, result.Outcome);
+        var start = Assert.Single(fake.Requests);
+        Assert.Contains("\"replacesBookId\":\"B1\"", start.Body);
+        Assert.Contains("\"libraryId\":\"L1\"", start.Body);
+        Assert.DoesNotContain("\"placement\":\"AUTO\"", start.Body);
     }
 }
