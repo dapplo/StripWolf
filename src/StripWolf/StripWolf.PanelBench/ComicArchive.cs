@@ -103,7 +103,7 @@ public static class ComicArchive
     }
 
     private static bool IsPage(string name) =>
-        !ComicConstants.IsIgnoredImportPath(name) && ComicConstants.IsImageFile(name);
+        StripWolf.Formats.Archives.PageEntries.IsPageByName(name);
 
     private static byte[] ReadAll(Stream stream)
     {

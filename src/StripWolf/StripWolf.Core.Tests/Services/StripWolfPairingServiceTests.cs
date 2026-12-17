@@ -20,7 +20,6 @@
 using System.Net;
 using System.Text.Json;
 using StripWolf.Core.Models;
-using StripWolf.Core.Models.StripWolfApi;
 using StripWolf.Core.Services;
 using Xunit;
 

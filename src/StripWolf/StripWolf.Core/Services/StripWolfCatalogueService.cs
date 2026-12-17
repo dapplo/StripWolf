@@ -24,7 +24,6 @@ using System.Text.Json;
 using StripWolf.Core.Data;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
-using StripWolf.Core.Models.StripWolfApi;
 using BookDto = StripWolf.Server.Contracts.Komga.BookDto;
 using ReadProgressDto = StripWolf.Server.Contracts.Komga.ReadProgressDto;
 using SeriesDto = StripWolf.Server.Contracts.Komga.SeriesDto;

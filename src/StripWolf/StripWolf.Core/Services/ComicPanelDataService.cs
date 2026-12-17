@@ -157,7 +157,7 @@ public class ComicPanelDataService
         }
 
         static bool IsAcbfEntry(string? key) =>
-            !string.IsNullOrEmpty(key) && ComicConstants.IsAcbfFile(key) && !ComicConstants.IsIgnoredImportPath(key);
+            !string.IsNullOrEmpty(key) && ComicConstants.IsAcbfFile(key) && !StripWolf.Formats.Archives.PageEntries.IsJunk(key);
 
         var format = ComicReaderService.GetComicFormat(comicFilePath);
         if (format is not (ComicFormat.Cbz or ComicFormat.Cbr or ComicFormat.Cb7 or ComicFormat.Cbt))

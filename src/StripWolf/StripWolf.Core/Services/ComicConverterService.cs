@@ -344,7 +344,7 @@ public class ComicConverterService
                 comicInfoEntry = entry;
             }
 
-            if (!ComicConstants.IsImageFile(safeEntryName))
+            if (!PageEntries.IsPageByName(safeEntryName))
             {
                 continue;
             }
@@ -404,7 +404,7 @@ public class ComicConverterService
 
     private static bool ShouldIncludeEntry(string safeEntryName)
     {
-        if (ComicConstants.IsIgnoredImportPath(safeEntryName))
+        if (PageEntries.IsJunk(safeEntryName))
         {
             return false;
         }
@@ -494,7 +494,7 @@ public class ComicConverterService
                 }
             }
 
-            if (!ComicConstants.IsImageFile(safeEntryName))
+            if (!PageEntries.IsPageByName(safeEntryName))
             {
                 return;
             }
@@ -567,7 +567,7 @@ public class ComicConverterService
             ComicInfo? comicInfo = null;
             // The first ComicInfo.xml in archive order; a solid archive is read only up to it
             archive.ReadEntriesUntil(
-                entry => !ComicConstants.IsIgnoredImportPath(entry.Name) &&
+                entry => !PageEntries.IsJunk(entry.Name) &&
                          Path.GetFileName(entry.Name).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase),
                 (_, entryStream) =>
                 {
