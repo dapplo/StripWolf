@@ -118,11 +118,29 @@ public partial class LibraryViewModel : ViewModelBase
     /// <summary>"Upload to server" in the comic information (any comic on the device, when a StripWolf Server takes uploads)</summary>
     public ServerUploadViewModel Upload { get; }
 
+    /// <summary>The comic's barcode (ISBN or UPC) in the comic information, and "Read barcode"</summary>
+    public ComicBarcodeViewModel Barcode { get; }
+
+    private readonly ComicBarcodeService _barcodeService;
+
     partial void OnSelectedInfoComicChanged(Comic? value)
     {
         IsShareOpen = false;
         ShareMessage = null;
         _ = Upload.PrepareAsync(value);
+        _ = Barcode.PrepareAsync(value);
+    }
+
+    /// <summary>"Read barcode" while the metadata is edited: the found code goes into the GTIN field</summary>
+    private void OnBarcodeFound(object? sender, string code)
+    {
+        if (IsEditingMetadata && EditingComicInfo is { } info)
+        {
+            info.GTIN = code;
+            // ComicInfo has no change notification: setting the same object again refreshes the fields
+            EditingComicInfo = null;
+            EditingComicInfo = info;
+        }
     }
 
     /// <summary>
@@ -161,12 +179,18 @@ public partial class LibraryViewModel : ViewModelBase
         IsEditingMetadata = true;
         try
         {
-            EditingComicInfo = await _libraryService.GetComicInfoAsync(SelectedInfoComic.FilePath) ?? new ComicInfo
+            var info = await _libraryService.GetComicInfoAsync(SelectedInfoComic.FilePath) ?? new ComicInfo
             {
                 Title = SelectedInfoComic.Title,
                 Series = SelectedInfoComic.SeriesName,
                 Number = SelectedInfoComic.Number?.ToString()
             };
+            if (string.IsNullOrWhiteSpace(info.GTIN) && Barcode.Code is { } code)
+            {
+                // the barcode found on the pages is offered as the GTIN, saving writes it into the ComicInfo.xml
+                info.GTIN = code;
+            }
+            EditingComicInfo = info;
         }
         catch
         {
@@ -221,9 +245,14 @@ public partial class LibraryViewModel : ViewModelBase
         ICloudLibraryService cloudLibraryService,
         LocalImportService localImportService,
         ServerUploadViewModel upload,
-        IFileShareService fileShareService)
+        IFileShareService fileShareService,
+        ComicBarcodeViewModel barcode,
+        ComicBarcodeService barcodeService)
     {
+        _barcodeService = barcodeService;
         Upload = upload;
+        Barcode = barcode;
+        Barcode.Found += OnBarcodeFound;
         _fileShareService = fileShareService;
         _libraryService = libraryService;
         _comicReaderService = comicReaderService;
@@ -600,6 +629,9 @@ public partial class LibraryViewModel : ViewModelBase
                 {
                     System.Diagnostics.Debug.WriteLine($"[LibraryViewModel] Failed to auto-scan bookmarked cloud folders: {ex.Message}");
                 }
+
+                // the barcodes of local comics not searched yet (imported before this version, or while the app was closed)
+                _barcodeService.StartBackgroundSearch();
             });
         });
     }

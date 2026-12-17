@@ -2266,4 +2266,34 @@
   <data name="UploadReplaced" xml:space="preserve">
     <value>“{0}” is op de server vervangen. Als je het nieuwe boek daar verwijdert, komt het oude terug.</value>
   </data>
+  <data name="Barcode" xml:space="preserve">
+    <value>Barcode</value>
+  </data>
+  <data name="Gtin" xml:space="preserve">
+    <value>ISBN / barcode (GTIN)</value>
+  </data>
+  <data name="GtinPlaceholder" xml:space="preserve">
+    <value>ISBN, EAN of UPC</value>
+  </data>
+  <data name="ReadBarcode" xml:space="preserve">
+    <value>Barcode lezen</value>
+  </data>
+  <data name="ReadingBarcode" xml:space="preserve">
+    <value>Barcode wordt gelezen…</value>
+  </data>
+  <data name="NoBarcodeFound" xml:space="preserve">
+    <value>Geen barcode gevonden op de omslagen of op pagina 2 en 3.</value>
+  </data>
+  <data name="BarcodeNotRead" xml:space="preserve">
+    <value>De pagina's konden niet worden gelezen.</value>
+  </data>
+  <data name="ReadBarcodesEnabled" xml:space="preserve">
+    <value>Barcodes van nieuwe strips lezen</value>
+  </data>
+  <data name="ReadBarcodesDisabled" xml:space="preserve">
+    <value>Geen barcodes lezen</value>
+  </data>
+  <data name="ReadBarcodesDescription" xml:space="preserve">
+    <value>Leest op de achtergrond de ISBN- of UPC-barcode van lokale strips (achterkant, voorkant, pagina 2 en 3). De stripbestanden worden niet gewijzigd: een gevonden barcode wordt als ISBN/barcode voorgesteld wanneer je de gegevens bewerkt.</value>
+  </data>
 </root>

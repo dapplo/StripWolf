@@ -107,9 +107,12 @@ public sealed class ServerUploadService
     private readonly SettingsService _settingsService;
     private readonly KomgaApiServiceFactory _komgaApiServiceFactory;
     private readonly LibraryService _libraryService;
+    private readonly ComicBarcodeService _barcodeService;
 
-    public ServerUploadService(SettingsService settingsService, KomgaApiServiceFactory komgaApiServiceFactory, LibraryService libraryService)
+    public ServerUploadService(SettingsService settingsService, KomgaApiServiceFactory komgaApiServiceFactory, LibraryService libraryService,
+        ComicBarcodeService barcodeService)
     {
+        _barcodeService = barcodeService;
         _settingsService = settingsService;
         _komgaApiServiceFactory = komgaApiServiceFactory;
         _libraryService = libraryService;
@@ -169,6 +172,11 @@ public sealed class ServerUploadService
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.Info($"No ComicInfo.xml read from {comic.FilePath}: {ex.Message}");
+        }
+        if (string.IsNullOrWhiteSpace(gtin) && comic.Id != 0)
+        {
+            // without a ComicInfo.xml GTIN the barcode found on the pages tells the server which comic it is
+            gtin = (await _barcodeService.GetAsync(comic.Id))?.Code;
         }
         return new ServerUploadFile(comic.FilePath, new FileInfo(comic.FilePath).Length, hash, string.IsNullOrWhiteSpace(gtin) ? null : gtin.Trim());
     }

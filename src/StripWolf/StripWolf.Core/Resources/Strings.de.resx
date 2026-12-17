@@ -2256,4 +2256,34 @@
   <data name="UploadReplaced" xml:space="preserve">
     <value>„{0}“ auf dem Server ersetzt. Wird das neue Buch dort gelöscht, kommt das alte zurück.</value>
   </data>
+  <data name="Barcode" xml:space="preserve">
+    <value>Barcode</value>
+  </data>
+  <data name="Gtin" xml:space="preserve">
+    <value>ISBN / Barcode (GTIN)</value>
+  </data>
+  <data name="GtinPlaceholder" xml:space="preserve">
+    <value>ISBN, EAN oder UPC</value>
+  </data>
+  <data name="ReadBarcode" xml:space="preserve">
+    <value>Barcode lesen</value>
+  </data>
+  <data name="ReadingBarcode" xml:space="preserve">
+    <value>Barcode wird gelesen…</value>
+  </data>
+  <data name="NoBarcodeFound" xml:space="preserve">
+    <value>Kein Barcode auf den Umschlägen oder den Seiten 2 und 3 gefunden.</value>
+  </data>
+  <data name="BarcodeNotRead" xml:space="preserve">
+    <value>Die Seiten konnten nicht gelesen werden.</value>
+  </data>
+  <data name="ReadBarcodesEnabled" xml:space="preserve">
+    <value>Barcodes neuer Comics lesen</value>
+  </data>
+  <data name="ReadBarcodesDisabled" xml:space="preserve">
+    <value>Keine Barcodes lesen</value>
+  </data>
+  <data name="ReadBarcodesDescription" xml:space="preserve">
+    <value>Liest im Hintergrund den ISBN- oder UPC-Barcode lokaler Comics (Rückseite, Titelseite, Seiten 2 und 3). Die Comic-Dateien werden nicht verändert: Ein gefundener Barcode wird beim Bearbeiten der Details als ISBN/Barcode vorgeschlagen.</value>
+  </data>
 </root>

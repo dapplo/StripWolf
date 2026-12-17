@@ -560,6 +560,12 @@
                          <TextBlock Text="{Binding Format, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
                          <TextBlock Text="{Binding FormatDisplay}" FontSize="16"/>
                        </StackPanel>
+                       <!-- The barcode found on the comic's pages (back cover, front cover, pages 2 and 3) -->
+                       <StackPanel x:DataType="vm:ComicBarcodeViewModel" DataContext="{Binding Barcode, ElementName=Root}"
+                                   IsVisible="{Binding HasCode, FallbackValue=False}">
+                         <TextBlock Text="{Binding Source={x:Static res:Loc.Instance}, Path=Barcode}" FontSize="12" Foreground="Gray"/>
+                         <SelectableTextBlock Text="{Binding Display}" FontSize="16" TextWrapping="Wrap"/>
+                       </StackPanel>
                     </StackPanel>
                   </Grid>
                 </StackPanel>
@@ -588,6 +594,20 @@
                      <StackPanel>
                        <TextBlock Text="{Binding Writer, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray" Margin="0,0,0,4"/>
                        <TextBox Text="{Binding Writer}" PlaceholderText="{Binding Writer, Source={x:Static res:Loc.Instance}}"/>
+                     </StackPanel>
+                     <!-- ISBN, EAN or UPC; "Read barcode" fills it from the comic's pages -->
+                     <StackPanel>
+                       <TextBlock Text="{Binding Gtin, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray" Margin="0,0,0,4"/>
+                       <Grid ColumnDefinitions="*,Auto">
+                         <TextBox Grid.Column="0" Text="{Binding GTIN}" PlaceholderText="{Binding GtinPlaceholder, Source={x:Static res:Loc.Instance}}"/>
+                         <Button Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                                 x:DataType="vm:ComicBarcodeViewModel" DataContext="{Binding Barcode, ElementName=Root}"
+                                 Command="{Binding ReadCommand}"
+                                 Content="{Binding ReadBarcode, Source={x:Static res:Loc.Instance}}"/>
+                       </Grid>
+                       <TextBlock x:DataType="vm:ComicBarcodeViewModel" DataContext="{Binding Barcode, ElementName=Root}"
+                                  Text="{Binding Message}" Foreground="Gray" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                  IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                      </StackPanel>
                   </StackPanel>
                 </StackPanel>

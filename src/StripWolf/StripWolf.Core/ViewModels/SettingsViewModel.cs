@@ -58,6 +58,7 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly TrialService _trialService;
     private readonly DatabaseService _databaseService;
     private readonly StripWolfPairingService _pairingService;
+    private readonly ComicBarcodeService _barcodeService;
     
     private AppSettings? _appSettings;
     private int _nextServerId = 1;
@@ -316,6 +317,9 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _syncReadProgress;
 
     [ObservableProperty]
+    private bool _readBarcodes;
+
+    [ObservableProperty]
     private int _selectedKomgaParallelDownloads = 1;
 
     [ObservableProperty]
@@ -481,8 +485,10 @@ public partial class SettingsViewModel : ViewModelBase
         UpdateService updateService,
         TrialService trialService,
         DatabaseService databaseService,
-        StripWolfPairingService pairingService)
+        StripWolfPairingService pairingService,
+        ComicBarcodeService barcodeService)
     {
+        _barcodeService = barcodeService;
         _settingsService = settingsService;
         _libraryService = libraryService;
         _localizationService = localizationService;
@@ -737,6 +743,7 @@ public partial class SettingsViewModel : ViewModelBase
         SelectedUnsupportedFormatHandlingModeOption = AvailableUnsupportedFormatHandlingModes.FirstOrDefault(o => o.Value == _appSettings.UnsupportedFormatHandlingMode) ?? AvailableUnsupportedFormatHandlingModes[0];
         SkipExternalDeleteConfirmation = _appSettings.SkipExternalDeleteConfirmation;
         SyncReadProgress = _appSettings.SyncReadProgress;
+        ReadBarcodes = _appSettings.ReadBarcodes;
         SelectedKomgaParallelDownloads = Math.Max(1, _appSettings.KomgaParallelDownloads);
         AllowMeteredKomgaDownloads = _appSettings.AllowMeteredKomgaDownloads;
         SelectedKomgaSeriesPageSize = Math.Max(1, _appSettings.KomgaSeriesPageSize);
@@ -768,6 +775,19 @@ public partial class SettingsViewModel : ViewModelBase
 
         update(_appSettings);
         _ = _settingsService.UpdateSettingsAsync(update);
+    }
+
+    partial void OnReadBarcodesChanged(bool value)
+    {
+        if (_appSettings is not null && _appSettings.ReadBarcodes != value)
+        {
+            UpdateSetting(s => s.ReadBarcodes = value);
+            if (value)
+            {
+                // the search reads the settings service, which UpdateSetting changed right away
+                _barcodeService.StartBackgroundSearch();
+            }
+        }
     }
 
     partial void OnSyncReadProgressChanged(bool value)
