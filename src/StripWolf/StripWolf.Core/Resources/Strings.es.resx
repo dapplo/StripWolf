@@ -2199,4 +2199,34 @@
   <data name="ShareSaveFailed" xml:space="preserve">
     <value>No se pudo guardar la copia.</value>
   </data>
+  <data name="Barcode" xml:space="preserve">
+    <value>Código de barras</value>
+  </data>
+  <data name="Gtin" xml:space="preserve">
+    <value>ISBN / código de barras (GTIN)</value>
+  </data>
+  <data name="GtinPlaceholder" xml:space="preserve">
+    <value>ISBN, EAN o UPC</value>
+  </data>
+  <data name="ReadBarcode" xml:space="preserve">
+    <value>Leer código de barras</value>
+  </data>
+  <data name="ReadingBarcode" xml:space="preserve">
+    <value>Leyendo el código de barras…</value>
+  </data>
+  <data name="NoBarcodeFound" xml:space="preserve">
+    <value>No se encontró ningún código de barras en las portadas ni en las páginas 2 y 3.</value>
+  </data>
+  <data name="BarcodeNotRead" xml:space="preserve">
+    <value>No se pudieron leer las páginas.</value>
+  </data>
+  <data name="ReadBarcodesEnabled" xml:space="preserve">
+    <value>Leer códigos de barras de cómics nuevos</value>
+  </data>
+  <data name="ReadBarcodesDisabled" xml:space="preserve">
+    <value>No leer códigos de barras</value>
+  </data>
+  <data name="ReadBarcodesDescription" xml:space="preserve">
+    <value>Lee en segundo plano el código de barras ISBN o UPC de los cómics locales (contraportada, portada, páginas 2 y 3). Los archivos no se modifican: un código encontrado se propone como ISBN/código de barras al editar los detalles.</value>
+  </data>
 </root>

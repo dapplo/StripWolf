@@ -505,6 +505,14 @@
               </StackPanel>
 
               <StackPanel Spacing="8">
+                <ToggleSwitch IsChecked="{Binding ReadBarcodes}"
+                              OnContent="{Binding ReadBarcodesEnabled, Source={x:Static res:Loc.Instance}}"
+                              OffContent="{Binding ReadBarcodesDisabled, Source={x:Static res:Loc.Instance}}"/>
+                <TextBlock Text="{Binding ReadBarcodesDescription, Source={x:Static res:Loc.Instance}}"
+                           Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
+              </StackPanel>
+
+              <StackPanel Spacing="8">
                 <TextBlock Text="{Binding UnsupportedFormatHandling, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold"/>
                 <ComboBox ItemsSource="{Binding AvailableUnsupportedFormatHandlingModes}"
                           SelectedItem="{Binding SelectedUnsupportedFormatHandlingModeOption}"

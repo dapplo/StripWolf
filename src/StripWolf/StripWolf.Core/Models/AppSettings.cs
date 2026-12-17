@@ -184,6 +184,11 @@ public class AppSettings
     /// </summary>
     public bool SkipExternalDeleteConfirmation { get; set; }
 
+    /// <summary>
+    /// Whether the app reads the ISBN or UPC barcode of local comics in the background (back cover, front cover, pages 2 and 3)
+    /// </summary>
+    public bool ReadBarcodes { get; set; } = true;
+
     public List<SectionLayoutSettings> LibrarySections { get; set; } = SectionLayoutSettings.CreateDefaultLibrarySections();
 
     public List<SectionLayoutSettings> KomgaSections { get; set; } = SectionLayoutSettings.CreateDefaultKomgaSections();
@@ -295,6 +300,7 @@ public class AppSettings
             ReaderImageQuality = ReaderImageQuality,
             UnsupportedFormatHandlingMode = UnsupportedFormatHandlingMode,
             SkipExternalDeleteConfirmation = SkipExternalDeleteConfirmation,
+            ReadBarcodes = ReadBarcodes,
             LibrarySections = LibrarySections.Select(section => section.Clone()).ToList(),
             KomgaSections = KomgaSections.Select(section => section.Clone()).ToList(),
             KomgaParallelDownloads = KomgaParallelDownloads,

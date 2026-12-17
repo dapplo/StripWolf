@@ -481,9 +481,11 @@ public partial class App : Application
         services.AddSingleton<KomgaSyncService>();
         services.AddSingleton<StripWolfCatalogueService>();
         services.AddSingleton<ServerUploadService>();
+        services.AddSingleton<ComicBarcodeService>();
 
         // Register view models
         services.AddSingleton<ServerUploadViewModel>();
+        services.AddSingleton<ComicBarcodeViewModel>();
         services.AddSingleton<LibraryViewModel>();
         services.AddSingleton<ReaderViewModel>();
         services.AddSingleton<KomgaViewModel>();

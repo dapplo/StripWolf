@@ -60,6 +60,7 @@
     <PackageReference Include="Dapplo.StripWolf.Server.Contracts" />
     <PackageReference Include="System.IO.Hashing" />
     <PackageReference Include="Dapplo.StripWolf.Formats" />
+    <PackageReference Include="Dapplo.StripWolf.Barcodes" />
     <PackageReference Include="GitVersion.MsBuild">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
