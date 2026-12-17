@@ -748,4 +748,14 @@ public class Loc : INotifyPropertyChanged
     public string ShareFailed => GetString();
     public string ShareSaved => GetString();
     public string ShareSaveFailed => GetString();
+    public string Barcode => GetString();
+    public string Gtin => GetString();
+    public string GtinPlaceholder => GetString();
+    public string ReadBarcode => GetString();
+    public string ReadingBarcode => GetString();
+    public string NoBarcodeFound => GetString();
+    public string BarcodeNotRead => GetString();
+    public string ReadBarcodesEnabled => GetString();
+    public string ReadBarcodesDisabled => GetString();
+    public string ReadBarcodesDescription => GetString();
 }

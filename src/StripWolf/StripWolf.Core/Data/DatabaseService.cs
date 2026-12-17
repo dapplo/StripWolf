@@ -85,6 +85,9 @@ public class DatabaseService : IAsyncDisposable
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(PanelFix))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(ComicBarcode))]
     private async Task<SQLiteAsyncConnection> GetDatabaseAsync()
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
@@ -136,6 +139,7 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<BookmarkedFileImport>();
             await _database.CreateTableAsync<ImportJob>();
             await _database.CreateTableAsync<PanelFix>();
+            await _database.CreateTableAsync<ComicBarcode>();
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_FilePath ON Comic(FilePath)");
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_EpubConversionState_Status ON EpubConversionState(Status)");
 
@@ -292,6 +296,7 @@ public class DatabaseService : IAsyncDisposable
     {
         var db = await GetDatabaseAsync();
         await db.ExecuteAsync("DELETE FROM PanelFix WHERE ComicId = ?", comic.Id);
+        await db.ExecuteAsync("DELETE FROM ComicBarcode WHERE ComicId = ?", comic.Id);
         return await db.DeleteAsync(comic);
     }
 
@@ -388,6 +393,32 @@ public class DatabaseService : IAsyncDisposable
         await db.ExecuteAsync(
             "UPDATE Comic SET RemoteFileHash = ?, RemoteFileSize = ?, RemoteFileLastModified = ?, RemoteFileReplaced = ? WHERE Id = ?",
             comic.RemoteFileHash, comic.RemoteFileSize, comic.RemoteFileLastModified, comic.RemoteFileReplaced, comic.Id);
+    }
+
+    /// <summary>
+    /// The local comics whose pages still need a barcode search: never searched, or nothing found by an older reader
+    /// (<paramref name="readerVersion"/>). Newest first, so a comic just imported comes before an old library.
+    /// </summary>
+    public async Task<List<Comic>> GetComicsWithoutBarcodeSearchAsync(int readerVersion, int limit)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.QueryAsync<Comic>(
+            "SELECT c.* FROM Comic c LEFT JOIN ComicBarcode b ON b.ComicId = c.Id " +
+            "WHERE c.Source = ? AND (b.ComicId IS NULL OR (b.Code IS NULL AND NOT b.FromComicInfo AND b.Version < ?)) " +
+            "ORDER BY c.Id DESC LIMIT ?",
+            (int)ComicSource.Local, readerVersion, limit);
+    }
+
+    public async Task<ComicBarcode?> GetComicBarcodeAsync(int comicId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.FindAsync<ComicBarcode>(comicId);
+    }
+
+    public async Task SaveComicBarcodeAsync(ComicBarcode barcode)
+    {
+        var db = await GetDatabaseAsync();
+        await db.InsertOrReplaceAsync(barcode);
     }
 
     public async Task UpdateServerSkippedPagesAsync(Comic comic)

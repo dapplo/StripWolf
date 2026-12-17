@@ -2209,4 +2209,34 @@
   <data name="ShareSaveFailed" xml:space="preserve">
     <value>The copy could not be saved.</value>
   </data>
+  <data name="Barcode" xml:space="preserve">
+    <value>Barcode</value>
+  </data>
+  <data name="Gtin" xml:space="preserve">
+    <value>ISBN / barcode (GTIN)</value>
+  </data>
+  <data name="GtinPlaceholder" xml:space="preserve">
+    <value>ISBN, EAN or UPC</value>
+  </data>
+  <data name="ReadBarcode" xml:space="preserve">
+    <value>Read barcode</value>
+  </data>
+  <data name="ReadingBarcode" xml:space="preserve">
+    <value>Reading the barcode…</value>
+  </data>
+  <data name="NoBarcodeFound" xml:space="preserve">
+    <value>No barcode found on the covers or pages 2 and 3.</value>
+  </data>
+  <data name="BarcodeNotRead" xml:space="preserve">
+    <value>The pages could not be read.</value>
+  </data>
+  <data name="ReadBarcodesEnabled" xml:space="preserve">
+    <value>Read barcodes of new comics</value>
+  </data>
+  <data name="ReadBarcodesDisabled" xml:space="preserve">
+    <value>Don't read barcodes</value>
+  </data>
+  <data name="ReadBarcodesDescription" xml:space="preserve">
+    <value>Reads the ISBN or UPC barcode of local comics in the background (back cover, front cover, pages 2 and 3). The comic files are not changed: a found barcode is offered as the ISBN/barcode when you edit the details.</value>
+  </data>
 </root>

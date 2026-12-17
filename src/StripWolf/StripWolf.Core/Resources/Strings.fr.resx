@@ -2199,4 +2199,34 @@
   <data name="ShareSaveFailed" xml:space="preserve">
     <value>La copie n'a pas pu être enregistrée.</value>
   </data>
+  <data name="Barcode" xml:space="preserve">
+    <value>Code-barres</value>
+  </data>
+  <data name="Gtin" xml:space="preserve">
+    <value>ISBN / code-barres (GTIN)</value>
+  </data>
+  <data name="GtinPlaceholder" xml:space="preserve">
+    <value>ISBN, EAN ou UPC</value>
+  </data>
+  <data name="ReadBarcode" xml:space="preserve">
+    <value>Lire le code-barres</value>
+  </data>
+  <data name="ReadingBarcode" xml:space="preserve">
+    <value>Lecture du code-barres…</value>
+  </data>
+  <data name="NoBarcodeFound" xml:space="preserve">
+    <value>Aucun code-barres trouvé sur les couvertures ni sur les pages 2 et 3.</value>
+  </data>
+  <data name="BarcodeNotRead" xml:space="preserve">
+    <value>Les pages n'ont pas pu être lues.</value>
+  </data>
+  <data name="ReadBarcodesEnabled" xml:space="preserve">
+    <value>Lire les codes-barres des nouvelles BD</value>
+  </data>
+  <data name="ReadBarcodesDisabled" xml:space="preserve">
+    <value>Ne pas lire les codes-barres</value>
+  </data>
+  <data name="ReadBarcodesDescription" xml:space="preserve">
+    <value>Lit en arrière-plan le code-barres ISBN ou UPC des BD locales (quatrième de couverture, couverture, pages 2 et 3). Les fichiers ne sont pas modifiés : un code-barres trouvé est proposé comme ISBN/code-barres lorsque vous modifiez les détails.</value>
+  </data>
 </root>
