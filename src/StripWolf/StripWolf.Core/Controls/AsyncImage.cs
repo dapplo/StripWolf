@@ -52,7 +52,8 @@ public class AsyncImage : Control
 
     static AsyncImage()
     {
-        AffectsRender<AsyncImage>(SourceUrlProperty, PlaceholderBrushProperty, StretchProperty);
+        AffectsRender<AsyncImage>(SourceUrlProperty, PlaceholderBrushProperty, StretchProperty, MaxCropProperty,
+            CornerRadiusProperty, HasShadowProperty);
         SourceUrlProperty.Changed.AddClassHandler<AsyncImage>((x, _) => x.OnSourceUrlChanged());
     }
 
@@ -64,6 +65,15 @@ public class AsyncImage : Control
 
     public static readonly StyledProperty<Stretch> StretchProperty =
         AvaloniaProperty.Register<AsyncImage, Stretch>(nameof(Stretch), Stretch.Uniform);
+
+    public static readonly StyledProperty<double> MaxCropProperty =
+        AvaloniaProperty.Register<AsyncImage, double>(nameof(MaxCrop));
+
+    public static readonly StyledProperty<double> CornerRadiusProperty =
+        AvaloniaProperty.Register<AsyncImage, double>(nameof(CornerRadius));
+
+    public static readonly StyledProperty<bool> HasShadowProperty =
+        AvaloniaProperty.Register<AsyncImage, bool>(nameof(HasShadow));
 
     public static readonly StyledProperty<bool> IsImageLoadedProperty =
         AvaloniaProperty.Register<AsyncImage, bool>(nameof(IsImageLoaded), false);
@@ -93,6 +103,33 @@ public class AsyncImage : Control
     {
         get => GetValue(StretchProperty);
         set => SetValue(StretchProperty, value);
+    }
+
+    /// <summary>
+    /// The largest part of the image that may be cut off to fill the box, see <see cref="CoverLayout.Calculate"/>
+    /// </summary>
+    public double MaxCrop
+    {
+        get => GetValue(MaxCropProperty);
+        set => SetValue(MaxCropProperty, value);
+    }
+
+    /// <summary>
+    /// Corner radius of the visible image (not of the box, a fitted cover keeps its corners rounded)
+    /// </summary>
+    public double CornerRadius
+    {
+        get => GetValue(CornerRadiusProperty);
+        set => SetValue(CornerRadiusProperty, value);
+    }
+
+    /// <summary>
+    /// Draw a soft shadow under the image (only with a corner radius)
+    /// </summary>
+    public bool HasShadow
+    {
+        get => GetValue(HasShadowProperty);
+        set => SetValue(HasShadowProperty, value);
     }
 
     /// <summary>
@@ -355,11 +392,7 @@ public class AsyncImage : Control
         
         if (_loadedBitmap is not null)
         {
-            // Calculate the destination rect based on stretch mode
-            var sourceSize = new Size(_loadedBitmap.PixelSize.Width, _loadedBitmap.PixelSize.Height);
-            var destRect = CalculateDestRect(rect, sourceSize, Stretch);
-            
-            context.DrawImage(_loadedBitmap, destRect);
+            CoverLayout.Draw(context, _loadedBitmap, rect, Stretch, MaxCrop, CornerRadius, HasShadow);
         }
         else if (PlaceholderBrush is not null)
         {
@@ -378,46 +411,6 @@ public class AsyncImage : Control
             : availableSize.Height;
 
         return new Size(width, height);
-    }
-
-    private static Rect CalculateDestRect(Rect bounds, Size sourceSize, Stretch stretch)
-    {
-        if (sourceSize.Width == 0 || sourceSize.Height == 0)
-        {
-            return bounds;
-        }
-
-        switch (stretch)
-        {
-            case Stretch.None:
-                return new Rect(0, 0, sourceSize.Width, sourceSize.Height);
-
-            case Stretch.Fill:
-                return bounds;
-
-            case Stretch.Uniform:
-                var scaleX = bounds.Width / sourceSize.Width;
-                var scaleY = bounds.Height / sourceSize.Height;
-                var scale = Math.Min(scaleX, scaleY);
-                var width = sourceSize.Width * scale;
-                var height = sourceSize.Height * scale;
-                var x = (bounds.Width - width) / 2;
-                var y = (bounds.Height - height) / 2;
-                return new Rect(x, y, width, height);
-
-            case Stretch.UniformToFill:
-                scaleX = bounds.Width / sourceSize.Width;
-                scaleY = bounds.Height / sourceSize.Height;
-                scale = Math.Max(scaleX, scaleY);
-                width = sourceSize.Width * scale;
-                height = sourceSize.Height * scale;
-                x = (bounds.Width - width) / 2;
-                y = (bounds.Height - height) / 2;
-                return new Rect(x, y, width, height);
-
-            default:
-                return bounds;
-        }
     }
 
     /// <summary>
