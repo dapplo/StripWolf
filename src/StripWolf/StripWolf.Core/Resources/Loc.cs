@@ -739,4 +739,13 @@ public class Loc : INotifyPropertyChanged
     public string PanelsSendOtherFile => GetString();
     public string PanelsSendNotFound => GetString();
     public string PanelsSendFailed => GetString();
+    public string Share => GetString();
+    public string ShareSendSection => GetString();
+    public string ShareToApps => GetString();
+    public string SaveCopy => GetString();
+    public string ShareServerSection => GetString();
+    public string ShareFileMissing => GetString();
+    public string ShareFailed => GetString();
+    public string ShareSaved => GetString();
+    public string ShareSaveFailed => GetString();
 }

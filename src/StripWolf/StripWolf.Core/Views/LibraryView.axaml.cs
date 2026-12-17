@@ -218,7 +218,12 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
         base.OnKeyDown(e);
         if (e.Key == Key.Escape && DataContext is LibraryViewModel vm)
         {
-            if (vm.SelectedInfoComic != null)
+            if (vm.IsShareOpen)
+            {
+                vm.CloseShareCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (vm.SelectedInfoComic != null)
             {
                 vm.CloseComicInfoCommand.Execute(null);
                 e.Handled = true;
@@ -365,6 +370,83 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
         {
             viewModel.OpenBookOnlineCommand.Execute(SelectedInfoComic);
             e.Handled = true;
+        }
+    }
+
+    private void OnShareClicked(object? sender, RoutedEventArgs e)
+    {
+        (DataContext as LibraryViewModel)?.OpenShareCommand.Execute(null);
+        e.Handled = true;
+    }
+
+    private void OnShareBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        (DataContext as LibraryViewModel)?.CloseShareCommand.Execute(null);
+        e.Handled = true;
+    }
+
+    private void OnShareToAppsClicked(object? sender, RoutedEventArgs e)
+    {
+        (DataContext as LibraryViewModel)?.ShareToAppsCommand.Execute(null);
+        e.Handled = true;
+    }
+
+    private void OnShowInFolderClicked(object? sender, RoutedEventArgs e)
+    {
+        (DataContext as LibraryViewModel)?.ShowInFolderCommand.Execute(null);
+        e.Handled = true;
+    }
+
+    // async void: an exception from the picker (e.g. a storage provider which can't write there) would end the process
+    private async void OnSaveCopyClicked(object? sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (DataContext is not LibraryViewModel viewModel || viewModel.SelectedInfoComic is not { } comic)
+        {
+            return;
+        }
+
+        try
+        {
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel is null)
+            {
+                return;
+            }
+
+            if (!File.Exists(comic.FilePath))
+            {
+                viewModel.ShareMessage = Loc.Instance.ShareFileMissing;
+                return;
+            }
+
+            var fileName = Path.GetFileName(comic.FilePath);
+            var extension = Path.GetExtension(fileName).TrimStart('.');
+            var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = Loc.Instance.SaveCopy,
+                SuggestedFileName = fileName,
+                DefaultExtension = extension,
+                ShowOverwritePrompt = true,
+                FileTypeChoices = string.IsNullOrEmpty(extension)
+                    ? null
+                    : [new FilePickerFileType(extension.ToUpperInvariant())
+                    {
+                        Patterns = ["*." + extension],
+                        MimeTypes = [ComicMediaTypes.For(comic.Format, comic.FilePath)]
+                    }]
+            });
+            if (file is null)
+            {
+                return;
+            }
+
+            await viewModel.SaveCopyAsync(comic, () => file.OpenWriteAsync(), file.Name);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"LibraryView: could not save a copy of {comic.FilePath}", ex);
+            viewModel.ShareMessage = Loc.Instance.ShareSaveFailed;
         }
     }
 

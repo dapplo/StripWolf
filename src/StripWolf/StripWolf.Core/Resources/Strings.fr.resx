@@ -2172,4 +2172,31 @@
   <data name="PanelsSendFailed" xml:space="preserve">
     <value>Le serveur est injoignable. Réessayez plus tard.</value>
   </data>
+  <data name="Share" xml:space="preserve">
+    <value>Partager</value>
+  </data>
+  <data name="ShareSendSection" xml:space="preserve">
+    <value>Envoyer ou enregistrer</value>
+  </data>
+  <data name="ShareToApps" xml:space="preserve">
+    <value>Partager avec une app…</value>
+  </data>
+  <data name="SaveCopy" xml:space="preserve">
+    <value>Enregistrer une copie…</value>
+  </data>
+  <data name="ShareServerSection" xml:space="preserve">
+    <value>Serveur</value>
+  </data>
+  <data name="ShareFileMissing" xml:space="preserve">
+    <value>Le fichier de la BD n'est pas sur cet appareil.</value>
+  </data>
+  <data name="ShareFailed" xml:space="preserve">
+    <value>La BD n'a pas pu être partagée.</value>
+  </data>
+  <data name="ShareSaved" xml:space="preserve">
+    <value>Enregistré sous {0}.</value>
+  </data>
+  <data name="ShareSaveFailed" xml:space="preserve">
+    <value>La copie n'a pas pu être enregistrée.</value>
+  </data>
 </root>

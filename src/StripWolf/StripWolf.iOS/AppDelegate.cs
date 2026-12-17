@@ -44,6 +44,11 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
         {
             services.AddSingleton<IFullScreenService, Services.IosFullScreenService>();
         };
+
+        App.RegisterFileShareService = services =>
+        {
+            services.AddSingleton<IFileShareService, Services.IosFileShareService>();
+        };
         
         return base.CustomizeAppBuilder(builder)
             .WithInterFont();

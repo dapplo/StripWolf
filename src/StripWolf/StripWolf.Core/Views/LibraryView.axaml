@@ -57,8 +57,9 @@
   
   <UserControl.Resources>
     <DataTemplate x:Key="ComicTemplate" x:DataType="models:Comic">
-      <!-- No fixed width: the UniformGridLayout (ItemsStretch=Fill) sizes the card to its cell, at least MinItemWidth wide -->
-      <Border Classes="comic-card" CornerRadius="8" ClipToBounds="True"
+      <!-- Fixed width, centred in its cell: the UniformGridLayout (ItemsStretch=Fill) shares the leftover row width between
+           the cells, a wider card would only add empty space beside the cover. -->
+      <Border Classes="comic-card" CornerRadius="8" ClipToBounds="True" Width="150" HorizontalAlignment="Center"
                Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
         <Grid RowDefinitions="200,Auto,Auto,Auto">
           <!-- Cover with click handler -->
@@ -67,22 +68,24 @@
                   IsEnabled="{Binding CanOpen}"
                   Command="{Binding OpenComicCommand, ElementName=Root}"
                   CommandParameter="{Binding}">
-            <Border Background="#111" CornerRadius="8,8,0,0">
-              <Grid>
-               <Image Source="/Assets/Logo.png"
-                      Stretch="Uniform" Opacity="0.28"
-                      IsHitTestVisible="False"/>
-               <controls:AsyncImage SourceUrl="{Binding CoverPath}" Stretch="Uniform"
-                                    RenderOptions.BitmapInterpolationMode="LowQuality"
-                                    IsHitTestVisible="False"
-                                    IsVisible="{Binding CoverPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <!-- Deleting overlay -->
-                <Border Background="#80000000" IsVisible="{Binding IsDeleting}" IsHitTestVisible="False">
-                  <TextBlock Text="{Binding Deleting, Source={x:Static res:Loc.Instance}}" Foreground="White" FontWeight="Bold" 
-                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
-              </Grid>
-            </Border>
+            <!-- The cover lies on the card with its own rounded corners and shadow; covers close to the box's shape fill it,
+                 others are fitted whole. The dark placeholder with the logo only shows while there is no cover. -->
+            <Grid Margin="6,6,6,0">
+              <Border Background="#111" CornerRadius="6" IsHitTestVisible="False"
+                      IsVisible="{Binding !#Cover.IsImageLoaded}">
+                <Image Source="/Assets/Logo.png" Stretch="Uniform" Opacity="0.28"/>
+              </Border>
+              <controls:AsyncImage x:Name="Cover" SourceUrl="{Binding CoverPath}" Stretch="Uniform"
+                                   MaxCrop="0.05" CornerRadius="6" HasShadow="True"
+                                   RenderOptions.BitmapInterpolationMode="LowQuality"
+                                   IsHitTestVisible="False"
+                                   IsVisible="{Binding CoverPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+              <!-- Deleting overlay -->
+              <Border Background="#80000000" CornerRadius="6" IsVisible="{Binding IsDeleting}" IsHitTestVisible="False">
+                <TextBlock Text="{Binding Deleting, Source={x:Static res:Loc.Instance}}" Foreground="White" FontWeight="Bold" 
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
           </Button>
           <Border Grid.Row="1" Height="36" Margin="8,4">
             <StackPanel VerticalAlignment="Center">
@@ -168,48 +171,53 @@
               <!-- 3D stacked cover visual for series -->
               <Grid Width="88" Height="104" Margin="0,0,8,0">
                 <!-- Third cover (back, rotated left) -->
-                <Border Width="72" Height="96" CornerRadius="6" ClipToBounds="True" Background="#111"
+                <Border Width="72" Height="96"
                         HorizontalAlignment="Center" VerticalAlignment="Center"
                         IsVisible="{Binding HasThirdCover}" Opacity="0.7">
                   <Border.RenderTransform>
                     <TransformOperations>translate(-8px, -4px) rotate(-6deg)</TransformOperations>
                   </Border.RenderTransform>
                   <Grid>
-                    <Image Source="/Assets/Logo.png"
-                           Stretch="Uniform" Opacity="0.28"
-                           IsHitTestVisible="False"/>
-                    <controls:AsyncImage SourceUrl="{Binding CoverPath3}" Stretch="Uniform"
+                    <Border Background="#111" CornerRadius="6" IsHitTestVisible="False"
+                            IsVisible="{Binding !#Cover3.IsImageLoaded}">
+                      <Image Source="/Assets/Logo.png" Stretch="Uniform" Opacity="0.28"/>
+                    </Border>
+                    <controls:AsyncImage x:Name="Cover3" SourceUrl="{Binding CoverPath3}" Stretch="Uniform"
+                                         MaxCrop="0.05" CornerRadius="6"
                                          RenderOptions.BitmapInterpolationMode="LowQuality"
                                          IsHitTestVisible="False"/>
                   </Grid>
                 </Border>
 
                 <!-- Second cover (middle, rotated right) -->
-                <Border Width="72" Height="96" CornerRadius="6" ClipToBounds="True" Background="#111"
+                <Border Width="72" Height="96"
                         HorizontalAlignment="Center" VerticalAlignment="Center"
                         IsVisible="{Binding HasSecondCover}" Opacity="0.85">
                   <Border.RenderTransform>
                     <TransformOperations>translate(8px, -2px) rotate(6deg)</TransformOperations>
                   </Border.RenderTransform>
                   <Grid>
-                    <Image Source="/Assets/Logo.png"
-                           Stretch="Uniform" Opacity="0.28"
-                           IsHitTestVisible="False"/>
-                    <controls:AsyncImage SourceUrl="{Binding CoverPath2}" Stretch="Uniform"
+                    <Border Background="#111" CornerRadius="6" IsHitTestVisible="False"
+                            IsVisible="{Binding !#Cover2.IsImageLoaded}">
+                      <Image Source="/Assets/Logo.png" Stretch="Uniform" Opacity="0.28"/>
+                    </Border>
+                    <controls:AsyncImage x:Name="Cover2" SourceUrl="{Binding CoverPath2}" Stretch="Uniform"
+                                         MaxCrop="0.05" CornerRadius="6"
                                          RenderOptions.BitmapInterpolationMode="LowQuality"
                                          IsHitTestVisible="False"/>
                   </Grid>
                 </Border>
 
                 <!-- First cover (front, straight) -->
-                <Border Width="72" Height="96" CornerRadius="6" ClipToBounds="True" Background="#111"
-                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                        BoxShadow="0 4 8 0 #35000000">
+                <Border Width="72" Height="96"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
                  <Grid>
-                   <Image Source="/Assets/Logo.png"
-                          Stretch="Uniform" Opacity="0.28"
-                          IsHitTestVisible="False"/>
-                   <controls:AsyncImage SourceUrl="{Binding CoverPath1}" Stretch="Uniform"
+                   <Border Background="#111" CornerRadius="6" IsHitTestVisible="False"
+                           IsVisible="{Binding !#Cover1.IsImageLoaded}">
+                     <Image Source="/Assets/Logo.png" Stretch="Uniform" Opacity="0.28"/>
+                   </Border>
+                   <controls:AsyncImage x:Name="Cover1" SourceUrl="{Binding CoverPath1}" Stretch="Uniform"
+                                        MaxCrop="0.05" CornerRadius="6" HasShadow="True"
                                         RenderOptions.BitmapInterpolationMode="LowQuality"
                                         IsHitTestVisible="False"/>
                  </Grid>
@@ -554,33 +562,6 @@
                        </StackPanel>
                     </StackPanel>
                   </Grid>
-                  <!-- Server buttons span the whole dialog, so their texts fit on narrow phones too -->
-                  <StackPanel x:DataType="models:Comic" DataContext="{Binding SelectedInfoComic, ElementName=Root}" Spacing="8" Margin="0,16,0,0">
-                    <StackPanel.IsVisible>
-                      <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                        <Binding Path="RemoteBookId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
-                        <Binding Path="RemoteSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
-                      </MultiBinding>
-                    </StackPanel.IsVisible>
-                    <Button Click="OnViewSeriesOnKomgaClicked" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8"
-                            IsVisible="{Binding RemoteSeriesId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                      <TextBlock TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center">
-                        <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Online}" Width="18" Height="18" Margin="0,0,6,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding ViewSeriesOnKomga, Source={x:Static res:Loc.Instance}}"/>
-                      </TextBlock>
-                    </Button>
-                    <Button Click="OnOpenBookOnlineClicked" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8"
-                            IsVisible="{Binding RemoteBookId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                      <TextBlock TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center">
-                        <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Online}" Width="18" Height="18" Margin="0,0,6,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding OpenBookOnline, Source={x:Static res:Loc.Instance}}"/>
-                      </TextBlock>
-                    </Button>
-                    <Button Click="OnOpenSeriesOnlineClicked" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8"
-                            IsVisible="{Binding RemoteSeriesId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                      <TextBlock TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center">
-                        <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Online}" Width="18" Height="18" Margin="0,0,6,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding OpenSeriesOnline, Source={x:Static res:Loc.Instance}}"/>
-                      </TextBlock>
-                    </Button>
-                  </StackPanel>
                 </StackPanel>
 
                 <!-- Edit Mode Metadata -->
@@ -633,68 +614,36 @@
                             DataContext="{Binding SelectedInfoComic, ElementName=Root}"
                             x:DataType="models:Comic"
                             IsVisible="{Binding !IsEditingMetadata, ElementName=Root, FallbackValue=True}">
-                  <Button Command="{Binding OpenComicCommand, ElementName=Root}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="16,12" HorizontalContentAlignment="Center" IsEnabled="{Binding CanOpen, FallbackValue=False}">
-                    <TextBlock TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center">
-                      <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Book}" Width="18" Height="18" Margin="0,0,6,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding ReadNow, Source={x:Static res:Loc.Instance}}"/>
-                    </TextBlock>
-                  </Button>
+                  <!-- Share sits next to Read now: one button for every way to share, store or upload the comic -->
+                  <Grid ColumnDefinitions="*,Auto">
+                    <Button Grid.Column="0" Command="{Binding OpenComicCommand, ElementName=Root}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Padding="16,12" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsEnabled="{Binding CanOpen, FallbackValue=False}">
+                      <TextBlock TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center">
+                        <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Book}" Width="18" Height="18" Margin="0,0,6,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding ReadNow, Source={x:Static res:Loc.Instance}}"/>
+                      </TextBlock>
+                    </Button>
+                    <Button Grid.Column="1" Margin="8,0,0,0" Click="OnShareClicked" VerticalAlignment="Stretch" Padding="14,12" VerticalContentAlignment="Center"
+                            ToolTip.Tip="{Binding Share, Source={x:Static res:Loc.Instance}}">
+                      <TextBlock VerticalAlignment="Center">
+                        <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Share}" Width="18" Height="18" Margin="0,0,6,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding Share, Source={x:Static res:Loc.Instance}}"/>
+                      </TextBlock>
+                    </Button>
+                  </Grid>
                   <Button Command="{Binding ConvertComicNowCommand, ElementName=Root}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center" IsVisible="{Binding CanConvertNow, FallbackValue=False}">
                     <TextBlock TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center">
                       <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Convert}" Width="18" Height="18" Margin="0,0,6,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding ConvertNow, Source={x:Static res:Loc.Instance}}"/>
                     </TextBlock>
                   </Button>
                   <TextBlock Text="{Binding Converting, Source={x:Static res:Loc.Instance}}" Foreground="Gray" HorizontalAlignment="Center" IsVisible="{Binding IsConverting, FallbackValue=False}"/>
-                  <!-- Upload to a StripWolf Server (any comic on the device, not back to the server it came from), with the duplicate check -->
-                  <StackPanel Spacing="8" x:DataType="vm:ServerUploadViewModel" DataContext="{Binding Upload, ElementName=Root}"
-                              IsVisible="{Binding IsAvailable, FallbackValue=False}">
-                    <StackPanel Spacing="4" IsVisible="{Binding HasSeveralTargets}">
-                      <TextBlock Text="{Binding UploadTarget, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
-                      <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" HorizontalAlignment="Stretch"
-                                IsEnabled="{Binding CanStart}"/>
-                    </StackPanel>
-                    <Button Command="{Binding StartCommand}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center"
-                            IsVisible="{Binding !IsAskingToOverride}">
-                      <TextBlock TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center">
-                        <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Upload}" Width="18" Height="18" Margin="0,0,6,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding UploadToServer, Source={x:Static res:Loc.Instance}}"/>
-                      </TextBlock>
-                    </Button>
-                    <TextBlock Text="{Binding UploadOtherRunning, Source={x:Static res:Loc.Instance}}" Foreground="Gray" TextWrapping="Wrap" HorizontalAlignment="Center"
-                               IsVisible="{Binding IsBusyWithOther}"/>
-                    <StackPanel Spacing="4" IsVisible="{Binding !IsBusyWithOther}">
-                      <TextBlock Text="{Binding StatusText}" Foreground="Gray" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"
-                                 IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                      <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" IsIndeterminate="{Binding IsProgressIndeterminate}"
-                                   IsVisible="{Binding IsWorking}"/>
-                    </StackPanel>
-                    <Border Background="#33FFB74D" CornerRadius="4" Padding="12" IsVisible="{Binding IsAskingToOverride}">
-                      <StackPanel Spacing="6">
-                        <TextBlock Text="{Binding OverrideQuestion}" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                        <ItemsControl ItemsSource="{Binding Duplicates}">
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                              <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" FontSize="13"/>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </StackPanel>
-                    </Border>
-                    <Grid ColumnDefinitions="*,*" IsVisible="{Binding IsAskingToOverride}">
-                      <Button Grid.Column="0" Margin="0,0,4,0" Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}" Command="{Binding CancelCommand}"
-                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8"/>
-                      <Button Grid.Column="1" Margin="4,0,0,0" Command="{Binding UploadAnywayCommand}" Background="#E65100" Foreground="White"
-                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8">
-                        <TextBlock Text="{Binding UploadAnyway, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap" TextAlignment="Center"/>
-                      </Button>
-                    </Grid>
-                    <Button Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}" Command="{Binding CancelCommand}"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8">
-                      <Button.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                          <Binding Path="IsWorking"/>
-                          <Binding Path="!IsBusyWithOther"/>
-                        </MultiBinding>
-                      </Button.IsVisible>
-                    </Button>
+                  <!-- A running upload stays visible in one line after the share dialog closed -->
+                  <StackPanel Spacing="4" x:DataType="vm:ServerUploadViewModel" DataContext="{Binding Upload, ElementName=Root}">
+                    <StackPanel.IsVisible>
+                      <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsWorking" FallbackValue="False"/>
+                        <Binding Path="!IsBusyWithOther" FallbackValue="False"/>
+                      </MultiBinding>
+                    </StackPanel.IsVisible>
+                    <TextBlock Text="{Binding StatusText}" Foreground="Gray" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"/>
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" IsIndeterminate="{Binding IsProgressIndeterminate}"/>
                   </StackPanel>
                   <TextBlock Text="{Binding KomgaFileReplacedShort, Source={x:Static res:Loc.Instance}}" Foreground="#FFB74D" TextWrapping="Wrap" HorizontalAlignment="Center"
                              IsVisible="{Binding RemoteFileReplaced, FallbackValue=False}"/>
@@ -751,6 +700,131 @@
                 </StackPanel>
               </StackPanel>
             </Border>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Panel>
+
+    <!-- Share dialog of the comic information: every way to share, store or upload the comic, and its pages on a server -->
+    <Panel Grid.RowSpan="2" IsVisible="{Binding IsShareOpen}">
+      <Border Background="#80000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+              PointerPressed="OnShareBackdropPressed"/>
+      <Border Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+              CornerRadius="8" Padding="0" MaxWidth="440" Margin="24"
+              HorizontalAlignment="Stretch" VerticalAlignment="Center"
+              BoxShadow="0 4 20 0 #40000000">
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0" Background="{DynamicResource SystemAccentColor}" Padding="16,12" CornerRadius="8,8,0,0">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Image Source="{StaticResource Icon.Share}" Width="20" Height="20" Margin="0,0,8,0" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="1" Text="{Binding Share, Source={x:Static res:Loc.Instance}}" Foreground="White" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+              <Button Grid.Column="2" Command="{Binding CloseShareCommand}" Background="Transparent" Foreground="White" Padding="8,4">
+                <Image Source="{StaticResource Icon.Close}" Width="20" Height="20"/>
+              </Button>
+            </Grid>
+          </Border>
+          <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="16" Spacing="8">
+              <TextBlock Text="{Binding SelectedInfoComic.Title, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+
+              <TextBlock Text="{Binding ShareSendSection, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+                  <Button Click="OnShareToAppsClicked" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,10" IsVisible="{Binding CanShareToApps}">
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
+                      <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Share}" Width="18" Height="18" Margin="0,0,8,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding ShareToApps, Source={x:Static res:Loc.Instance}}"/>
+                    </TextBlock>
+                  </Button>
+                  <Button Click="OnSaveCopyClicked" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,10">
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
+                      <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Save}" Width="18" Height="18" Margin="0,0,8,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding SaveCopy, Source={x:Static res:Loc.Instance}}"/>
+                    </TextBlock>
+                  </Button>
+                  <Button Click="OnShowInFolderClicked" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,10" IsVisible="{Binding CanShowInFolder}">
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
+                      <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Folder}" Width="18" Height="18" Margin="0,0,8,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding EditorShowInFolder, Source={x:Static res:Loc.Instance}}"/>
+                    </TextBlock>
+                  </Button>
+              <TextBlock Text="{Binding ShareMessage}" Foreground="Gray" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"
+                         IsVisible="{Binding ShareMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+              <!-- Pages of the comic on the server it came from, and the upload to a StripWolf Server -->
+              <StackPanel Spacing="8">
+                <StackPanel.IsVisible>
+                  <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                    <Binding Path="SelectedInfoComic.RemoteBookId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" FallbackValue="False"/>
+                    <Binding Path="SelectedInfoComic.RemoteSeriesId" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" FallbackValue="False"/>
+                    <Binding Path="Upload.IsAvailable" FallbackValue="False"/>
+                  </MultiBinding>
+                </StackPanel.IsVisible>
+                <TextBlock Text="{Binding ShareServerSection, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray" Margin="0,8,0,0"/>
+                      <!-- Upload to a StripWolf Server (any comic on the device, not back to the server it came from), with the duplicate check -->
+                      <StackPanel Spacing="8" x:DataType="vm:ServerUploadViewModel" DataContext="{Binding Upload, ElementName=Root}"
+                                  IsVisible="{Binding IsAvailable, FallbackValue=False}">
+                        <StackPanel Spacing="4" IsVisible="{Binding HasSeveralTargets}">
+                          <TextBlock Text="{Binding UploadTarget, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+                          <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" HorizontalAlignment="Stretch"
+                                    IsEnabled="{Binding CanStart}"/>
+                        </StackPanel>
+                        <Button Command="{Binding StartCommand}" HorizontalAlignment="Stretch" Padding="12,8" HorizontalContentAlignment="Center"
+                                IsVisible="{Binding !IsAskingToOverride}">
+                          <TextBlock TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center">
+                            <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Upload}" Width="18" Height="18" Margin="0,0,6,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding UploadToServer, Source={x:Static res:Loc.Instance}}"/>
+                          </TextBlock>
+                        </Button>
+                        <TextBlock Text="{Binding UploadOtherRunning, Source={x:Static res:Loc.Instance}}" Foreground="Gray" TextWrapping="Wrap" HorizontalAlignment="Center"
+                                   IsVisible="{Binding IsBusyWithOther}"/>
+                        <StackPanel Spacing="4" IsVisible="{Binding !IsBusyWithOther}">
+                          <TextBlock Text="{Binding StatusText}" Foreground="Gray" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"
+                                     IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                          <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" IsIndeterminate="{Binding IsProgressIndeterminate}"
+                                       IsVisible="{Binding IsWorking}"/>
+                        </StackPanel>
+                        <Border Background="#33FFB74D" CornerRadius="4" Padding="12" IsVisible="{Binding IsAskingToOverride}">
+                          <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding OverrideQuestion}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                            <ItemsControl ItemsSource="{Binding Duplicates}">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                  <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" FontSize="13"/>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                        </Border>
+                        <Grid ColumnDefinitions="*,*" IsVisible="{Binding IsAskingToOverride}">
+                          <Button Grid.Column="0" Margin="0,0,4,0" Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}" Command="{Binding CancelCommand}"
+                                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8"/>
+                          <Button Grid.Column="1" Margin="4,0,0,0" Command="{Binding UploadAnywayCommand}" Background="#E65100" Foreground="White"
+                                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8">
+                            <TextBlock Text="{Binding UploadAnyway, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap" TextAlignment="Center"/>
+                          </Button>
+                        </Grid>
+                        <Button Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}" Command="{Binding CancelCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8">
+                          <Button.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                              <Binding Path="IsWorking"/>
+                              <Binding Path="!IsBusyWithOther"/>
+                            </MultiBinding>
+                          </Button.IsVisible>
+                        </Button>
+                      </StackPanel>
+                  <Button Click="OnViewSeriesOnKomgaClicked" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,10" IsVisible="{Binding SelectedInfoComic.RemoteSeriesId, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
+                      <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Komga}" Width="18" Height="18" Margin="0,0,8,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding ViewSeriesOnKomga, Source={x:Static res:Loc.Instance}}"/>
+                    </TextBlock>
+                  </Button>
+                  <Button Click="OnOpenBookOnlineClicked" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,10" IsVisible="{Binding SelectedInfoComic.RemoteBookId, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
+                      <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Online}" Width="18" Height="18" Margin="0,0,8,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding OpenBookOnline, Source={x:Static res:Loc.Instance}}"/>
+                    </TextBlock>
+                  </Button>
+                  <Button Click="OnOpenSeriesOnlineClicked" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,10" IsVisible="{Binding SelectedInfoComic.RemoteSeriesId, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
+                      <InlineUIContainer BaselineAlignment="Center"><Image Source="{StaticResource Icon.Online}" Width="18" Height="18" Margin="0,0,8,0" RenderTransform="translate(0px, 2px)"/></InlineUIContainer><Run Text="{Binding OpenSeriesOnline, Source={x:Static res:Loc.Instance}}"/>
+                    </TextBlock>
+                  </Button>
+              </StackPanel>
+            </StackPanel>
           </ScrollViewer>
         </Grid>
       </Border>

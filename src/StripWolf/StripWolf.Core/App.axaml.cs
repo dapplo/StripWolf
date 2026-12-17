@@ -78,6 +78,11 @@ public partial class App : Application
     public static Action<IServiceCollection>? RegisterAppUpdateInstaller { get; set; }
 
     /// <summary>
+    /// Platform specific share sheet (Android, iOS). Without one, <see cref="UnsupportedFileShareService"/> is used.
+    /// </summary>
+    public static Action<IServiceCollection>? RegisterFileShareService { get; set; }
+
+    /// <summary>
     /// Platform specific service which keeps long work (imports) running in the background, e.g. an Android
     /// foreground service. Without one, <see cref="DefaultBackgroundWorkService"/> is used.
     /// </summary>
@@ -449,6 +454,14 @@ public partial class App : Application
         else
         {
             services.AddSingleton<IAppUpdateInstaller, UnsupportedAppUpdateInstaller>();
+        }
+        if (RegisterFileShareService is not null)
+        {
+            RegisterFileShareService(services);
+        }
+        else
+        {
+            services.AddSingleton<IFileShareService, UnsupportedFileShareService>();
         }
         services.AddSingleton<PdfToCbzConverterService>();
         services.AddSingleton<EpubToCbzConverterService>();

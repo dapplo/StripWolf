@@ -190,10 +190,14 @@ extras:
 - **Faster progress sync**: reading progress made offline is sent in one request (last change wins), instead of one request
   per book.
 - **Upload to server**: any comic on the device (imported, or downloaded from another server) can be sent to a StripWolf
-  Server from its comic information ("Upload to server"), into a library that takes uploads; the server files it into the
+  Server from its comic information (**Share** > "Upload to server"), into a library that takes uploads; the server files it into the
   right series. StripWolf first asks the server whether it already has the comic (the same file, ISBN or barcode) and shows
   the doubles; "Upload anyway" still sends it. The button shows only when a StripWolf Server is configured whose account may
   upload, and never offers the server the comic came from. The upload continues when the dialog is closed.
+- **Share**: the comic information has one Share button next to "Read Now". It opens a dialog with every way to pass the
+  comic on: "Share with an app…" (the Android/iOS share sheet: chats, mail, AirDrop, cloud drives), "Save a copy…" (any
+  folder), "Show in folder" (desktops), "Upload to server", and for a comic from a server its series in the app and its book
+  and series pages in the browser.
 
 The server type is stored with the server and decides which API StripWolf uses; it never guesses per request. With a
 StripWolf Server every request goes to its own API (`/api/stripwolf/v1/...`), which offers everything Komga's API does plus

@@ -2172,4 +2172,31 @@
   <data name="PanelsSendFailed" xml:space="preserve">
     <value>Der Server war nicht erreichbar. Versuche es später noch einmal.</value>
   </data>
+  <data name="Share" xml:space="preserve">
+    <value>Teilen</value>
+  </data>
+  <data name="ShareSendSection" xml:space="preserve">
+    <value>Senden oder speichern</value>
+  </data>
+  <data name="ShareToApps" xml:space="preserve">
+    <value>Mit einer App teilen…</value>
+  </data>
+  <data name="SaveCopy" xml:space="preserve">
+    <value>Kopie speichern…</value>
+  </data>
+  <data name="ShareServerSection" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="ShareFileMissing" xml:space="preserve">
+    <value>Die Comic-Datei ist nicht auf diesem Gerät.</value>
+  </data>
+  <data name="ShareFailed" xml:space="preserve">
+    <value>Der Comic konnte nicht geteilt werden.</value>
+  </data>
+  <data name="ShareSaved" xml:space="preserve">
+    <value>Gespeichert als {0}.</value>
+  </data>
+  <data name="ShareSaveFailed" xml:space="preserve">
+    <value>Die Kopie konnte nicht gespeichert werden.</value>
+  </data>
 </root>
