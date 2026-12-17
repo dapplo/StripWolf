@@ -716,4 +716,13 @@ public class Loc : INotifyPropertyChanged
     public string UploadTooLarge => GetString();
     public string UploadCancelled => GetString();
     public string UploadOtherRunning => GetString();
+    public string Share => GetString();
+    public string ShareSendSection => GetString();
+    public string ShareToApps => GetString();
+    public string SaveCopy => GetString();
+    public string ShareServerSection => GetString();
+    public string ShareFileMissing => GetString();
+    public string ShareFailed => GetString();
+    public string ShareSaved => GetString();
+    public string ShareSaveFailed => GetString();
 }

@@ -2103,4 +2103,31 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Se está subiendo otro cómic.</value>
   </data>
+  <data name="Share" xml:space="preserve">
+    <value>Compartir</value>
+  </data>
+  <data name="ShareSendSection" xml:space="preserve">
+    <value>Enviar o guardar</value>
+  </data>
+  <data name="ShareToApps" xml:space="preserve">
+    <value>Compartir con una app…</value>
+  </data>
+  <data name="SaveCopy" xml:space="preserve">
+    <value>Guardar una copia…</value>
+  </data>
+  <data name="ShareServerSection" xml:space="preserve">
+    <value>Servidor</value>
+  </data>
+  <data name="ShareFileMissing" xml:space="preserve">
+    <value>El archivo del cómic no está en este dispositivo.</value>
+  </data>
+  <data name="ShareFailed" xml:space="preserve">
+    <value>No se pudo compartir el cómic.</value>
+  </data>
+  <data name="ShareSaved" xml:space="preserve">
+    <value>Guardado como {0}.</value>
+  </data>
+  <data name="ShareSaveFailed" xml:space="preserve">
+    <value>No se pudo guardar la copia.</value>
+  </data>
 </root>
