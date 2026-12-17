@@ -2199,6 +2199,63 @@
   <data name="ShareSaveFailed" xml:space="preserve">
     <value>No se pudo guardar la copia.</value>
   </data>
+  <data name="UploadComparing" xml:space="preserve">
+    <value>Comparando con la copia del servidor…</value>
+  </data>
+  <data name="UploadThisCopy" xml:space="preserve">
+    <value>Esta copia: {0}</value>
+  </data>
+  <data name="UploadServerCopy" xml:space="preserve">
+    <value>En el servidor: {0}</value>
+  </data>
+  <data name="UploadQualityUnknown" xml:space="preserve">
+    <value>no medible</value>
+  </data>
+  <data name="UploadQualityPages" xml:space="preserve">
+    <value>páginas: {0}</value>
+  </data>
+  <data name="UploadQualityPerPage" xml:space="preserve">
+    <value>{0} por página</value>
+  </data>
+  <data name="UploadQualityBetter" xml:space="preserve">
+    <value>Esta copia parece mejor</value>
+  </data>
+  <data name="UploadQualityWorse" xml:space="preserve">
+    <value>La copia del servidor parece mejor</value>
+  </data>
+  <data name="UploadQualitySame" xml:space="preserve">
+    <value>Calidad similar</value>
+  </data>
+  <data name="UploadQualityCannotCompare" xml:space="preserve">
+    <value>No se puede comparar</value>
+  </data>
+  <data name="UploadQualityHigherResolution" xml:space="preserve">
+    <value>mayor resolución</value>
+  </data>
+  <data name="UploadQualityLessCompressed" xml:space="preserve">
+    <value>menos comprimida</value>
+  </data>
+  <data name="UploadQualityLowerResolution" xml:space="preserve">
+    <value>menor resolución</value>
+  </data>
+  <data name="UploadQualityMoreCompressed" xml:space="preserve">
+    <value>más comprimida</value>
+  </data>
+  <data name="UploadQualityFewerPages" xml:space="preserve">
+    <value>menos páginas</value>
+  </data>
+  <data name="UploadQualityPdf" xml:space="preserve">
+    <value>las páginas PDF no tienen tamaño en píxeles</value>
+  </data>
+  <data name="UploadQualityNoSizes" xml:space="preserve">
+    <value>tamaños de página desconocidos</value>
+  </data>
+  <data name="UploadReplaceOnServer" xml:space="preserve">
+    <value>Reemplazar en el servidor</value>
+  </data>
+  <data name="UploadReplaced" xml:space="preserve">
+    <value>Se reemplazó «{0}» en el servidor. Si se borra allí el libro nuevo, vuelve el antiguo.</value>
+  </data>
   <data name="Barcode" xml:space="preserve">
     <value>Código de barras</value>
   </data>

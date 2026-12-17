@@ -49,9 +49,8 @@
     <!-- The StripWolf Server API types, published by dapplo/StripWolf-Server (docs/packages.md there) -->
     <PackageVersion Include="Dapplo.StripWolf.Server.Contracts" Version="2.8.0" />
     <!-- The comic file formats shared with StripWolf Server (ComicInfo, ACBF, page order, image headers), published by dapplo/StripWolf-Server -->
-    <PackageVersion Include="Dapplo.StripWolf.Formats" Version="1.10.0" />
-    <PackageVersion Include="Dapplo.StripWolf.Archives" Version="1.2.0" />
-    <!-- The comic barcode reader shared with StripWolf Server (ISBN/UPC on covers and pages 2-3; managed ZXing.Net, no native code) -->
+    <PackageVersion Include="Dapplo.StripWolf.Formats" Version="1.11.0" />
+    <PackageVersion Include="Dapplo.StripWolf.Archives" Version="1.3.0" />
     <PackageVersion Include="Dapplo.StripWolf.Barcodes" Version="1.0.0" />
     <!-- OpenCV for panel detection -->
     <PackageVersion Include="OpenCvSharp4" Version="4.13.0.20261107" />
