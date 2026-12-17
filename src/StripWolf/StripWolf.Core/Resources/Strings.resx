@@ -2113,4 +2113,31 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Another comic is being uploaded.</value>
   </data>
+  <data name="Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ShareSendSection" xml:space="preserve">
+    <value>Send or store</value>
+  </data>
+  <data name="ShareToApps" xml:space="preserve">
+    <value>Share with an app…</value>
+  </data>
+  <data name="SaveCopy" xml:space="preserve">
+    <value>Save a copy…</value>
+  </data>
+  <data name="ShareServerSection" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="ShareFileMissing" xml:space="preserve">
+    <value>The comic file is not on this device.</value>
+  </data>
+  <data name="ShareFailed" xml:space="preserve">
+    <value>The comic could not be shared.</value>
+  </data>
+  <data name="ShareSaved" xml:space="preserve">
+    <value>Saved as {0}.</value>
+  </data>
+  <data name="ShareSaveFailed" xml:space="preserve">
+    <value>The copy could not be saved.</value>
+  </data>
 </root>

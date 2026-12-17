@@ -45,6 +45,7 @@ public partial class LibraryViewModel : ViewModelBase
     private readonly KomgaApiServiceFactory _komgaApiServiceFactory;
     private readonly KomgaSyncService _komgaSyncService;
     private readonly IExternalLinkService _externalLinkService;
+    private readonly IFileShareService _fileShareService;
     private readonly DatabaseService _databaseService;
     private readonly ICloudLibraryService _cloudLibraryService;
     private readonly SemaphoreSlim _scanSemaphore = new(1, 1);
@@ -119,8 +120,32 @@ public partial class LibraryViewModel : ViewModelBase
 
     partial void OnSelectedInfoComicChanged(Comic? value)
     {
+        IsShareOpen = false;
+        ShareMessage = null;
         _ = Upload.PrepareAsync(value);
     }
+
+    /// <summary>
+    /// The share dialog of the comic information: the ways to share, store or upload the comic, and its pages on a server
+    /// </summary>
+    [ObservableProperty]
+    private bool _isShareOpen;
+
+    /// <summary>
+    /// What the last share action did (saved, failed), shown in the share dialog
+    /// </summary>
+    [ObservableProperty]
+    private string? _shareMessage;
+
+    /// <summary>
+    /// The operating system has a share sheet (Android, iOS)
+    /// </summary>
+    public bool CanShareToApps => _fileShareService.IsSupported;
+
+    /// <summary>
+    /// The desktop has a file manager to show the comic file in
+    /// </summary>
+    public bool CanShowInFolder => FileLocation.IsSupported;
 
     [ObservableProperty]
     private bool _isEditingMetadata;
@@ -195,9 +220,11 @@ public partial class LibraryViewModel : ViewModelBase
         DatabaseService databaseService,
         ICloudLibraryService cloudLibraryService,
         LocalImportService localImportService,
-        ServerUploadViewModel upload)
+        ServerUploadViewModel upload,
+        IFileShareService fileShareService)
     {
         Upload = upload;
+        _fileShareService = fileShareService;
         _libraryService = libraryService;
         _comicReaderService = comicReaderService;
         _importQueueService = importQueueService;
@@ -310,6 +337,97 @@ public partial class LibraryViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void OpenShare()
+    {
+        ShareMessage = null;
+        IsShareOpen = SelectedInfoComic is not null;
+    }
+
+    [RelayCommand]
+    private void CloseShare()
+    {
+        IsShareOpen = false;
+    }
+
+    /// <summary>
+    /// "Share…": the share sheet of Android or iOS
+    /// </summary>
+    [RelayCommand]
+    private async Task ShareToAppsAsync()
+    {
+        if (SelectedInfoComic is not { } comic || !File.Exists(comic.FilePath))
+        {
+            ShareMessage = Loc.Instance.ShareFileMissing;
+            return;
+        }
+
+        try
+        {
+            ShareMessage = null;
+            await _fileShareService.ShareFileAsync(comic.FilePath, ComicMediaTypes.For(comic.Format, comic.FilePath), comic.Title);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"LibraryViewModel: could not share {comic.FilePath}", ex);
+            ShareMessage = Loc.Instance.ShareFailed;
+        }
+    }
+
+    /// <summary>
+    /// "Show in folder" on the desktops
+    /// </summary>
+    [RelayCommand]
+    private async Task ShowInFolderAsync()
+    {
+        if (SelectedInfoComic is not { } comic)
+        {
+            return;
+        }
+
+        try
+        {
+            ShareMessage = await FileLocation.ShowInFolderAsync(comic.FilePath) ? null : Loc.Instance.ShareFileMissing;
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"LibraryViewModel: could not show {comic.FilePath} in its folder", ex);
+            ShareMessage = Loc.Instance.EditorShowInFolderFailed;
+        }
+    }
+
+    /// <summary>
+    /// "Save a copy…": copies the comic file to the stream of the file the user picked
+    /// </summary>
+    public async Task SaveCopyAsync(Comic comic, Func<Task<Stream>> openTarget, string targetName)
+    {
+        try
+        {
+            await using (var source = File.OpenRead(comic.FilePath))
+            await using (var target = await openTarget())
+            {
+                await source.CopyToAsync(target);
+            }
+            ShareMessage = string.Format(Loc.Instance.ShareSaved, targetName);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"LibraryViewModel: could not save a copy of {comic.FilePath}", ex);
+            ShareMessage = Loc.Instance.ShareSaveFailed;
+        }
+    }
+
+    /// <summary>
+    /// The page of the book in the server's browser UI, null when it didn't come from a server
+    /// </summary>
+    public string? GetBookUrl(Comic comic)
+    {
+        var baseUrl = GetServerBaseUrl(comic.ServerId);
+        return string.IsNullOrEmpty(baseUrl) || string.IsNullOrEmpty(comic.RemoteBookId)
+            ? null
+            : $"{baseUrl.TrimEnd('/')}/book/{comic.RemoteBookId}";
+    }
+
+    [RelayCommand]
     private void ViewSeriesOnKomga(Comic comic)
     {
         if (!string.IsNullOrEmpty(comic.RemoteSeriesId))
@@ -326,10 +444,8 @@ public partial class LibraryViewModel : ViewModelBase
     [RelayCommand]
     private void OpenBookOnline(Comic comic)
     {
-        var baseUrl = GetServerBaseUrl(comic.ServerId);
-        if (!string.IsNullOrEmpty(baseUrl) && !string.IsNullOrEmpty(comic.RemoteBookId))
+        if (GetBookUrl(comic) is { } url)
         {
-            var url = $"{baseUrl.TrimEnd('/')}/book/{comic.RemoteBookId}";
             _externalLinkService.OpenUrl(url);
         }
     }
