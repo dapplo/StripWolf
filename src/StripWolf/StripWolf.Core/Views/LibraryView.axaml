@@ -531,15 +531,24 @@
                 <StackPanel IsVisible="{Binding !IsEditingMetadata, ElementName=Root, FallbackValue=True}">
                   <Grid x:DataType="models:Comic" DataContext="{Binding SelectedInfoComic, ElementName=Root}"
                         ColumnDefinitions="150,*">
-                     <Border Grid.Column="0" CornerRadius="4" ClipToBounds="True" Background="#111" Height="200">
-                       <Grid>
-                         <Image Source="/Assets/Logo.png"
-                                Stretch="Uniform" Opacity="0.28"
-                                IsHitTestVisible="False"/>
-                         <controls:AsyncImage SourceUrl="{Binding CoverPath}" Stretch="Uniform"
-                                              IsVisible="{Binding CoverPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                       </Grid>
-                     </Border>
+                     <Panel Grid.Column="0" Height="200">
+                       <Border CornerRadius="4" ClipToBounds="True" Background="#111"
+                               IsVisible="{Binding !BookCover.ShowsBook, ElementName=Root, FallbackValue=True}">
+                         <Grid>
+                           <Image Source="/Assets/Logo.png"
+                                  Stretch="Uniform" Opacity="0.28"
+                                  IsHitTestVisible="False"/>
+                           <controls:AsyncImage SourceUrl="{Binding CoverPath}" Stretch="Uniform"
+                                                IsVisible="{Binding CoverPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                         </Grid>
+                       </Border>
+                       <!-- The cover as a 3D book (setting "Covers as 3D books"): drag or tap to turn it and see the back cover -->
+                       <controls:BookCover3D x:DataType="vm:ComicBookCoverViewModel" DataContext="{Binding BookCover, ElementName=Root}"
+                                             IsVisible="{Binding ShowsBook, FallbackValue=False}"
+                                             Front="{Binding Front}" Back="{Binding Back}" Depth="{Binding Depth}"
+                                             ToolTip.Tip="{Binding TurnBookHint, Source={x:Static res:Loc.Instance}}"
+                                             Cursor="Hand"/>
+                     </Panel>
                     <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
                       <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
                       <StackPanel IsVisible="{Binding SeriesName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

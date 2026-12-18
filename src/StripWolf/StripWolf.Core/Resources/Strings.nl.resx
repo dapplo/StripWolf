@@ -2296,4 +2296,19 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Leest op de achtergrond de ISBN- of UPC-barcode van lokale strips (achterkant, voorkant, pagina 2 en 3). De stripbestanden worden niet gewijzigd: een gevonden barcode wordt als ISBN/barcode voorgesteld wanneer je de gegevens bewerkt.</value>
   </data>
+  <data name="ShowCoversAs3DBooks" xml:space="preserve">
+    <value>Omslagen als 3D-boeken</value>
+  </data>
+  <data name="ShowCoversAs3DBooksEnabled" xml:space="preserve">
+    <value>3D-boek</value>
+  </data>
+  <data name="ShowCoversAs3DBooksDisabled" xml:space="preserve">
+    <value>Platte omslag</value>
+  </data>
+  <data name="ShowCoversAs3DBooksDescription" xml:space="preserve">
+    <value>In de stripinformatie staat de omslag rechtop als een echt boek met zijn bladzijden. Sleep met de muis of een vinger om het te draaien en de achterkant te zien; een klik of tik draait het om. Brede omslagen die achter- en voorkant samen tonen, blijven plat.</value>
+  </data>
+  <data name="TurnBookHint" xml:space="preserve">
+    <value>Sleep of tik om het boek om te draaien</value>
+  </data>
 </root>

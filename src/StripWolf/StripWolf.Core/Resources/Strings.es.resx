@@ -2286,4 +2286,19 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Lee en segundo plano el código de barras ISBN o UPC de los cómics locales (contraportada, portada, páginas 2 y 3). Los archivos no se modifican: un código encontrado se propone como ISBN/código de barras al editar los detalles.</value>
   </data>
+  <data name="ShowCoversAs3DBooks" xml:space="preserve">
+    <value>Portadas como libros 3D</value>
+  </data>
+  <data name="ShowCoversAs3DBooksEnabled" xml:space="preserve">
+    <value>Libro 3D</value>
+  </data>
+  <data name="ShowCoversAs3DBooksDisabled" xml:space="preserve">
+    <value>Portada plana</value>
+  </data>
+  <data name="ShowCoversAs3DBooksDescription" xml:space="preserve">
+    <value>En la información del cómic la portada está de pie como un libro de verdad con sus páginas. Arrástrala con el ratón o un dedo para girarla y ver la contraportada; un clic o un toque le da la vuelta. Las portadas anchas que muestran la contraportada y la portada juntas se quedan planas.</value>
+  </data>
+  <data name="TurnBookHint" xml:space="preserve">
+    <value>Arrastra o toca para dar la vuelta al libro</value>
+  </data>
 </root>

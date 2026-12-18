@@ -2286,4 +2286,19 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Lit en arrière-plan le code-barres ISBN ou UPC des BD locales (quatrième de couverture, couverture, pages 2 et 3). Les fichiers ne sont pas modifiés : un code-barres trouvé est proposé comme ISBN/code-barres lorsque vous modifiez les détails.</value>
   </data>
+  <data name="ShowCoversAs3DBooks" xml:space="preserve">
+    <value>Couvertures en livres 3D</value>
+  </data>
+  <data name="ShowCoversAs3DBooksEnabled" xml:space="preserve">
+    <value>Livre 3D</value>
+  </data>
+  <data name="ShowCoversAs3DBooksDisabled" xml:space="preserve">
+    <value>Couverture plate</value>
+  </data>
+  <data name="ShowCoversAs3DBooksDescription" xml:space="preserve">
+    <value>Dans les informations de la BD, la couverture se tient debout comme un vrai livre avec ses pages. Faites-la glisser avec la souris ou un doigt pour la tourner et voir la quatrième de couverture ; un clic ou un toucher la retourne. Les couvertures larges qui montrent le dos et la face ensemble restent plates.</value>
+  </data>
+  <data name="TurnBookHint" xml:space="preserve">
+    <value>Glisser ou toucher pour retourner le livre</value>
+  </data>
 </root>

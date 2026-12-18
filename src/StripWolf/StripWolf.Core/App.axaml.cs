@@ -486,6 +486,7 @@ public partial class App : Application
         // Register view models
         services.AddSingleton<ServerUploadViewModel>();
         services.AddSingleton<ComicBarcodeViewModel>();
+        services.AddSingleton<ComicBookCoverViewModel>();
         services.AddSingleton<LibraryViewModel>();
         services.AddSingleton<ReaderViewModel>();
         services.AddSingleton<KomgaViewModel>();

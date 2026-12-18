@@ -144,6 +144,12 @@ public class AppSettings
     public bool SkipServerMarkedPages { get; set; } = true;
 
     /// <summary>
+    /// Whether the comic information shows the cover as a 3D book (standing, with its pages and back cover) that the user turns
+    /// over with the mouse or a finger. Wide covers (a scan of back and front together) stay flat.
+    /// </summary>
+    public bool ShowCoversAs3DBooks { get; set; } = true;
+
+    /// <summary>
     /// Theme to use for the application UI.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter<AppThemePreference>))]
@@ -294,6 +300,7 @@ public class AppSettings
             GuidedReadingForPanelData = GuidedReadingForPanelData,
             SkipAdvertisementPages = SkipAdvertisementPages,
             SkipServerMarkedPages = SkipServerMarkedPages,
+            ShowCoversAs3DBooks = ShowCoversAs3DBooks,
             EpubConversionTheme = EpubConversionTheme,
             EpubOutputResolution = EpubOutputResolution,
             PdfPageQuality = PdfPageQuality,

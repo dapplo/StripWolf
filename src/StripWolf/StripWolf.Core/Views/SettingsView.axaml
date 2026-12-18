@@ -371,6 +371,15 @@
                 <TextBlock Text="{Binding UseFullScreenWhenReadingDescription, Source={x:Static res:Loc.Instance}}"
                            Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
               </StackPanel>
+
+              <StackPanel Spacing="8">
+                <TextBlock Text="{Binding ShowCoversAs3DBooks, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold"/>
+                <ToggleSwitch IsChecked="{Binding ShowCoversAs3DBooks}"
+                              OnContent="{Binding ShowCoversAs3DBooksEnabled, Source={x:Static res:Loc.Instance}}"
+                              OffContent="{Binding ShowCoversAs3DBooksDisabled, Source={x:Static res:Loc.Instance}}"/>
+                <TextBlock Text="{Binding ShowCoversAs3DBooksDescription, Source={x:Static res:Loc.Instance}}"
+                           Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
+              </StackPanel>
             </StackPanel>
           </Border>
 
