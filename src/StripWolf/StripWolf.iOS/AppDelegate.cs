@@ -45,6 +45,11 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
             services.AddSingleton<IFullScreenService, Services.IosFullScreenService>();
         };
 
+        App.RegisterScreenAwakeService = services =>
+        {
+            services.AddSingleton<IScreenAwakeService, Services.IosScreenAwakeService>();
+        };
+
         App.RegisterFileShareService = services =>
         {
             services.AddSingleton<IFileShareService, Services.IosFileShareService>();

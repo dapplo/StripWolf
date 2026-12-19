@@ -143,6 +143,11 @@ public class Loc : INotifyPropertyChanged
     public string ReadingDirectionDescription => GetString();
     public string HandednessDescription => GetString();
     public string UseFullScreenWhenReadingDescription => GetString();
+    public string KeepScreenOn => GetString();
+    public string KeepScreenOnOff => GetString();
+    public string KeepScreenOnMinutesOption => GetString();
+    public string KeepScreenOnAlways => GetString();
+    public string KeepScreenOnDescription => GetString();
     public string DimOutsidePanelDescription => GetString();
     public string GuidedReadingForPanelData => GetString();
     public string GuidedReadingForPanelDataDescription => GetString();
