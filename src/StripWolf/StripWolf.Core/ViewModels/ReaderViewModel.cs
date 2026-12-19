@@ -227,6 +227,12 @@ public partial class ReaderViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isInfoPanelVisible;
 
+    /// <summary>The comic information's cover as a 3D book (setting "Covers as 3D books"), as in the library</summary>
+    public ComicBookCoverViewModel BookCover { get; }
+
+    // the 3D book is read while the comic information shows, and let go when it closes
+    partial void OnIsInfoPanelVisibleChanged(bool value) => _ = BookCover.PrepareAsync(value ? Comic : null);
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNextSeriesComic))]
     [NotifyPropertyChangedFor(nameof(NextSeriesComicTitle))]
@@ -941,8 +947,10 @@ public partial class ReaderViewModel : ViewModelBase
         SettingsService settingsService,
         EpubShadowConversionService epubShadowConversionService,
         TrialService trialService,
-        IAppEventsService appEventsService)
+        IAppEventsService appEventsService,
+        ComicBookCoverViewModel bookCover)
     {
+        BookCover = bookCover;
         _libraryService = libraryService;
         _comicReaderService = comicReaderService;
         _komgaSyncService = komgaSyncService;

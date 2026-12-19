@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StripWolf.Core.ViewModels"
+             xmlns:controls="using:StripWolf.Core.Controls"
+             xmlns:res="using:StripWolf.Core.Resources"
+             x:Class="StripWolf.Core.Views.BookCoverView"
+             x:DataType="vm:ComicBookCoverViewModel"
+             IsVisible="{Binding ShowsBook, FallbackValue=False}">
+  <!-- A comic's cover as a 3D book (setting "Covers as 3D books"), for every place that shows one comic's details: drag or tap to
+       turn it and see the back cover; the magnifier shows it full screen (BookFullScreenView). The host shows its flat cover while
+       ShowsBook is false. -->
+  <Panel>
+    <controls:BookCover3D Book="{Binding Book}"
+                          ToolTip.Tip="{Binding TurnBookHint, Source={x:Static res:Loc.Instance}}"
+                          Cursor="Hand"/>
+    <Button Command="{Binding OpenFullScreenCommand}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            Padding="5" CornerRadius="16" Background="#C0202020"
+            ToolTip.Tip="{Binding ShowBookFullScreen, Source={x:Static res:Loc.Instance}}"
+            AutomationProperties.Name="{Binding ShowBookFullScreen, Source={x:Static res:Loc.Instance}}">
+      <Image Source="{StaticResource Icon.Magnifier}" Width="20" Height="20"/>
+    </Button>
+  </Panel>
+</UserControl>

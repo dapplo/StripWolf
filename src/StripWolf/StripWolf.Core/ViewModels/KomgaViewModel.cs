@@ -213,6 +213,14 @@ public partial class KomgaViewModel : ViewModelBase
     [ObservableProperty]
     private KomgaBookDisplay? _selectedInfoBookDisplay;
 
+    /// <summary>The book information's cover as a 3D book (setting "Covers as 3D books"), from the server's pages</summary>
+    public ComicBookCoverViewModel BookCover { get; }
+
+    // the 3D book is read while the book information shows, and let go when it closes
+    partial void OnSelectedInfoBookDisplayChanged(KomgaBookDisplay? value) =>
+        _ = BookCover.PrepareAsync(_komgaApiService, value?.Book,
+            string.Equals(SelectedSeries?.Metadata?.ReadingDirection, "RIGHT_TO_LEFT", StringComparison.OrdinalIgnoreCase));
+
     [ObservableProperty]
     private bool _isRefreshing;
 
@@ -758,8 +766,10 @@ public partial class KomgaViewModel : ViewModelBase
         SettingsService settingsService,
         DatabaseService databaseService,
         IExternalLinkService externalLinkService,
-        StripWolfCatalogueService catalogue)
+        StripWolfCatalogueService catalogue,
+        ComicBookCoverViewModel bookCover)
     {
+        BookCover = bookCover;
         _komgaApiServiceFactory = komgaApiServiceFactory;
         _komgaApiService = _inactiveKomgaApiService;
         _libraryService = libraryService;
