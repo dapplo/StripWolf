@@ -49,8 +49,11 @@ public interface IBookCoverSource
     /// <summary>The pages run right to left (manga): a wrap-around scan's front cover is then its left part</summary>
     Task<bool> RightToLeftAsync();
 
-    /// <summary>The cover picture (the whole cover page)</summary>
-    Task<byte[]?> CoverAsync();
+    /// <summary>
+    /// The cover picture (the whole cover page), at least <paramref name="width"/> pixels wide where there is one that large: a
+    /// stored small cover for a small book, the page itself for a large one
+    /// </summary>
+    Task<byte[]?> CoverAsync(int width);
 
     /// <summary>The picture of the page at 0-based <paramref name="index"/></summary>
     Task<byte[]?> PageAsync(int index);
@@ -125,8 +128,16 @@ public sealed class LocalComicCoverSource(Comic comic, LibraryService librarySer
 
     public async Task<bool> RightToLeftAsync() => (await InfoAsync())?.Manga is Manga.Yes or Manga.YesAndRightToLeft;
 
-    public async Task<byte[]?> CoverAsync() =>
-        string.IsNullOrEmpty(comic.CoverPath) || !File.Exists(comic.CoverPath) ? null : await File.ReadAllBytesAsync(comic.CoverPath);
+    public async Task<byte[]?> CoverAsync(int width)
+    {
+        // the stored cover is a thumbnail (a few hundred pixels): enough for the small book, the file's first page for a larger one
+        var stored = string.IsNullOrEmpty(comic.CoverPath) || !File.Exists(comic.CoverPath) ? null : await File.ReadAllBytesAsync(comic.CoverPath);
+        if (stored is not null && ImageSize.TryRead(stored, out var storedWidth, out _, out _) && storedWidth >= width)
+        {
+            return stored;
+        }
+        return (ReadsPages ? await PageAsync(0) : null) ?? stored;
+    }
 
     public async Task<byte[]?> PageAsync(int index)
     {
@@ -174,7 +185,7 @@ public sealed class ServerBookCoverSource(KomgaApiService api, KomgaBook book, b
             return (pages[0].Width, pages[0].Height);
         }
         // a server that did not measure its pages: the picture tells
-        return await CoverAsync() is { } bytes && ImageSize.TryRead(bytes, out var width, out var height, out _) ? (width, height) : null;
+        return await PageAsync(0) is { } bytes && ImageSize.TryRead(bytes, out var width, out var height, out _) ? (width, height) : null;
     }
 
     public async Task<IReadOnlyList<(int? Width, int? Height)>> OtherPageSizesAsync()
@@ -191,7 +202,8 @@ public sealed class ServerBookCoverSource(KomgaApiService api, KomgaBook book, b
 
     public Task<bool> RightToLeftAsync() => Task.FromResult(rightToLeft);
 
-    public Task<byte[]?> CoverAsync() => PageAsync(0);
+    // the server's first page, whole: its thumbnail is too small for the full-screen book (and cut for a wrap-around scan)
+    public Task<byte[]?> CoverAsync(int width) => PageAsync(0);
 
     public async Task<byte[]?> PageAsync(int index)
     {

@@ -216,11 +216,12 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
         Bitmap? back = null;
         try
         {
-            if (await source.CoverAsync() is not { } coverBytes)
+            var coverWidth = plan.Wide ? width * 2 : width;
+            if (await source.CoverAsync(coverWidth) is not { } coverBytes)
             {
                 return null;
             }
-            front = await Task.Run(() => ThumbnailDecoder.Decode(coverBytes, plan.Wide ? width * 2 : width));
+            front = await Task.Run(() => ThumbnailDecoder.Decode(coverBytes, coverWidth));
             var pixels = front.PixelSize;
             if (plan.Parts is { } planned)
             {

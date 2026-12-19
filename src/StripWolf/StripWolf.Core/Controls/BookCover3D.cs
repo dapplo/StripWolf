@@ -36,8 +36,11 @@ public class BookCover3D : Control
     /// <summary>The turn at rest, front facing: a little, so a side of the book shows (<see cref="BookSides.ShowsLeftSide"/>)</summary>
     private const double RestTurn = 22;
 
-    /// <summary>A full drag across the book turns it this far</summary>
-    private const double DegreesPerWidth = 180;
+    /// <summary>
+    /// A drag turns the book this many degrees per pixel (DIP), whatever its size: as StripWolf Server's browser UI (app.js
+    /// <c>dragDegreesPerPixel</c>), so a small book does not spin under a short drag
+    /// </summary>
+    private const double DegreesPerPixel = 0.6;
 
     /// <summary>A press that moves less than this (DIP) is a click or tap: it turns the book over</summary>
     private const double TapSlop = 6;
@@ -123,7 +126,7 @@ public class BookCover3D : Control
         _dragged |= Math.Abs(dx) > TapSlop;
         if (_dragged)
         {
-            _angle = _pressAngle + dx / Math.Max(1, Bounds.Width) * DegreesPerWidth;
+            _angle = _pressAngle + dx * DegreesPerPixel;
             InvalidateVisual();
         }
         e.Handled = true;
@@ -139,11 +142,8 @@ public class BookCover3D : Control
         _pressPoint = null;
         e.Pointer.Capture(null);
         e.Handled = true;
-        if (_dragged)
-        {
-            SettleTo(ShowsBack ? BackRest : FrontRest);
-        }
-        else
+        // a drag leaves the book where it was turned to (as the browser's finger drag), a tap turns it over
+        if (!_dragged)
         {
             TurnOver();
         }
@@ -152,11 +152,8 @@ public class BookCover3D : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
-        if (_pressPoint is not null)
-        {
-            _pressPoint = null;
-            SettleTo(ShowsBack ? BackRest : FrontRest);
-        }
+        // the book stays where the drag left it
+        _pressPoint = null;
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
