@@ -2311,4 +2311,7 @@
   <data name="TurnBookHint" xml:space="preserve">
     <value>Sleep of tik om het boek om te draaien</value>
   </data>
+  <data name="ShowBookFullScreen" xml:space="preserve">
+    <value>Boek schermvullend tonen</value>
+  </data>
 </root>

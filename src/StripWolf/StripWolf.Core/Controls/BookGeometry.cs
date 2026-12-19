@@ -65,7 +65,8 @@ public static class BookGeometry
     /// The visible sides of the book in <paramref name="space"/> (a box is convex, so they never overlap), for a cover of
     /// <paramref name="imageSize"/> turned by <paramref name="angle"/> degrees.
     /// </summary>
-    public static IReadOnlyList<ProjectedFace> Faces(Size space, Size imageSize, double depth, double angle)
+    /// <param name="rightToLeft">The spine is on the right and the page block on the left (a right-to-left book)</param>
+    public static IReadOnlyList<ProjectedFace> Faces(Size space, Size imageSize, double depth, double angle, bool rightToLeft = false)
     {
         if (space.Width <= 0 || space.Height <= 0 || imageSize.Width <= 0 || imageSize.Height <= 0)
         {
@@ -115,9 +116,20 @@ public static class BookGeometry
         Add(BookFace.Back, (w, -h, -d), (-w, -h, -d), (-w, h, -d), (w, h, -d), 0, -1, w * 2, h * 2);
         if (d > 0)
         {
-            Add(BookFace.Pages, (w - 0.5, -h + inset, d), (w - 0.5, -h + inset, -d), (w - 0.5, h - inset, -d), (w - 0.5, h - inset, d), 1, 0,
-                d * 2, (h - inset) * 2);
-            Add(BookFace.Spine, (-w, -h, -d), (-w, -h, d), (-w, h, d), (-w, h, -d), -1, 0, d * 2, h * 2);
+            // the right side runs from the front to the back, the left side from the back to the front (u to the right as seen)
+            var pagesX = rightToLeft ? -w + 0.5 : w - 0.5;
+            if (rightToLeft)
+            {
+                Add(BookFace.Pages, (pagesX, -h + inset, -d), (pagesX, -h + inset, d), (pagesX, h - inset, d), (pagesX, h - inset, -d), -1, 0,
+                    d * 2, (h - inset) * 2);
+                Add(BookFace.Spine, (w, -h, d), (w, -h, -d), (w, h, -d), (w, h, d), 1, 0, d * 2, h * 2);
+            }
+            else
+            {
+                Add(BookFace.Pages, (pagesX, -h + inset, d), (pagesX, -h + inset, -d), (pagesX, h - inset, -d), (pagesX, h - inset, d), 1, 0,
+                    d * 2, (h - inset) * 2);
+                Add(BookFace.Spine, (-w, -h, -d), (-w, -h, d), (-w, h, d), (-w, h, -d), -1, 0, d * 2, h * 2);
+            }
         }
         return faces;
     }

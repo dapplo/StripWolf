@@ -2301,4 +2301,7 @@
   <data name="TurnBookHint" xml:space="preserve">
     <value>Ziehen oder tippen, um das Buch umzudrehen</value>
   </data>
+  <data name="ShowBookFullScreen" xml:space="preserve">
+    <value>Buch im Vollbild zeigen</value>
+  </data>
 </root>

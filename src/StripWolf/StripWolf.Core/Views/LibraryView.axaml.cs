@@ -217,12 +217,24 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
     public ComicBookCoverViewModel? BookCover => (DataContext as LibraryViewModel)?.BookCover;
 
+    /// <summary>A press beside the full-screen book closes it (the book itself takes its own presses)</summary>
+    private void OnBookFullScreenBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        BookCover?.CloseFullScreenCommand.Execute(null);
+        e.Handled = true;
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
         if (e.Key == Key.Escape && DataContext is LibraryViewModel vm)
         {
-            if (vm.IsShareOpen)
+            if (vm.BookCover.IsFullScreen)
+            {
+                vm.BookCover.CloseFullScreenCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (vm.IsShareOpen)
             {
                 vm.CloseShareCommand.Execute(null);
                 e.Handled = true;

@@ -2311,4 +2311,7 @@
   <data name="TurnBookHint" xml:space="preserve">
     <value>Drag or tap to turn the book over</value>
   </data>
+  <data name="ShowBookFullScreen" xml:space="preserve">
+    <value>Show the book full screen</value>
+  </data>
 </root>

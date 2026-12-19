@@ -164,6 +164,7 @@ public class Loc : INotifyPropertyChanged
     public string ShowCoversAs3DBooksDisabled => GetString();
     public string ShowCoversAs3DBooksDescription => GetString();
     public string TurnBookHint => GetString();
+    public string ShowBookFullScreen => GetString();
     public string AppThemeDescription => GetString();
     public string EpubConversionThemeDescription => GetString();
     public string EpubOutputResolutionDescription => GetString();

@@ -33,11 +33,8 @@ namespace StripWolf.Core.Controls;
 /// </summary>
 public class BookCover3D : Control
 {
-    /// <summary>The angle at rest, front facing: turned a little away so the pages on the right show</summary>
-    private const double FrontRest = -22;
-
-    /// <summary>The angle at rest, back facing: the pages then show on the left</summary>
-    private const double BackRest = -158;
+    /// <summary>The turn at rest, front facing: a little, so a side of the book shows (<see cref="BookSides.ShowsLeftSide"/>)</summary>
+    private const double RestTurn = 22;
 
     /// <summary>A full drag across the book turns it this far</summary>
     private const double DegreesPerWidth = 180;
@@ -50,14 +47,10 @@ public class BookCover3D : Control
     private static readonly IPen PageLinePen = new Pen(new SolidColorBrush(Color.FromRgb(0xDD, 0xD9, 0xCF)), 0.6);
     private static readonly IBrush CoverBoardBrush = new SolidColorBrush(Color.FromRgb(0x23, 0x26, 0x2D));
 
-    public static readonly StyledProperty<Bitmap?> FrontProperty = AvaloniaProperty.Register<BookCover3D, Bitmap?>(nameof(Front));
+    /// <summary>The front, back and spine of the book; nothing is drawn without</summary>
+    public static readonly StyledProperty<BookSides?> BookProperty = AvaloniaProperty.Register<BookCover3D, BookSides?>(nameof(Book));
 
-    public static readonly StyledProperty<Bitmap?> BackProperty = AvaloniaProperty.Register<BookCover3D, Bitmap?>(nameof(Back));
-
-    /// <summary>The book's thickness as a fraction of the cover's width (<see cref="Models.BookCoverPages.Depth"/>)</summary>
-    public static readonly StyledProperty<double> DepthProperty = AvaloniaProperty.Register<BookCover3D, double>(nameof(Depth), 0.03);
-
-    private double _angle = FrontRest;
+    private double _angle = -RestTurn;
     private Point? _pressPoint;
     private double _pressAngle;
     private bool _dragged;
@@ -67,16 +60,18 @@ public class BookCover3D : Control
 
     static BookCover3D()
     {
-        AffectsRender<BookCover3D>(FrontProperty, BackProperty, DepthProperty);
+        AffectsRender<BookCover3D>(BookProperty);
         FocusableProperty.OverrideDefaultValue<BookCover3D>(true);
-        FrontProperty.Changed.AddClassHandler<BookCover3D>((book, _) => book.ShowFront());
+        BookProperty.Changed.AddClassHandler<BookCover3D>((book, _) => book.ShowFront());
     }
 
-    public Bitmap? Front { get => GetValue(FrontProperty); set => SetValue(FrontProperty, value); }
+    public BookSides? Book { get => GetValue(BookProperty); set => SetValue(BookProperty, value); }
 
-    public Bitmap? Back { get => GetValue(BackProperty); set => SetValue(BackProperty, value); }
+    /// <summary>The angle at rest with the front facing the user</summary>
+    private double FrontRest => Book?.ShowsLeftSide == true ? RestTurn : -RestTurn;
 
-    public double Depth { get => GetValue(DepthProperty); set => SetValue(DepthProperty, value); }
+    /// <summary>The angle at rest with the back facing the user: the same side of the book shows, now on the other edge</summary>
+    private double BackRest => Book?.ShowsLeftSide == true ? 180 - RestTurn : RestTurn - 180;
 
     /// <summary>True when the back cover faces the user (also while turning, past the half)</summary>
     public bool ShowsBack => Math.Cos(_angle * Math.PI / 180) < 0;
@@ -96,7 +91,7 @@ public class BookCover3D : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (Front is null)
+        if (Book is null)
         {
             return;
         }
@@ -159,7 +154,7 @@ public class BookCover3D : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Key is Key.Enter or Key.Space && Front is not null)
+        if (e.Key is Key.Enter or Key.Space && Book is not null)
         {
             TurnOver();
             e.Handled = true;
@@ -209,20 +204,22 @@ public class BookCover3D : Control
 
     public override void Render(DrawingContext context)
     {
-        if (Front is not { } front || Bounds.Width <= 0 || Bounds.Height <= 0)
+        if (Book is not { } book || Bounds.Width <= 0 || Bounds.Height <= 0 || book.FrontSource.Width <= 0 || book.FrontSource.Height <= 0)
         {
             return;
         }
-        var faces = BookGeometry.Faces(Bounds.Size, front.Size, Depth, _angle);
-        foreach (var face in faces)
+        foreach (var face in BookGeometry.Faces(Bounds.Size, book.FrontSource.Size, book.Depth, _angle, book.RightToLeft))
         {
             switch (face.Kind)
             {
                 case BookFace.Front:
-                    DrawImage(context, front, face);
+                    DrawPart(context, book.Front, book.FrontSource, face);
                     break;
-                case BookFace.Back when Back is { } back:
-                    DrawImage(context, back, face, fill: CoverBoardBrush);
+                case BookFace.Back when book.Back is { } back:
+                    DrawPart(context, back, book.BackSource, face, fill: CoverBoardBrush);
+                    break;
+                case BookFace.Spine when book.SpineSource is { } spine:
+                    DrawPart(context, book.Front, spine, face, stretch: true);
                     break;
                 case BookFace.Back or BookFace.Spine:
                     Fill(context, CoverBoardBrush, face);
@@ -240,28 +237,38 @@ public class BookCover3D : Control
         }
     }
 
-    /// <summary>Draws <paramref name="bitmap"/> over the face, fitted whole (a back cover of another shape gets the board around it)</summary>
-    private static void DrawImage(DrawingContext context, Bitmap bitmap, ProjectedFace face, IBrush? fill = null)
+    /// <summary>
+    /// Draws the <paramref name="source"/> part of <paramref name="bitmap"/> (pixels) over the face, fitted whole: a back cover of
+    /// another shape gets the board around it. A scanned spine is stretched over the side instead (<paramref name="stretch"/>): the
+    /// book's thickness is kept within limits, the spine is the side all the same.
+    /// </summary>
+    private static void DrawPart(DrawingContext context, Bitmap bitmap, Rect source, ProjectedFace face, IBrush? fill = null, bool stretch = false)
     {
         if (fill is not null)
         {
             Fill(context, fill, face);
         }
-        var size = bitmap.Size;
+        if (source.Width <= 0 || source.Height <= 0)
+        {
+            return;
+        }
+        // the bitmap's pixels and the source in them are in physical pixels, Avalonia draws images in DIPs
+        var scale = new Vector(bitmap.Size.Width / bitmap.PixelSize.Width, bitmap.Size.Height / bitmap.PixelSize.Height);
+        var part = new Rect(source.X * scale.X, source.Y * scale.Y, source.Width * scale.X, source.Height * scale.Y);
         var target = new Rect(0, 0, 1, 1);
         var faceAspect = face.Width / face.Height;
-        var imageAspect = size.Width / size.Height;
-        if (Math.Abs(faceAspect - imageAspect) > 0.01)
+        var imageAspect = part.Width / part.Height;
+        if (!stretch && Math.Abs(faceAspect - imageAspect) > 0.01)
         {
             target = imageAspect > faceAspect
                 ? new Rect(0, (1 - faceAspect / imageAspect) / 2, 1, faceAspect / imageAspect)
                 : new Rect((1 - imageAspect / faceAspect) / 2, 0, imageAspect / faceAspect, 1);
         }
-        // the image's pixels map to the unit square, the unit square to the face
-        var toUnit = Matrix.CreateScale(target.Width / size.Width, target.Height / size.Height) * Matrix.CreateTranslation(target.X, target.Y);
+        // the part's own size maps to its place in the unit square, the unit square to the face
+        var toUnit = Matrix.CreateScale(target.Width / part.Width, target.Height / part.Height) * Matrix.CreateTranslation(target.X, target.Y);
         using (context.PushTransform(toUnit * face.Transform))
         {
-            context.DrawImage(bitmap, new Rect(size), new Rect(size));
+            context.DrawImage(bitmap, part, new Rect(part.Size));
         }
     }
 
