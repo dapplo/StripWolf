@@ -53,7 +53,7 @@ public sealed class ComicBookCoverPlanTests
     }
 
     [Fact]
-    public async Task A_wrap_around_scan_is_split_into_front_spine_and_back_with_the_spine_as_depth()
+    public async Task A_wrap_around_scan_is_split_into_front_spine_and_back()
     {
         // Lustiges Taschenbuch Crime 001: back, spine and front on a 3600 x 2414 page, the other pages 2118 x 3067
         var plan = await ComicBookCoverViewModel.PlanAsync(new FakeSource((3600, 2414), (2118, 3067), new string?[322]));
@@ -61,7 +61,7 @@ public sealed class ComicBookCoverPlanTests
         Assert.True(plan.Wide);
         Assert.NotNull(plan.Parts?.Spine);
         Assert.False(plan.Parts!.SpineOnRight);
-        Assert.Equal(BookCovers.MaxDepth, plan.Depth);
+        Assert.Equal(BookCovers.Depth(322), plan.Depth);
     }
 
     [Fact]

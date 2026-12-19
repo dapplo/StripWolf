@@ -229,6 +229,10 @@ public class BookCover3D : Control
                 case BookFace.Spine when book.SpineSource is { } spine:
                     DrawPart(context, book.Front, spine, face, stretch: true);
                     break;
+                case BookFace.Spine when book.SideColour is { } colour:
+                    // no scanned spine: a plain side in the colour of the front cover's edge, so the book is not hollow
+                    Fill(context, new SolidColorBrush(colour), face);
+                    break;
                 case BookFace.Back or BookFace.Spine:
                     Fill(context, CoverBoardBrush, face);
                     break;
