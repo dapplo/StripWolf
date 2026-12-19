@@ -362,7 +362,8 @@
             <StackPanel Spacing="16">
               <Grid ColumnDefinitions="150,*">
                 <!-- Cover -->
-                <Border Grid.Column="0" CornerRadius="4" ClipToBounds="True" Background="#111" Height="200">
+                <Border Grid.Column="0" CornerRadius="4" ClipToBounds="True" Background="#111" Height="200"
+                        IsVisible="{Binding !BookCover.ShowsBook}">
                   <Panel>
                     <Image Source="/Assets/Logo.png"
                            Width="72" Height="72"
@@ -373,6 +374,8 @@
                     <controls:AsyncImage SourceUrl="{Binding ComicCoverPath}" Stretch="Uniform" PlaceholderBrush="Transparent"/>
                   </Panel>
                 </Border>
+                <!-- The cover as a 3D book (setting "Covers as 3D books"), over the flat one: drag or tap to turn it -->
+                <views:BookCoverView Grid.Column="0" Height="200" DataContext="{Binding BookCover}"/>
 
                 <!-- Basic Meta -->
                 <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
@@ -535,5 +538,8 @@
         </Grid>
       </Border>
     </Panel>
+
+    <!-- The 3D book full screen (magnifier in the comic information) -->
+    <views:BookFullScreenView ZIndex="110" DataContext="{Binding BookCover}"/>
   </Grid>
 </UserControl>

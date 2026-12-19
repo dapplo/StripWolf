@@ -543,19 +543,7 @@
                          </Grid>
                        </Border>
                        <!-- The cover as a 3D book (setting "Covers as 3D books"): drag or tap to turn it and see the back cover -->
-                       <Panel x:DataType="vm:ComicBookCoverViewModel" DataContext="{Binding BookCover, ElementName=Root}"
-                              IsVisible="{Binding ShowsBook, FallbackValue=False}">
-                         <controls:BookCover3D Book="{Binding Book}"
-                                               ToolTip.Tip="{Binding TurnBookHint, Source={x:Static res:Loc.Instance}}"
-                                               Cursor="Hand"/>
-                         <!-- The magnifier: the book full screen with larger covers -->
-                         <Button Command="{Binding OpenFullScreenCommand}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                 Padding="5" CornerRadius="16" Background="#C0202020"
-                                 ToolTip.Tip="{Binding ShowBookFullScreen, Source={x:Static res:Loc.Instance}}"
-                                 AutomationProperties.Name="{Binding ShowBookFullScreen, Source={x:Static res:Loc.Instance}}">
-                           <Image Source="{StaticResource Icon.Magnifier}" Width="20" Height="20"/>
-                         </Button>
-                       </Panel>
+                       <views:BookCoverView DataContext="{Binding BookCover, ElementName=Root}"/>
                      </Panel>
                     <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
                       <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
@@ -883,23 +871,7 @@
       </Border>
     </Panel>
 
-    <!-- The 3D book full screen (magnifier in the comic information): drag or tap to turn it over -->
-    <Panel Grid.RowSpan="2" x:DataType="vm:ComicBookCoverViewModel" DataContext="{Binding BookCover, ElementName=Root}"
-           IsVisible="{Binding IsFullScreen, FallbackValue=False}">
-      <Border Background="#E6000000" PointerPressed="OnBookFullScreenBackdropPressed"/>
-      <Grid RowDefinitions="*,Auto" Margin="16,56,16,16">
-        <!-- the dialog's book at once, sharper when the larger covers are read -->
-        <controls:BookCover3D Grid.Row="0" Book="{Binding FullScreenBook}" Cursor="Hand"/>
-        <TextBlock Grid.Row="1" Text="{Binding TurnBookHint, Source={x:Static res:Loc.Instance}}" Foreground="#CCFFFFFF"
-                   HorizontalAlignment="Center" Margin="0,8,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
-      </Grid>
-      <ProgressBar IsIndeterminate="True" MinWidth="0" Width="48" Height="4" HorizontalAlignment="Left" VerticalAlignment="Top"
-                   Margin="20,28,0,0" IsVisible="{Binding IsLoadingLargeBook}"/>
-      <Button Command="{Binding CloseFullScreenCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12"
-              Background="Transparent" Padding="8,4"
-              AutomationProperties.Name="{Binding PairingClose, Source={x:Static res:Loc.Instance}}">
-        <Image Source="{StaticResource Icon.Close}" Width="28" Height="28"/>
-      </Button>
-    </Panel>
+    <!-- The 3D book full screen (magnifier in the comic information) -->
+    <views:BookFullScreenView Grid.RowSpan="2" DataContext="{Binding BookCover, ElementName=Root}"/>
   </Grid>
 </UserControl>
