@@ -2286,4 +2286,19 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Liest im Hintergrund den ISBN- oder UPC-Barcode lokaler Comics (Rückseite, Titelseite, Seiten 2 und 3). Die Comic-Dateien werden nicht verändert: Ein gefundener Barcode wird beim Bearbeiten der Details als ISBN/Barcode vorgeschlagen.</value>
   </data>
+  <data name="ShowCoversAs3DBooks" xml:space="preserve">
+    <value>Cover als 3D-Bücher</value>
+  </data>
+  <data name="ShowCoversAs3DBooksEnabled" xml:space="preserve">
+    <value>3D-Buch</value>
+  </data>
+  <data name="ShowCoversAs3DBooksDisabled" xml:space="preserve">
+    <value>Flaches Cover</value>
+  </data>
+  <data name="ShowCoversAs3DBooksDescription" xml:space="preserve">
+    <value>In den Comic-Informationen steht das Cover wie ein echtes Buch mit seinen Seiten. Mit der Maus oder dem Finger ziehen dreht es, um die Rückseite zu sehen; ein Klick oder Tippen dreht es um. Breite Cover, die Rück- und Vorderseite zusammen zeigen, bleiben flach.</value>
+  </data>
+  <data name="TurnBookHint" xml:space="preserve">
+    <value>Ziehen oder tippen, um das Buch umzudrehen</value>
+  </data>
 </root>

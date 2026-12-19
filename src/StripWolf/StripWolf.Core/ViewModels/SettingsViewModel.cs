@@ -286,6 +286,9 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _skipServerMarkedPages;
 
     [ObservableProperty]
+    private bool _showCoversAs3DBooks;
+
+    [ObservableProperty]
     private AppThemeOption? _selectedAppThemeOption;
 
     [ObservableProperty]
@@ -736,6 +739,7 @@ public partial class SettingsViewModel : ViewModelBase
         GuidedReadingForPanelData = _appSettings.GuidedReadingForPanelData;
         SkipAdvertisementPages = _appSettings.SkipAdvertisementPages;
         SkipServerMarkedPages = _appSettings.SkipServerMarkedPages;
+        ShowCoversAs3DBooks = _appSettings.ShowCoversAs3DBooks;
         SelectedEpubConversionThemeOption = AvailableEpubConversionThemes.FirstOrDefault(o => o.Value == _appSettings.EpubConversionTheme) ?? AvailableEpubConversionThemes[0];
         SelectedEpubOutputResolutionOption = AvailableEpubOutputResolutions.FirstOrDefault(o => o.Value == _appSettings.EpubOutputResolution) ?? AvailableEpubOutputResolutions[0];
         SelectedPdfPageQualityOption = AvailablePdfPageQualities.FirstOrDefault(o => o.Value == _appSettings.PdfPageQuality) ?? AvailablePdfPageQualities[0];
@@ -823,6 +827,14 @@ public partial class SettingsViewModel : ViewModelBase
         if (_appSettings is not null)
         {
             UpdateSetting(s => s.SkipAdvertisementPages = value);
+        }
+    }
+
+    partial void OnShowCoversAs3DBooksChanged(bool value)
+    {
+        if (_appSettings is not null)
+        {
+            UpdateSetting(s => s.ShowCoversAs3DBooks = value);
         }
     }
 

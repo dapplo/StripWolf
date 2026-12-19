@@ -121,6 +121,9 @@ public partial class LibraryViewModel : ViewModelBase
     /// <summary>The comic's barcode (ISBN or UPC) in the comic information, and "Read barcode"</summary>
     public ComicBarcodeViewModel Barcode { get; }
 
+    /// <summary>The comic's cover as a 3D book in the comic information</summary>
+    public ComicBookCoverViewModel BookCover { get; }
+
     private readonly ComicBarcodeService _barcodeService;
 
     partial void OnSelectedInfoComicChanged(Comic? value)
@@ -129,6 +132,7 @@ public partial class LibraryViewModel : ViewModelBase
         ShareMessage = null;
         _ = Upload.PrepareAsync(value);
         _ = Barcode.PrepareAsync(value);
+        _ = BookCover.PrepareAsync(value);
     }
 
     /// <summary>"Read barcode" while the metadata is edited: the found code goes into the GTIN field</summary>
@@ -247,8 +251,10 @@ public partial class LibraryViewModel : ViewModelBase
         ServerUploadViewModel upload,
         IFileShareService fileShareService,
         ComicBarcodeViewModel barcode,
-        ComicBarcodeService barcodeService)
+        ComicBarcodeService barcodeService,
+        ComicBookCoverViewModel bookCover)
     {
+        BookCover = bookCover;
         _barcodeService = barcodeService;
         Upload = upload;
         Barcode = barcode;

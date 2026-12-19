@@ -2296,4 +2296,19 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Reads the ISBN or UPC barcode of local comics in the background (back cover, front cover, pages 2 and 3). The comic files are not changed: a found barcode is offered as the ISBN/barcode when you edit the details.</value>
   </data>
+  <data name="ShowCoversAs3DBooks" xml:space="preserve">
+    <value>Covers as 3D books</value>
+  </data>
+  <data name="ShowCoversAs3DBooksEnabled" xml:space="preserve">
+    <value>3D book</value>
+  </data>
+  <data name="ShowCoversAs3DBooksDisabled" xml:space="preserve">
+    <value>Flat cover</value>
+  </data>
+  <data name="ShowCoversAs3DBooksDescription" xml:space="preserve">
+    <value>In the comic information the cover stands like a real book with its pages. Drag it with the mouse or a finger to turn it and see the back cover; a click or tap turns it over. Wide covers that show back and front together stay flat.</value>
+  </data>
+  <data name="TurnBookHint" xml:space="preserve">
+    <value>Drag or tap to turn the book over</value>
+  </data>
 </root>

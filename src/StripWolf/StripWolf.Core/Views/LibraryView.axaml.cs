@@ -215,6 +215,8 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
     public ComicBarcodeViewModel? Barcode => (DataContext as LibraryViewModel)?.Barcode;
 
+    public ComicBookCoverViewModel? BookCover => (DataContext as LibraryViewModel)?.BookCover;
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -307,6 +309,7 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
         OnPropertyChanged(nameof(SelectedInfoComic));
         OnPropertyChanged(nameof(Upload));
         OnPropertyChanged(nameof(Barcode));
+        OnPropertyChanged(nameof(BookCover));
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
