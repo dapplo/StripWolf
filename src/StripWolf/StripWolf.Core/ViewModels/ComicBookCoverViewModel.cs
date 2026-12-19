@@ -48,6 +48,7 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
     private readonly LibraryService _libraryService;
     private readonly ComicReaderService _comicReaderService;
     private Comic? _comic;
+    private BookPlan? _plan;
     private int _prepareVersion;
     private int _largeVersion;
 
@@ -73,18 +74,31 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
     /// <summary>The book in the dialog</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsBook))]
+    [NotifyPropertyChangedFor(nameof(FullScreenBook))]
     private BookSides? _book;
 
-    /// <summary>The book full screen, null while it is read</summary>
+    /// <summary>The book full screen at the larger size, null while it is read</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FullScreenBook))]
+    [NotifyPropertyChangedFor(nameof(IsLoadingLargeBook))]
     private BookSides? _largeBook;
 
     /// <summary>The full-screen book is open</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLoadingLargeBook))]
     private bool _isFullScreen;
 
     /// <summary>True when the comic information shows the 3D book instead of the flat cover</summary>
     public bool ShowsBook => IsEnabled && Book is not null;
+
+    /// <summary>
+    /// The book full screen: the dialog's book until the larger covers are read, so it shows at once and can be turned meanwhile
+    /// (the same parts, so it only gets sharper)
+    /// </summary>
+    public BookSides? FullScreenBook => LargeBook ?? Book;
+
+    /// <summary>The larger covers are still being read</summary>
+    public bool IsLoadingLargeBook => IsFullScreen && LargeBook is null;
 
     partial void OnBookChanged(BookSides? oldValue, BookSides? newValue) => Release(oldValue, newValue);
 
@@ -104,6 +118,7 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
     {
         var version = ++_prepareVersion;
         _comic = comic;
+        _plan = null;
         IsEnabled = _settingsService.LoadSettings().ShowCoversAs3DBooks;
         CloseFullScreen();
         Book = null;
@@ -111,12 +126,14 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
         {
             return;
         }
-        var book = await LoadAsync(comic, SmallWidth);
+        var plan = await PlanAsync(comic);
+        var book = plan is null ? null : await LoadAsync(comic, plan, SmallWidth);
         if (version != _prepareVersion)
         {
             book?.Dispose();
             return;
         }
+        _plan = plan;
         Book = book;
     }
 
@@ -124,13 +141,13 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenFullScreenAsync()
     {
-        if (_comic is not { } comic || Book is null)
+        if (_comic is not { } comic || _plan is not { } plan || Book is null)
         {
             return;
         }
         var version = ++_largeVersion;
         IsFullScreen = true;
-        var book = await LoadAsync(comic, LargeWidth);
+        var book = await LoadAsync(comic, plan, LargeWidth);
         if (version != _largeVersion || !IsFullScreen)
         {
             book?.Dispose();
@@ -147,11 +164,12 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
         LargeBook = null;
     }
 
-    /// <summary>The book of <paramref name="comic"/> with its covers decoded to <paramref name="width"/>; null when it stays flat</summary>
-    private async Task<BookSides?> LoadAsync(Comic comic, int width)
+    /// <summary>
+    /// What the book of <paramref name="comic"/> is made of, decided once from the cover page's full size (its header), so the
+    /// dialog and full screen always show the same book whatever size the covers are decoded to; null when it stays flat
+    /// </summary>
+    private async Task<BookPlan?> PlanAsync(Comic comic)
     {
-        Bitmap? front = null;
-        Bitmap? back = null;
         try
         {
             // the app's cover is the comic's first page, stored whole
@@ -159,36 +177,63 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
             {
                 return null;
             }
-            var coverBytes = await File.ReadAllBytesAsync(comic.CoverPath);
-            var wide = ImageSize.TryRead(coverBytes, out var coverWidth, out var coverHeight, out _) && coverWidth > coverHeight;
-            front = await Task.Run(() => ThumbnailDecoder.Decode(coverBytes, wide ? width * 2 : width));
+            int coverWidth, coverHeight;
+            await using (var stream = File.OpenRead(comic.CoverPath))
+            {
+                if (!ImageSize.TryRead(stream, out coverWidth, out coverHeight) || coverWidth <= 0 || coverHeight <= 0)
+                {
+                    return null;
+                }
+            }
             var pageCount = comic.PageCount;
             var readsPages = comic.Format != ComicFormat.Epub && !comic.IsPendingEpubConversion && pageCount >= 2 && File.Exists(comic.FilePath);
             var info = readsPages && comic.Format != ComicFormat.Pdf ? await _libraryService.GetComicInfoAsync(comic.FilePath) : null;
             var rightToLeft = info?.Manga is Manga.Yes or Manga.YesAndRightToLeft;
-            var pixels = front.PixelSize;
-            if (pixels.Width > pixels.Height)
+            if (coverWidth > coverHeight)
             {
                 // a wrap-around scan (back, spine and front on one page) is a book of its own parts; another wide cover stays flat
                 var others = readsPages ? await PageSizesAsync(comic, pageCount) : [];
-                var crop = CoverCrop.Automatic(pixels.Width, pixels.Height, others, rightToLeft);
-                if (BookCovers.SplitWrapAround(pixels.Width, pixels.Height, crop) is not { } parts)
+                var crop = CoverCrop.Automatic(coverWidth, coverHeight, others, rightToLeft);
+                if (BookCovers.SplitWrapAround(coverWidth, coverHeight, crop) is not { } parts)
                 {
-                    front.Dispose();
                     return null;
                 }
-                var depth = BookCovers.ClampDepth(parts.Depth ?? BookCovers.Depth(pageCount));
-                return new BookSides(front, Pixels(parts.Front, pixels), front, Pixels(parts.Back, pixels),
-                    parts.Spine is { } spine ? Pixels(spine, pixels) : null, parts.SpineOnRight, depth);
+                return new BookPlan(true, parts, null, BookCovers.ClampDepth(parts.Depth ?? BookCovers.Depth(pageCount)));
             }
-            if (readsPages && BookCovers.BackCoverPage(PageTypes(info, pageCount), HiddenPages(comic)) is { } number)
+            var backPage = readsPages ? BookCovers.BackCoverPage(PageTypes(info, pageCount), HiddenPages(comic)) : null;
+            return new BookPlan(false, null, backPage, BookCovers.Depth(pageCount));
+        }
+        catch (Exception ex)
+        {
+            Logger.Info($"No 3D book for {comic.FilePath}: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>The book of <paramref name="plan"/> with its covers decoded to <paramref name="width"/>; null when it stays flat</summary>
+    private async Task<BookSides?> LoadAsync(Comic comic, BookPlan plan, int width)
+    {
+        Bitmap? front = null;
+        Bitmap? back = null;
+        try
+        {
+            var coverBytes = await File.ReadAllBytesAsync(comic.CoverPath!);
+            front = await Task.Run(() => ThumbnailDecoder.Decode(coverBytes, plan.Wide ? width * 2 : width));
+            var pixels = front.PixelSize;
+            if (plan.Parts is { } parts)
+            {
+                var book = new BookSides(front, Pixels(parts.Front, pixels), front, Pixels(parts.Back, pixels),
+                    parts.Spine is { } spine ? Pixels(spine, pixels) : null, parts.SpineOnRight, plan.Depth);
+                front = null;
+                return book;
+            }
+            if (plan.BackPage is { } number)
             {
                 back = await ReadPageAsync(comic, number - 1, width);
             }
-            var book = new BookSides(front, BookSides.Whole(front), back, back is null ? default : BookSides.Whole(back), null, false,
-                BookCovers.Depth(pageCount));
+            var whole = new BookSides(front, BookSides.Whole(front), back, back is null ? default : BookSides.Whole(back), null, false, plan.Depth);
             front = back = null;
-            return book;
+            return whole;
         }
         catch (Exception ex)
         {
@@ -198,6 +243,13 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
             return null;
         }
     }
+
+    /// <summary>What a book is made of, whatever size its covers are decoded to</summary>
+    /// <param name="Wide">The cover page is wider than high (decoded to twice the width)</param>
+    /// <param name="Parts">A wrap-around scan's front, spine and back, as fractions of the cover page</param>
+    /// <param name="BackPage">The 1-based page shown as the back cover of an upright cover; null for a plain back</param>
+    /// <param name="Depth">The book's thickness as a part of the front cover's width</param>
+    private sealed record BookPlan(bool Wide, WrapAroundParts? Parts, int? BackPage, double Depth);
 
     /// <summary>The ComicInfo types of each page in order, for <see cref="BookCovers.BackCoverPage"/></summary>
     private static List<string?> PageTypes(ComicInfo? info, int pageCount)

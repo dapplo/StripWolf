@@ -63,21 +63,46 @@ public sealed class BookGeometryTests
         Assert.Equal([BookFace.Front, BookFace.Spine], faces.Select(face => face.Kind).Order());
     }
 
-    [Fact]
-    public void The_book_stays_inside_its_space_at_every_angle()
+    [Theory]
+    [InlineData(150, 200, 0.12)]
+    [InlineData(360, 640, 0.12)]   // a phone held upright: the width limits the book
+    [InlineData(1280, 600, 0.12)]  // a wide window: the height limits it
+    [InlineData(400, 400, 0.02)]
+    [InlineData(360, 640, 0.0)]
+    public void The_book_stays_inside_its_space_at_every_angle(double spaceWidth, double spaceHeight, double depth)
     {
-        for (var angle = -360.0; angle <= 360; angle += 3)
+        var space = new Size(spaceWidth, spaceHeight);
+        for (var angle = -360.0; angle <= 360; angle += 1)
         {
-            foreach (var face in BookGeometry.Faces(Space, Cover, BookCoverPagesMax, angle))
+            foreach (var face in BookGeometry.Faces(space, Cover, depth, angle))
             {
                 foreach (var (u, v) in new[] { (0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0) })
                 {
                     var p = face.Project(u, v);
-                    Assert.InRange(p.X, 0, Space.Width);
-                    Assert.InRange(p.Y, 0, Space.Height);
+                    Assert.InRange(p.X, 0, space.Width);
+                    Assert.InRange(p.Y, 0, space.Height);
                 }
             }
         }
+    }
+
+    [Fact]
+    public void The_book_uses_its_space_when_turned_towards_the_user()
+    {
+        // fitted for every angle, but not much smaller than that: at some angle it reaches near the edge of the limiting side
+        var space = new Size(360, 640);
+        var widest = 0.0;
+        for (var angle = -180.0; angle <= 180; angle += 1)
+        {
+            foreach (var face in BookGeometry.Faces(space, Cover, 0.12, angle))
+            {
+                foreach (var (u, v) in new[] { (0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0) })
+                {
+                    widest = Math.Max(widest, Math.Abs(face.Project(u, v).X - space.Width / 2) * 2);
+                }
+            }
+        }
+        Assert.InRange(widest / space.Width, 0.8, BookGeometry.Fill);
     }
 
     [Fact]
