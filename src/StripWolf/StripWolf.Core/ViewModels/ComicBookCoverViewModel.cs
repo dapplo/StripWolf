@@ -198,7 +198,7 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
                 {
                     return null;
                 }
-                return new BookPlan(true, parts, null, BookCovers.ClampDepth(parts.Depth ?? BookCovers.Depth(pageCount)));
+                return new BookPlan(true, parts, null, BookCovers.Depth(pageCount));
             }
             var backPage = readsPages ? BookCovers.BackCoverPage(PageTypes(info, pageCount), HiddenPages(comic)) : null;
             return new BookPlan(false, null, backPage, BookCovers.Depth(pageCount));
@@ -220,10 +220,15 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
             var coverBytes = await File.ReadAllBytesAsync(comic.CoverPath!);
             front = await Task.Run(() => ThumbnailDecoder.Decode(coverBytes, plan.Wide ? width * 2 : width));
             var pixels = front.PixelSize;
-            if (plan.Parts is { } parts)
+            if (plan.Parts is { } planned)
             {
-                var book = new BookSides(front, Pixels(parts.Front, pixels), front, Pixels(parts.Back, pixels),
-                    parts.Spine is { } spine ? Pixels(spine, pixels) : null, parts.SpineOnRight, plan.Depth);
+                // a cover is often wider than its trimmed inner pages: the front starts at the spine's fold found in the pixels
+                var crop = planned.Front.AlignToFold(CoverPixels.Luminance(front), pixels.Width, pixels.Height);
+                var parts = BookCovers.SplitWrapAround(pixels.Width, pixels.Height, crop) ?? planned;
+                var frontRect = Pixels(parts.Front, pixels);
+                var book = new BookSides(front, frontRect, front, Pixels(parts.Back, pixels),
+                    parts.Spine is { } spine ? Pixels(spine, pixels) : null, parts.SpineOnRight, BookCovers.ClampDepth(parts.Depth ?? plan.Depth),
+                    parts.Spine is null ? CoverPixels.SideColour(front, frontRect, parts.SpineOnRight) : null);
                 front = null;
                 return book;
             }
@@ -231,7 +236,8 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
             {
                 back = await ReadPageAsync(comic, number - 1, width);
             }
-            var whole = new BookSides(front, BookSides.Whole(front), back, back is null ? default : BookSides.Whole(back), null, false, plan.Depth);
+            var whole = new BookSides(front, BookSides.Whole(front), back, back is null ? default : BookSides.Whole(back), null, false, plan.Depth,
+                CoverPixels.SideColour(front, BookSides.Whole(front), rightEdge: false));
             front = back = null;
             return whole;
         }
@@ -248,7 +254,7 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
     /// <param name="Wide">The cover page is wider than high (decoded to twice the width)</param>
     /// <param name="Parts">A wrap-around scan's front, spine and back, as fractions of the cover page</param>
     /// <param name="BackPage">The 1-based page shown as the back cover of an upright cover; null for a plain back</param>
-    /// <param name="Depth">The book's thickness as a part of the front cover's width</param>
+    /// <param name="Depth">The book's thickness from its page count, as a part of the front cover's width (a scanned spine sets its own)</param>
     private sealed record BookPlan(bool Wide, WrapAroundParts? Parts, int? BackPage, double Depth);
 
     /// <summary>The ComicInfo types of each page in order, for <see cref="BookCovers.BackCoverPage"/></summary>
