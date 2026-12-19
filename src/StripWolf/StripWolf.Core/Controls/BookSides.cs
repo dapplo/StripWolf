@@ -34,7 +34,9 @@ namespace StripWolf.Core.Controls;
 /// <param name="SpineSource">The scanned spine's part of <paramref name="Front"/>, in pixels; null when the book's side is plain</param>
 /// <param name="RightToLeft">The spine is on the front cover's right and the page block on its left (a right-to-left book)</param>
 /// <param name="Depth">The book's thickness as a part of the front cover's width</param>
-public sealed record BookSides(Bitmap Front, Rect FrontSource, Bitmap? Back, Rect BackSource, Rect? SpineSource, bool RightToLeft, double Depth)
+/// <param name="SideColour">The colour of the plain side of a book without a scanned spine (the front cover's edge); null: dark grey</param>
+public sealed record BookSides(Bitmap Front, Rect FrontSource, Bitmap? Back, Rect BackSource, Rect? SpineSource, bool RightToLeft, double Depth,
+    Avalonia.Media.Color? SideColour = null)
 {
     /// <summary>The whole of <paramref name="bitmap"/></summary>
     public static Rect Whole(Bitmap bitmap) => new(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height);
