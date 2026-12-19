@@ -62,7 +62,15 @@ public class BookCover3D : Control
     {
         AffectsRender<BookCover3D>(BookProperty);
         FocusableProperty.OverrideDefaultValue<BookCover3D>(true);
-        BookProperty.Changed.AddClassHandler<BookCover3D>((book, _) => book.ShowFront());
+        BookProperty.Changed.AddClassHandler<BookCover3D>((book, change) =>
+        {
+            // the same book at another size (full screen: the dialog's covers until the larger ones are read) keeps its turn
+            var (oldBook, newBook) = change.GetOldAndNewValue<BookSides?>();
+            if (oldBook is null || newBook is null || oldBook.ShowsLeftSide != newBook.ShowsLeftSide)
+            {
+                book.ShowFront();
+            }
+        });
     }
 
     public BookSides? Book { get => GetValue(BookProperty); set => SetValue(BookProperty, value); }

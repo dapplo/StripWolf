@@ -52,8 +52,11 @@ public readonly record struct ProjectedFace(BookFace Kind, Matrix Transform, dou
 /// </summary>
 public static class BookGeometry
 {
-    /// <summary>The book fills this share of the space, so the corners stay inside while it turns towards the user</summary>
-    public const double Fill = 0.86;
+    /// <summary>
+    /// The book, turned any way, fills at most this share of the space: the edge turning towards the user comes nearer and looks
+    /// bigger, so the cover at rest is smaller than this
+    /// </summary>
+    public const double Fill = 0.96;
 
     /// <summary>The viewer's distance from the book's centre, in book widths: smaller is a stronger perspective</summary>
     public const double ViewDistance = 4;
@@ -72,7 +75,7 @@ public static class BookGeometry
         {
             return [];
         }
-        var scale = Math.Min(space.Width * Fill / imageSize.Width, space.Height * Fill / imageSize.Height);
+        var scale = FitScale(space, imageSize, depth);
         var w = imageSize.Width * scale / 2;
         var h = imageSize.Height * scale / 2;
         var d = Math.Max(0, depth) * imageSize.Width * scale / 2;
@@ -132,6 +135,21 @@ public static class BookGeometry
             }
         }
         return faces;
+    }
+
+    /// <summary>
+    /// The scale from image pixels to the space at which the book fits whatever its angle: a corner of the box is at most
+    /// <c>r</c> (half its diagonal seen from above) from the axis, comes at most that near and is then enlarged by
+    /// <c>distance / (distance - r)</c>, so the book stays within <c>r</c> wide and half its height high times that, each side of
+    /// the centre.
+    /// </summary>
+    public static double FitScale(Size space, Size imageSize, double depth)
+    {
+        var halfWidth = imageSize.Width / 2;
+        var radius = Math.Sqrt(halfWidth * halfWidth + Math.Pow(Math.Max(0, depth) * halfWidth, 2));
+        var distance = ViewDistance * imageSize.Width;
+        var enlarge = distance / (distance - radius);
+        return Math.Min(space.Width * Fill / (2 * radius * enlarge), space.Height * Fill / (imageSize.Height * enlarge));
     }
 
     /// <summary>The homography that maps the unit square's corners (0,0), (1,0), (1,1), (0,1) to <paramref name="p0"/> .. <paramref name="p3"/></summary>
