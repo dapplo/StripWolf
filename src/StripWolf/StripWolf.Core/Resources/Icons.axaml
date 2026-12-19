@@ -412,6 +412,19 @@
     </DrawingGroup>
   </DrawingImage>
 
+  <!-- A magnifier: the full-screen view of the 3D book -->
+  <DrawingImage x:Key="Icon.Magnifier">
+    <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
+      <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>
+      <GeometryDrawing Geometry="F1 M10.5,3.5 A7,7 0 1 1 10.49,3.5 Z M15.6,15.6 L21,21">
+        <GeometryDrawing.Pen><Pen Brush="#1E88E5" Thickness="2.6" LineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="F1 M7.5,10.5 L13.5,10.5 M10.5,7.5 L10.5,13.5">
+        <GeometryDrawing.Pen><Pen Brush="#1E88E5" Thickness="2" LineCap="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
   <DrawingImage x:Key="Icon.Close">
     <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
       <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>

@@ -87,5 +87,12 @@ public sealed class BookGeometryTests
         Assert.Empty(BookGeometry.Faces(Space, new Size(0, 0), 0.03, -22));
     }
 
-    private const double BookCoverPagesMax = StripWolf.Core.Models.BookCoverPages.MaxDepth;
+    private const double BookCoverPagesMax = StripWolf.Formats.Images.BookCovers.MaxDepth;
+
+    [Fact]
+    public void A_right_to_left_book_has_its_spine_on_the_right_and_its_pages_on_the_left()
+    {
+        Assert.Equal([BookFace.Front, BookFace.Spine], BookGeometry.Faces(Space, Cover, 0.03, -22, rightToLeft: true).Select(face => face.Kind).Order());
+        Assert.Equal([BookFace.Front, BookFace.Pages], BookGeometry.Faces(Space, Cover, 0.03, 22, rightToLeft: true).Select(face => face.Kind).Order());
+    }
 }
