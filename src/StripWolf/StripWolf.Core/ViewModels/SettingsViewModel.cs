@@ -38,6 +38,7 @@ public record StartupBehaviorOption(StartupBehavior Value, string DisplayName);
 public record ReadingModeOption(ReadingMode Value, string DisplayName);
 public record ReadingDirectionModeOption(ReadingDirectionMode Value, string DisplayName);
 public record HandednessOption(Handedness Value, string DisplayName);
+public record KeepScreenOnOption(int Minutes, string DisplayName);
 public record AppThemeOption(AppThemePreference Value, string DisplayName);
 public record EpubConversionThemeOption(EpubConversionTheme Value, string DisplayName);
 public record EpubOutputResolutionOption(EpubOutputResolution Value, string DisplayName);
@@ -274,6 +275,9 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _useFullScreenWhenReading;
 
     [ObservableProperty]
+    private KeepScreenOnOption? _selectedKeepScreenOnOption;
+
+    [ObservableProperty]
     private bool _dimOutsidePanel;
 
     [ObservableProperty]
@@ -366,6 +370,33 @@ public partial class SettingsViewModel : ViewModelBase
         new(Handedness.RightHanded, Loc.Instance.HandednessRight),
         new(Handedness.LeftHanded, Loc.Instance.HandednessLeft)
     ];
+
+    /// <summary>
+    /// How long the reader keeps the screen on after the last page turn or touch
+    /// </summary>
+    public IReadOnlyList<KeepScreenOnOption> AvailableKeepScreenOnOptions =>
+    [
+        new(ReaderScreenAwake.Off, Loc.Instance.KeepScreenOnOff),
+        new(5, string.Format(Loc.Instance.KeepScreenOnMinutesOption, 5)),
+        new(10, string.Format(Loc.Instance.KeepScreenOnMinutesOption, 10)),
+        new(15, string.Format(Loc.Instance.KeepScreenOnMinutesOption, 15)),
+        new(30, string.Format(Loc.Instance.KeepScreenOnMinutesOption, 30)),
+        new(60, string.Format(Loc.Instance.KeepScreenOnMinutesOption, 60)),
+        new(ReaderScreenAwake.Always, Loc.Instance.KeepScreenOnAlways)
+    ];
+
+    /// <summary>
+    /// The option for a stored number of minutes; a value from an edited settings file picks the next longer option
+    /// </summary>
+    private KeepScreenOnOption FindKeepScreenOnOption(int minutes)
+    {
+        var options = AvailableKeepScreenOnOptions;
+        if (minutes <= ReaderScreenAwake.Always)
+        {
+            return options[^1];
+        }
+        return options.FirstOrDefault(o => o.Minutes >= minutes && o.Minutes != ReaderScreenAwake.Always) ?? options[^1];
+    }
 
     /// <summary>
     /// Available reading direction options
@@ -735,6 +766,7 @@ public partial class SettingsViewModel : ViewModelBase
         SelectedHandednessOption = AvailableHandednessOptions.FirstOrDefault(o => o.Value == _appSettings.Handedness) ?? AvailableHandednessOptions[0];
         SelectedStartupBehaviorOption = AvailableStartupBehaviors.FirstOrDefault(o => o.Value == _appSettings.StartupBehavior) ?? AvailableStartupBehaviors[0];
         UseFullScreenWhenReading = _appSettings.UseFullScreenWhenReading;
+        SelectedKeepScreenOnOption = FindKeepScreenOnOption(_appSettings.KeepScreenOnMinutes);
         DimOutsidePanel = _appSettings.DimOutsidePanel;
         GuidedReadingForPanelData = _appSettings.GuidedReadingForPanelData;
         SkipAdvertisementPages = _appSettings.SkipAdvertisementPages;
@@ -822,6 +854,15 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    partial void OnSelectedKeepScreenOnOptionChanged(KeepScreenOnOption? value)
+    {
+        if (value is null) return;
+        if (_appSettings is not null)
+        {
+            UpdateSetting(s => s.KeepScreenOnMinutes = value.Minutes);
+        }
+    }
+
     partial void OnSkipAdvertisementPagesChanged(bool value)
     {
         if (_appSettings is not null)
@@ -872,6 +913,7 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(AvailableReadingModes));
         OnPropertyChanged(nameof(AvailableReadingDirectionModes));
         OnPropertyChanged(nameof(AvailableHandednessOptions));
+        OnPropertyChanged(nameof(AvailableKeepScreenOnOptions));
         OnPropertyChanged(nameof(AvailableStartupBehaviors));
         OnPropertyChanged(nameof(AvailableAppThemes));
         OnPropertyChanged(nameof(AvailableEpubConversionThemes));
@@ -887,6 +929,7 @@ public partial class SettingsViewModel : ViewModelBase
             SelectedReadingModeOption = AvailableReadingModes.FirstOrDefault(o => o.Value == _appSettings.PreferredReadingMode);
             SelectedReadingDirectionModeOption = AvailableReadingDirectionModes.FirstOrDefault(o => o.Value == _appSettings.PreferredReadingDirectionMode);
             SelectedHandednessOption = AvailableHandednessOptions.FirstOrDefault(o => o.Value == _appSettings.Handedness);
+            SelectedKeepScreenOnOption = FindKeepScreenOnOption(_appSettings.KeepScreenOnMinutes);
             SelectedStartupBehaviorOption = AvailableStartupBehaviors.FirstOrDefault(o => o.Value == _appSettings.StartupBehavior);
             SelectedAppThemeOption = AvailableAppThemes.FirstOrDefault(o => o.Value == _appSettings.AppTheme);
             SelectedEpubConversionThemeOption = AvailableEpubConversionThemes.FirstOrDefault(o => o.Value == _appSettings.EpubConversionTheme);

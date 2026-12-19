@@ -745,6 +745,21 @@
   <data name="UseFullScreenWhenReadingDescription" xml:space="preserve">
     <value>When enabled, the app will automatically enter fullscreen mode when opening a comic.</value>
   </data>
+  <data name="KeepScreenOn" xml:space="preserve">
+    <value>Keep the screen on while reading</value>
+  </data>
+  <data name="KeepScreenOnOff" xml:space="preserve">
+    <value>Off (the device decides)</value>
+  </data>
+  <data name="KeepScreenOnMinutesOption" xml:space="preserve">
+    <value>{0} minutes after the last page turn</value>
+  </data>
+  <data name="KeepScreenOnAlways" xml:space="preserve">
+    <value>As long as a comic is open</value>
+  </data>
+  <data name="KeepScreenOnDescription" xml:space="preserve">
+    <value>While a comic is open in the reader, the screen doesn't turn off by itself. Every page turn or touch starts the chosen time again; after it, or as soon as you leave the reader or switch to another app, the device's own screen timeout applies again. The device's settings are not changed.</value>
+  </data>
   <data name="SectionLibraries" xml:space="preserve">
     <value>Libraries</value>
   </data>

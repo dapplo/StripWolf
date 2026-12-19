@@ -1252,6 +1252,21 @@
   <data name="UseFullScreenWhenReadingDescription" xml:space="preserve">
     <value>Als dit aan staat, schakelt de app bij het openen van een strip automatisch naar volledig scherm.</value>
   </data>
+  <data name="KeepScreenOn" xml:space="preserve">
+    <value>Scherm aan laten tijdens het lezen</value>
+  </data>
+  <data name="KeepScreenOnOff" xml:space="preserve">
+    <value>Uit (het apparaat beslist)</value>
+  </data>
+  <data name="KeepScreenOnMinutesOption" xml:space="preserve">
+    <value>{0} minuten na het laatste omslaan</value>
+  </data>
+  <data name="KeepScreenOnAlways" xml:space="preserve">
+    <value>Zolang er een strip open is</value>
+  </data>
+  <data name="KeepScreenOnDescription" xml:space="preserve">
+    <value>Zolang er een strip open is in de lezer, gaat het scherm niet vanzelf uit. Elke keer omslaan of aanraken start de gekozen tijd opnieuw; daarna, of zodra je de lezer verlaat of naar een andere app gaat, geldt weer de schermtime-out van het apparaat. De instellingen van het apparaat worden niet gewijzigd.</value>
+  </data>
   <data name="DefaultReadingDirection" xml:space="preserve">
     <value>Standaard leesrichting</value>
   </data>

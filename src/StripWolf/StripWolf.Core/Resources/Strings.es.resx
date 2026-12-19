@@ -1242,6 +1242,21 @@
   <data name="UseFullScreenWhenReadingDescription" xml:space="preserve">
     <value>Si está activado, la aplicación pasa automáticamente a pantalla completa al abrir un cómic.</value>
   </data>
+  <data name="KeepScreenOn" xml:space="preserve">
+    <value>Mantener la pantalla encendida al leer</value>
+  </data>
+  <data name="KeepScreenOnOff" xml:space="preserve">
+    <value>Desactivado (decide el dispositivo)</value>
+  </data>
+  <data name="KeepScreenOnMinutesOption" xml:space="preserve">
+    <value>{0} minutos tras el último cambio de página</value>
+  </data>
+  <data name="KeepScreenOnAlways" xml:space="preserve">
+    <value>Mientras haya un cómic abierto</value>
+  </data>
+  <data name="KeepScreenOnDescription" xml:space="preserve">
+    <value>Mientras haya un cómic abierto en el lector, la pantalla no se apaga sola. Cada cambio de página o toque vuelve a iniciar el tiempo elegido; después, o en cuanto sales del lector o cambias a otra aplicación, vuelve a aplicarse el tiempo de espera de la pantalla del dispositivo. Los ajustes del dispositivo no se modifican.</value>
+  </data>
   <data name="DefaultReadingDirection" xml:space="preserve">
     <value>Dirección de lectura predeterminada</value>
   </data>

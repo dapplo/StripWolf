@@ -121,6 +121,13 @@ public class AppSettings
     public bool UseFullScreenWhenReading { get; set; } = false;
 
     /// <summary>
+    /// How many minutes after the last page turn or touch the reader keeps the screen on:
+    /// <see cref="Services.ReaderScreenAwake.Off"/> (0) leaves it to the device's screen timeout,
+    /// <see cref="Services.ReaderScreenAwake.Always"/> (-1) keeps it on as long as a comic is open
+    /// </summary>
+    public int KeepScreenOnMinutes { get; set; } = 10;
+
+    /// <summary>
     /// Whether guided reading darkens the part of the zoomed area outside the current panel
     /// </summary>
     public bool DimOutsidePanel { get; set; } = true;
@@ -296,6 +303,7 @@ public class AppSettings
             PreferredReadingDirectionMode = PreferredReadingDirectionMode,
             DefaultZoomRegionSize = DefaultZoomRegionSize,
             UseFullScreenWhenReading = UseFullScreenWhenReading,
+            KeepScreenOnMinutes = KeepScreenOnMinutes,
             DimOutsidePanel = DimOutsidePanel,
             GuidedReadingForPanelData = GuidedReadingForPanelData,
             SkipAdvertisementPages = SkipAdvertisementPages,
