@@ -38,7 +38,7 @@ public sealed class ComicBookCoverPlanTests
         public Task<(IReadOnlyList<string?> Types, IReadOnlySet<int> Hidden)> PageFactsAsync() =>
             Task.FromResult<(IReadOnlyList<string?>, IReadOnlySet<int>)>((types, new HashSet<int>()));
         public Task<bool> RightToLeftAsync() => Task.FromResult(rightToLeft);
-        public Task<byte[]?> CoverAsync() => Task.FromResult<byte[]?>(null);
+        public Task<byte[]?> CoverAsync(int width) => Task.FromResult<byte[]?>(null);
         public Task<byte[]?> PageAsync(int index) => Task.FromResult<byte[]?>(null);
     }
 
