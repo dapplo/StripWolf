@@ -58,6 +58,11 @@ sealed class Program
             services.AddSingleton<IPdfRenderer, PdfiumPdfRenderer>();
         };
 
+        App.RegisterScreenAwakeService = services =>
+        {
+            services.AddSingleton<IScreenAwakeService, DesktopScreenAwakeService>();
+        };
+
         App.RegisterWebViewSnapshotService = services =>
         {
 #if Windows && !DISABLE_EPUB_WEBVIEW

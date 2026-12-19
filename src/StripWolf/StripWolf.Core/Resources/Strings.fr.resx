@@ -1242,6 +1242,21 @@
   <data name="UseFullScreenWhenReadingDescription" xml:space="preserve">
     <value>Si activé, l'application passe automatiquement en plein écran à l'ouverture d'une bande dessinée.</value>
   </data>
+  <data name="KeepScreenOn" xml:space="preserve">
+    <value>Garder l'écran allumé pendant la lecture</value>
+  </data>
+  <data name="KeepScreenOnOff" xml:space="preserve">
+    <value>Désactivé (l'appareil décide)</value>
+  </data>
+  <data name="KeepScreenOnMinutesOption" xml:space="preserve">
+    <value>{0} minutes après la dernière page tournée</value>
+  </data>
+  <data name="KeepScreenOnAlways" xml:space="preserve">
+    <value>Tant qu'une bande dessinée est ouverte</value>
+  </data>
+  <data name="KeepScreenOnDescription" xml:space="preserve">
+    <value>Tant qu'une bande dessinée est ouverte dans le lecteur, l'écran ne s'éteint pas tout seul. Chaque page tournée ou chaque toucher relance le délai choisi ; ensuite, ou dès que vous quittez le lecteur ou passez à une autre application, la mise en veille de l'écran de l'appareil s'applique de nouveau. Les réglages de l'appareil ne sont pas modifiés.</value>
+  </data>
   <data name="DefaultReadingDirection" xml:space="preserve">
     <value>Sens de lecture par défaut</value>
   </data>

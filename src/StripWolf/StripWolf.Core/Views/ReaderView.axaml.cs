@@ -19,6 +19,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +42,12 @@ public partial class ReaderView : UserControl
         
         // Handle scroll wheel globally for page navigation
         PointerWheelChanged += OnPointerWheelChanged;
+
+        // Every tap, click, key or wheel step in the reader counts as reading: the screen stays on for the full time
+        // again (see ReaderScreenAwake). Tunnel + handled events too, so controls which handle the input still count.
+        AddHandler(PointerPressedEvent, OnReadingInput, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(KeyDownEvent, OnReadingInput, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerWheelChangedEvent, OnReadingInput, RoutingStrategies.Tunnel, handledEventsToo: true);
 
         // Update decode dimensions when size changes
         this.SizeChanged += (s, e) => UpdateDecodeDimensions();
@@ -70,6 +77,11 @@ public partial class ReaderView : UserControl
         {
             SetWindowFullScreen(vm.IsFullScreen);
         }
+    }
+
+    private void OnReadingInput(object? sender, RoutedEventArgs e)
+    {
+        (DataContext as ReaderViewModel)?.OnReadingActivity();
     }
 
     private void SetWindowFullScreen(bool fullScreen)

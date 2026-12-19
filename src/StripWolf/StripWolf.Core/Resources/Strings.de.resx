@@ -1242,6 +1242,21 @@
   <data name="UseFullScreenWhenReadingDescription" xml:space="preserve">
     <value>Wenn aktiviert, wechselt die App beim Öffnen eines Comics automatisch in den Vollbildmodus.</value>
   </data>
+  <data name="KeepScreenOn" xml:space="preserve">
+    <value>Bildschirm beim Lesen eingeschaltet lassen</value>
+  </data>
+  <data name="KeepScreenOnOff" xml:space="preserve">
+    <value>Aus (das Gerät entscheidet)</value>
+  </data>
+  <data name="KeepScreenOnMinutesOption" xml:space="preserve">
+    <value>{0} Minuten nach dem letzten Umblättern</value>
+  </data>
+  <data name="KeepScreenOnAlways" xml:space="preserve">
+    <value>Solange ein Comic geöffnet ist</value>
+  </data>
+  <data name="KeepScreenOnDescription" xml:space="preserve">
+    <value>Solange ein Comic im Reader geöffnet ist, schaltet sich der Bildschirm nicht von selbst aus. Jedes Umblättern oder Antippen startet die gewählte Zeit neu; danach, oder sobald du den Reader verlässt oder zu einer anderen App wechselst, gilt wieder die Bildschirm-Zeitsperre des Geräts. Die Einstellungen des Geräts werden nicht geändert.</value>
+  </data>
   <data name="DefaultReadingDirection" xml:space="preserve">
     <value>Standard-Leserichtung</value>
   </data>

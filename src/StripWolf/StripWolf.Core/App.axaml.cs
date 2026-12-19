@@ -66,6 +66,12 @@ public partial class App : Application
     public static Action<IServiceCollection>? RegisterFullScreenService { get; set; }
 
     /// <summary>
+    /// Action to register the platform-specific service which keeps the screen on while reading.
+    /// Without one the device's screen timeout simply applies.
+    /// </summary>
+    public static Action<IServiceCollection>? RegisterScreenAwakeService { get; set; }
+
+    /// <summary>
     /// Action to register the platform-specific billing service.
     /// Set this before Initialize() is called if you need a custom implementation (e.g., on Android).
     /// </summary>
@@ -151,6 +157,14 @@ public partial class App : Application
                 DataContext = mainViewModel
             };
             App.TopLevel = desktop.MainWindow;
+
+            // Only the window in front keeps the screen on while reading. Android and iOS do this on their own: a
+            // screen-on flag only counts while the app is visible.
+            if (Services?.GetService<ReaderScreenAwake>() is { } screenAwake)
+            {
+                desktop.MainWindow.Activated += (_, _) => screenAwake.SetAppActive(true);
+                desktop.MainWindow.Deactivated += (_, _) => screenAwake.SetAppActive(false);
+            }
             
             // Handle shutdown to delete pending comics.
             // The handler is async void: without cancelling the shutdown the process ended at the first await,
@@ -404,6 +418,8 @@ public partial class App : Application
         services.AddSingleton<IExternalLinkService, ExternalLinkService>();
         services.AddSingleton<UpdateService>();
         services.AddSingleton<IAppEventsService, AppEventsService>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<ReaderScreenAwake>();
         services.AddSingleton<TrialService>();
         services.AddSingleton<ActivationManager>();
         services.AddSingleton<StripWolfPairingService>();
@@ -446,6 +462,14 @@ public partial class App : Application
         else
         {
             services.AddSingleton<IFullScreenService, DefaultFullScreenService>();
+        }
+        if (RegisterScreenAwakeService is not null)
+        {
+            RegisterScreenAwakeService(services);
+        }
+        else
+        {
+            services.AddSingleton<IScreenAwakeService, UnsupportedScreenAwakeService>();
         }
         if (RegisterAppUpdateInstaller is not null)
         {

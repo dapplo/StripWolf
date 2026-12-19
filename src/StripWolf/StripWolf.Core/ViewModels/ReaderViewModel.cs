@@ -394,6 +394,7 @@ public partial class ReaderViewModel : ViewModelBase
 
     partial void OnCurrentPanelChanged(ComicPanel? value)
     {
+        _screenAwake.OnReadingActivity();
         if (value != null && ReadingMode == ReadingMode.Guided)
         {
             SetZoomRegionToPanel(value);
@@ -929,6 +930,7 @@ public partial class ReaderViewModel : ViewModelBase
 
     private readonly TrialService _trialService;
     private readonly IAppEventsService _appEventsService;
+    private readonly ReaderScreenAwake _screenAwake;
 
     public ReaderViewModel(
         LibraryService libraryService,
@@ -941,7 +943,8 @@ public partial class ReaderViewModel : ViewModelBase
         SettingsService settingsService,
         EpubShadowConversionService epubShadowConversionService,
         TrialService trialService,
-        IAppEventsService appEventsService)
+        IAppEventsService appEventsService,
+        ReaderScreenAwake screenAwake)
     {
         _libraryService = libraryService;
         _comicReaderService = comicReaderService;
@@ -954,6 +957,7 @@ public partial class ReaderViewModel : ViewModelBase
         _epubShadowConversionService = epubShadowConversionService;
         _trialService = trialService;
         _appEventsService = appEventsService;
+        _screenAwake = screenAwake;
         _epubShadowConversionService.ConversionStateChanged += OnEpubConversionStateChanged;
         // ReaderViewModel is a singleton, so subscribing to the static Loc instance doesn't leak
         Loc.Instance.PropertyChanged += OnLocalizationChanged;
@@ -1027,6 +1031,7 @@ public partial class ReaderViewModel : ViewModelBase
     {
         _isComicOpen = false;
         _komgaSyncService.ReaderComicId = null;
+        _screenAwake.StopReading();
         _periodicSyncTimer.Stop();
         _idlePushTimer.Stop();
         ClearKomgaSyncPrompt();
@@ -1312,6 +1317,7 @@ public partial class ReaderViewModel : ViewModelBase
 
                 _isComicOpen = true;
                 _komgaSyncService.ReaderComicId = Comic.Id;
+                _screenAwake.StartReading(settings.KeepScreenOnMinutes);
 
                 // Save last opened comic info in settings, only these fields: the settings snapshot loaded above
                 // is stale by now and saving it as a whole would overwrite concurrent changes
@@ -1704,6 +1710,7 @@ public partial class ReaderViewModel : ViewModelBase
 
     private void OnCurrentPageChanged(int value)
     {
+        _screenAwake.OnReadingActivity();
         if (PanelFix is { } fix && fix.PageIndex != value)
         {
             // A fix belongs to its page
@@ -1944,6 +1951,12 @@ public partial class ReaderViewModel : ViewModelBase
             ZoomOut();
         }
     }
+
+    /// <summary>
+    /// Reading activity the view sees (tap, click, key, wheel) without a page or panel change, e.g. zooming or
+    /// showing the controls: the screen stays on for the full time again
+    /// </summary>
+    public void OnReadingActivity() => _screenAwake.OnReadingActivity();
 
     [RelayCommand]
     private void ToggleFullScreen()
