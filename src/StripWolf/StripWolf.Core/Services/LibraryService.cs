@@ -756,9 +756,10 @@ public class LibraryService
                 RemoteFileSize = downloadedFile.Book.SizeBytes > 0 ? downloadedFile.Book.SizeBytes : null,
                 RemoteFileLastModified = KomgaFileChange.NormalizeFileLastModified(downloadedFile.Book.FileLastModified),
                 RemoteSeriesId = downloadedFile.Book.SeriesId,
-                Title = downloadedFile.Book.Metadata?.Title ?? downloadedFile.Book.Name,
+                Title = downloadedFile.Book.Title,
                 SeriesName = downloadedFile.Book.SeriesTitle,
-                Number = downloadedFile.Book.Number,
+                // The book's own number; Book.Number is only its position in the series ("Part 1" as the 4th book is 4)
+                Number = downloadedFile.Book.Metadata?.NumberSort ?? downloadedFile.Book.Number,
                 Summary = downloadedFile.Book.Metadata?.Summary,
                 Authors = downloadedFile.Book.Metadata?.Authors is not null
                     ? string.Join(", ", downloadedFile.Book.Metadata.Authors.Select(author => author.Name))
@@ -1489,9 +1490,11 @@ public class LibraryService
         var metadata = book.Metadata;
         var info = new ComicInfo
         {
-            Title = metadata?.Title ?? book.Name,
+            Title = book.Title,
             Series = book.SeriesTitle,
-            Number = book.Number.ToString(CultureInfo.InvariantCulture),
+            Number = !string.IsNullOrWhiteSpace(metadata?.Number)
+                ? metadata.Number
+                : (metadata?.NumberSort ?? book.Number).ToString(CultureInfo.InvariantCulture),
             Summary = metadata?.Summary,
             Tags = metadata?.Tags != null ? string.Join(", ", metadata.Tags) : null,
             Writer = metadata?.Authors?.FirstOrDefault(a => a.Role?.Equals("writer", StringComparison.OrdinalIgnoreCase) == true)?.Name,

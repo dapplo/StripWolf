@@ -299,7 +299,7 @@ public partial class KomgaViewModel : ViewModelBase
 
     public string ReadListPickerPrompt => BookPendingReadListSelection is null
         ? string.Empty
-        : string.Format(Resources.Loc.Instance.ChooseReadListFor, BookPendingReadListSelection.Name);
+        : string.Format(Resources.Loc.Instance.ChooseReadListFor, BookPendingReadListSelection.Title);
 
     public string SeriesDownloadPrompt => SeriesPendingDownloadSelection is null
         ? string.Empty
@@ -437,8 +437,8 @@ public partial class KomgaViewModel : ViewModelBase
                 ? Books.OrderByDescending(b => b.Book.Metadata?.NumberSort ?? b.Book.Number).ToList()
                 : Books.OrderBy(b => b.Book.Metadata?.NumberSort ?? b.Book.Number).ToList(),
             BookSortOrder.Title => IsSortDescending
-                ? Books.OrderByDescending(b => b.Book.Metadata?.Title ?? b.Book.Name, NaturalStringComparer.Instance).ToList()
-                : Books.OrderBy(b => b.Book.Metadata?.Title ?? b.Book.Name, NaturalStringComparer.Instance).ToList(),
+                ? Books.OrderByDescending(b => b.Book.Title, NaturalStringComparer.Instance).ToList()
+                : Books.OrderBy(b => b.Book.Title, NaturalStringComparer.Instance).ToList(),
             _ => Books.ToList()
         };
 
@@ -2693,9 +2693,9 @@ public partial class KomgaViewModel : ViewModelBase
             {
                 ErrorMessage = unreadOnly
                     ? candidateBooks.Count == 0
-                        ? $"'{seriesDisplay.Name}' has no unread books to download."
-                        : $"All unread books in '{seriesDisplay.Name}' are already downloaded."
-                    : $"All books in '{seriesDisplay.Name}' are already downloaded.";
+                        ? $"'{seriesDisplay.Title}' has no unread books to download."
+                        : $"All unread books in '{seriesDisplay.Title}' are already downloaded."
+                    : $"All books in '{seriesDisplay.Title}' are already downloaded.";
                 return;
             }
 
@@ -2703,7 +2703,7 @@ public partial class KomgaViewModel : ViewModelBase
             {
                 QueueBookDownload(bookDisplay);
             }
-        }, $"Failed to queue series '{seriesDisplay.Name}' for download");
+        }, $"Failed to queue series '{seriesDisplay.Title}' for download");
     }
 
     [RelayCommand]
@@ -2719,7 +2719,7 @@ public partial class KomgaViewModel : ViewModelBase
             var success = await _komgaApiService.MarkBookAsReadAsync(bookDisplay.Id, bookDisplay.PagesCount ?? 0);
             if (!success)
             {
-                throw new InvalidOperationException($"Komga rejected marking '{bookDisplay.Name}' as read.");
+                throw new InvalidOperationException($"Komga rejected marking '{bookDisplay.Title}' as read.");
             }
 
             UpdateTrackedBookDisplays(bookDisplay.Id, trackedBook =>
@@ -2742,7 +2742,7 @@ public partial class KomgaViewModel : ViewModelBase
                 HasOnDeck = OnDeckBooks.Count > 0;
             }
             RefreshHomeSectionVisibilityState();
-        }, $"Failed to mark '{bookDisplay.Name}' as read");
+        }, $"Failed to mark '{bookDisplay.Title}' as read");
     }
 
     [RelayCommand]
@@ -2807,7 +2807,7 @@ public partial class KomgaViewModel : ViewModelBase
             }
 
             BookPendingReadListSelection = bookDisplay;
-        }, $"Failed to load read lists for '{bookDisplay.Name}'");
+        }, $"Failed to load read lists for '{bookDisplay.Title}'");
     }
 
     [RelayCommand]
@@ -2845,11 +2845,11 @@ public partial class KomgaViewModel : ViewModelBase
 
             if (!success)
             {
-                throw new InvalidOperationException($"Komga rejected adding '{pendingBook.Name}' to '{latestReadList.Name}'.");
+                throw new InvalidOperationException($"Komga rejected adding '{pendingBook.Title}' to '{latestReadList.Name}'.");
             }
 
             BookPendingReadListSelection = null;
-        }, $"Failed to add '{pendingBook.Name}' to '{readList.Name}'");
+        }, $"Failed to add '{pendingBook.Title}' to '{readList.Name}'");
     }
 
     private void QueueBookDownload(KomgaBookDisplay bookDisplay, int? serverId = null)
@@ -2915,7 +2915,7 @@ public partial class KomgaViewModel : ViewModelBase
         return new PendingImport
         {
             FilePath = downloadedFile.FilePath,
-            FileName = $"{downloadedFile.Book.SeriesTitle} - {downloadedFile.Book.Name}",
+            FileName = $"{downloadedFile.Book.SeriesTitle} - {downloadedFile.Book.Title}",
             Status = downloadedFile.RequiresConversion ? "Queued for conversion..." : "Queued for import..."
         };
     }

@@ -52,6 +52,11 @@ public partial class KomgaBookDisplay : KomgaThumbnailDisplay
     // Convenience properties for binding
     public string Id => Book.Id;
     public string Name => Book.Name;
+
+    /// <summary>
+    /// The title shown for the book: the server's metadata title, the file name only when there is none
+    /// </summary>
+    public string Title => Book.Title;
     public string SeriesTitle => Book.SeriesTitle;
     public int? PagesCount => Book.Media?.PagesCount;
     public string Summary => Book.Metadata?.Summary ?? string.Empty;

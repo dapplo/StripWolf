@@ -72,6 +72,13 @@ public class KomgaBook
     [JsonPropertyName("metadata")]
     public KomgaBookMetadata? Metadata { get; set; }
 
+    /// <summary>
+    /// The title to show for the book: its metadata title, which the server fills from ComicInfo, catalogues or a cleaned-up
+    /// file name (as Komga's own web UI shows it); the file name (<see cref="Name"/>) only when the server has no title
+    /// </summary>
+    [JsonIgnore]
+    public string Title => string.IsNullOrWhiteSpace(Metadata?.Title) ? Name : Metadata.Title;
+
     [JsonPropertyName("readProgress")]
     public KomgaReadProgress? ReadProgress { get; set; }
 

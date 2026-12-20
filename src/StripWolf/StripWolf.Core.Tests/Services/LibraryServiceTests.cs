@@ -258,6 +258,35 @@ public sealed class LibraryServiceTests
     }
 
     [Fact]
+    public async Task DownloadFromKomgaAsync_TakesTheServersTitleAndTheBooksOwnNumber()
+    {
+        var archive = await File.ReadAllBytesAsync(TestFiles.Get(TestFiles.CbzWithoutComicInfo), TestContext.Current.CancellationToken);
+        await using var komga = new LoopbackHttpServer(request =>
+            request.Method == "GET" && request.PathAndQuery.StartsWith("/api/v1/books/0BOOK1/file", StringComparison.Ordinal)
+                ? LoopbackResponse.Binary(archive, "application/zip")
+                : LoopbackResponse.Status(404));
+        await using var host = await TestServiceHost.CreateAsync(settings => settings.Servers.Add(new KomgaServer
+        {
+            Id = 9,
+            Name = "Loopback",
+            BaseUrl = komga.BaseUrl,
+            Username = "reader",
+            Password = "secret"
+        }));
+        var book = CreateKomgaBook("application/zip", archive.Length);
+        // The 4th book of the series is "Part 1"; the file name is not the title
+        book.Name = "Wolf_Strips_Part_1_(2023)_(digital)";
+        book.Number = 4;
+        book.Metadata = new KomgaBookMetadata { Title = "Part 1", Number = "1", NumberSort = 1 };
+
+        var comic = await host.Library.DownloadFromKomgaAsync(book, serverId: 9, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal("Part 1", comic.Title);
+        Assert.Equal("Wolf Strips", comic.SeriesName);
+        Assert.Equal(1, comic.Number);
+    }
+
+    [Fact]
     public async Task UpdateKomgaComicAsync_ReplacesTheFile_AndKeepsTheLibraryEntry()
     {
         var version1 = await File.ReadAllBytesAsync(TestFiles.Get(TestFiles.CbzWithoutComicInfo), TestContext.Current.CancellationToken);
