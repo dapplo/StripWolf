@@ -65,6 +65,13 @@ public class KomgaSeries
     [JsonPropertyName("metadata")]
     public KomgaSeriesMetadata? Metadata { get; set; }
 
+    /// <summary>
+    /// The title to show for the series: its metadata title (as Komga's own web UI shows it); the folder name
+    /// (<see cref="Name"/>) only when the server has no title
+    /// </summary>
+    [JsonIgnore]
+    public string Title => string.IsNullOrWhiteSpace(Metadata?.Title) ? Name : Metadata.Title;
+
     [JsonPropertyName("deleted")]
     public bool Deleted { get; set; }
 

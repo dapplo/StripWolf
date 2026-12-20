@@ -34,6 +34,11 @@ public partial class KomgaSeriesDisplay : KomgaThumbnailDisplay
     // Convenience properties for binding
     public string Id => Series.Id;
     public string Name => Series.Name;
+
+    /// <summary>
+    /// The title shown for the series: the server's metadata title, the folder name only when there is none
+    /// </summary>
+    public string Title => Series.Title;
     public int BooksCount => Series.BooksCount;
     public int BooksReadCount => Series.BooksReadCount;
     public string BooksSummary => BooksCount > 0

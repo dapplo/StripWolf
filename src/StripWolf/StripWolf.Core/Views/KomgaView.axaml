@@ -103,7 +103,7 @@
                 </Grid>
               </Border>
               <Border Grid.Row="1" Height="34" Margin="8,4">
-                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Bold"
+                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold"
                            TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxLines="2"
                            VerticalAlignment="Center" ToolTip.Tip="{Binding Summary}"/>
               </Border>
@@ -176,7 +176,7 @@
               <TextBlock Text="{Binding SeriesTitle}" FontSize="10" Foreground="Gray"
                          TextTrimming="CharacterEllipsis" MaxLines="1"
                          IsVisible="{Binding SeriesTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-              <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Bold"
+              <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold"
                          TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxLines="2"
                          VerticalAlignment="Center"/>
             </StackPanel>
@@ -408,7 +408,7 @@
             <TextBlock Text="/" VerticalAlignment="Center"
                        IsVisible="{Binding SelectedSeries, ElementName=Root, Converter={x:Static ObjectConverters.IsNotNull}}"/>
             <TextBlock x:DataType="komga:KomgaSeries" DataContext="{Binding SelectedSeries, ElementName=Root}"
-                       Text="{Binding Name}" FontWeight="Bold" VerticalAlignment="Center"
+                       Text="{Binding Title}" FontWeight="Bold" VerticalAlignment="Center"
                        IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}"/>
           </StackPanel>
 
@@ -967,7 +967,7 @@
                     <!-- The cover as a 3D book (setting "Covers as 3D books"): drag or tap to turn it -->
                     <views:BookCoverView Grid.Column="0" Height="200" DataContext="{Binding #Root.((vm:KomgaViewModel)DataContext).BookCover}"/>
                     <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
-                      <TextBlock Text="{Binding Name}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
                       <StackPanel IsVisible="{Binding SeriesTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <TextBlock Text="{Binding SectionSeries, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
                         <TextBlock Text="{Binding SeriesTitle}" FontSize="16"/>

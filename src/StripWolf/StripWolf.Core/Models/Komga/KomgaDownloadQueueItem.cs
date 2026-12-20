@@ -31,7 +31,10 @@ public partial class KomgaDownloadQueueItem : ObservableObject
     public string? ServerName { get; init; }
 
     public string Id => BookDisplay.Id;
-    public string Name => BookDisplay.Name;
+    /// <summary>
+    /// The book's title as shown (see <see cref="KomgaBookDisplay.Title"/>)
+    /// </summary>
+    public string Name => BookDisplay.Title;
     public string SeriesTitle => BookDisplay.SeriesTitle;
 
     [ObservableProperty]
