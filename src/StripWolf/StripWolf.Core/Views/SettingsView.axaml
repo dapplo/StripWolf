@@ -5,6 +5,7 @@
              xmlns:vm="using:StripWolf.Core.ViewModels"
              xmlns:models="using:StripWolf.Core.Models"
              xmlns:res="using:StripWolf.Core.Resources"
+             xmlns:views="using:StripWolf.Core.Views"
              mc:Ignorable="d" d:DesignWidth="1024" d:DesignHeight="768"
              x:Class="StripWolf.Core.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
@@ -37,6 +38,9 @@
                 <TextBlock Text="{Binding KomgaSettings, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
+            <Button Classes="section-jump" Tag="ServerHelperHeader" Click="OnJumpToSectionClick"
+                    IsVisible="{Binding ServerHelper, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Content="{Binding HelpServer, Source={x:Static res:Loc.Instance}}"/>
           </WrapPanel>
 
           <Border Background="#FFEBEE" CornerRadius="8" Padding="12"
@@ -844,6 +848,14 @@
               </StackPanel>
 
             </StackPanel>
+          </Border>
+
+          <!-- Desktop only: this computer searches the comics of a StripWolf Server for barcodes and ISBNs -->
+          <TextBlock x:Name="ServerHelperHeader" Text="{Binding HelpServer, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold"
+                     IsVisible="{Binding ServerHelper, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+          <Border Padding="16" CornerRadius="10" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+                  IsVisible="{Binding ServerHelper, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <views:ServerHelperView DataContext="{Binding ServerHelper}"/>
           </Border>
         </StackPanel>
       </Grid>

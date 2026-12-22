@@ -162,6 +162,36 @@ public class SettingsService
     }
 
     /// <summary>
+    /// An encrypted file of its own in the settings folder, for a part of the app that keeps a key; null when it is not there or
+    /// can't be read (damaged, another encryption key)
+    /// </summary>
+    internal string? LoadPrivateFile(string name)
+    {
+        var path = Path.Combine(_settingsDir, name);
+        try
+        {
+            return File.Exists(path) ? Decrypt(File.ReadAllBytes(path)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            Logger.Warning($"{name} can't be read: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Writes the file <see cref="LoadPrivateFile"/> reads, or deletes it when <paramref name="content"/> is null</summary>
+    internal void SavePrivateFile(string name, string? content)
+    {
+        var path = Path.Combine(_settingsDir, name);
+        if (content is null)
+        {
+            File.Delete(path);
+            return;
+        }
+        CredentialKeyStore.WritePrivateFile(path, Encrypt(content));
+    }
+
+    /// <summary>
     /// Write to a temporary file and move it over the target, so a crash or power loss while writing
     /// can never leave a truncated settings file behind (File.WriteAll* truncates first). credentials.dat is written with CredentialKeyStore.WritePrivateFileAsync.
     /// </summary>

@@ -25,6 +25,7 @@ using StripWolf.Core.Data;
 using StripWolf.Core.Models;
 using StripWolf.Core.Services;
 using StripWolf.Core.TextRecognition;
+using StripWolf.Core.Helping;
 using StripWolf.Core.ViewModels;
 using StripWolf.Core.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -70,6 +71,11 @@ public partial class App : Application
     /// Custom registration of the text recognition engine (desktop); without it the app reads barcodes only
     /// </summary>
     public static Action<IServiceCollection>? RegisterTextRecognizer { get; set; }
+
+    /// <summary>
+    /// Registers "Help a server" (<see cref="ServerHelperService"/> and its view model, desktop); without it the settings don't offer it
+    /// </summary>
+    public static Action<IServiceCollection>? RegisterServerHelper { get; set; }
 
     /// <summary>
     /// Action to register the platform-specific service which keeps the screen on while reading.
@@ -186,7 +192,8 @@ public partial class App : Application
                 args.Cancel = true;
                 try
                 {
-                    var cleanupTask = mainViewModel.OnShutdownAsync();
+                    // the comics searched for a server go back to it at once instead of after a few minutes
+                    var cleanupTask = Task.WhenAll(mainViewModel.OnShutdownAsync(), Services?.GetService<ServerHelperService>()?.StopAsync() ?? Task.CompletedTask);
                     // Never hang on exit
                     await Task.WhenAny(cleanupTask, Task.Delay(TimeSpan.FromSeconds(5)));
                 }
@@ -523,6 +530,7 @@ public partial class App : Application
         }
         services.AddSingleton<TextRecognitionService>();
         services.AddSingleton<ComicTextService>();
+        RegisterServerHelper?.Invoke(services);
 
         // Register view models
         services.AddSingleton<ServerUploadViewModel>();

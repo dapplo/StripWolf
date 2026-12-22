@@ -45,7 +45,6 @@ public sealed class OnnxTextRecognizer : ITextRecognizer
         return OnnxRuntimeLibrary.Problem();
     }
 
-    // at most half of the processor: the search runs in the background while someone reads
-    public ITextReader Load(string detectionModel, string recognitionModel) =>
-        new PageTextReader(detectionModel, recognitionModel, Math.Clamp(Environment.ProcessorCount / 4, 1, 4));
+    public ITextReader Load(string detectionModel, string recognitionModel, int threads, int detectionSide) =>
+        new PageTextReader(detectionModel, recognitionModel, threads, detectionSide);
 }

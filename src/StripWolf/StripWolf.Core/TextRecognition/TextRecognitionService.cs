@@ -159,7 +159,15 @@ public sealed class TextRecognitionService : IDisposable
 
     /// <summary>Loads the models (<see cref="TextRecognitionState.Ready"/> only); dispose the reader to unload them</summary>
     /// <exception cref="InvalidDataException">A model could not be loaded.</exception>
-    public ITextReader Load() => _recognizer.Load(Path.Combine(Folder, _download.Detection.Name), Path.Combine(Folder, _download.Recognition.Name));
+    // by default at most a quarter of the processors: the search runs in the background while someone reads
+    public ITextReader Load() => Load(Math.Clamp(Environment.ProcessorCount / 4, 1, 4), ITextReader.MaxDetectionSide);
+
+    /// <summary>As <see cref="Load()"/>, for a search with limits of its own</summary>
+    /// <param name="threads">The threads one page may use</param>
+    /// <param name="detectionSide">The longer side of a page as the detection model sees it</param>
+    /// <exception cref="InvalidDataException">A model could not be loaded.</exception>
+    public ITextReader Load(int threads, int detectionSide) =>
+        _recognizer.Load(Path.Combine(Folder, _download.Detection.Name), Path.Combine(Folder, _download.Recognition.Name), threads, detectionSide);
 
     private async Task InstallAsync(CancellationToken cancellationToken)
     {

@@ -28,6 +28,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StripWolf.Core.Models;
+using StripWolf.Core.Helping;
 using StripWolf.Core.Services;
 using StripWolf.Core.Resources;
 
@@ -131,6 +132,7 @@ public partial class LibraryViewModel : ViewModelBase
     private readonly ComicBarcodeService _barcodeService;
     private readonly ComicLookupService _lookupService;
     private readonly ComicTextService _textService;
+    private readonly ServerHelperService? _serverHelper;
 
     partial void OnSelectedInfoComicChanged(Comic? value)
     {
@@ -288,8 +290,10 @@ public partial class LibraryViewModel : ViewModelBase
         ComicLookupViewModel lookup,
         ComicLookupService lookupService,
         ComicTextService textService,
-        ComicBookCoverViewModel bookCover)
+        ComicBookCoverViewModel bookCover,
+        ServerHelperService? serverHelper = null)
     {
+        _serverHelper = serverHelper;
         BookCover = bookCover;
         _barcodeService = barcodeService;
         _lookupService = lookupService;
@@ -678,7 +682,9 @@ public partial class LibraryViewModel : ViewModelBase
                 // the barcodes of local comics not searched yet (imported before this version, or while the app was closed)
                 _barcodeService.StartBackgroundSearch();
                 _lookupService.StartBackgroundLookup();
-                await _textService.ApplySettingAsync();
+                var textRecognition = _textService.ApplySettingAsync();
+                _serverHelper?.Start(textRecognition);
+                await textRecognition;
             });
         });
     }

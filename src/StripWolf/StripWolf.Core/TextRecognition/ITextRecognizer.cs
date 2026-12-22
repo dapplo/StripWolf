@@ -32,7 +32,9 @@ public interface ITextRecognizer
 
     /// <summary>Loads the models; dispose the reader to unload them</summary>
     /// <exception cref="InvalidDataException">A model could not be loaded.</exception>
-    ITextReader Load(string detectionModel, string recognitionModel);
+    /// <param name="threads">The threads one page may use</param>
+    /// <param name="detectionSide">The longer side of a page as the detection model sees it</param>
+    ITextReader Load(string detectionModel, string recognitionModel, int threads, int detectionSide);
 }
 
 /// <summary>For the systems without text recognition</summary>
@@ -42,5 +44,5 @@ public sealed class UnsupportedTextRecognizer : ITextRecognizer
 
     public string? Prepare(string library) => "not supported";
 
-    public ITextReader Load(string detectionModel, string recognitionModel) => throw new NotSupportedException();
+    public ITextReader Load(string detectionModel, string recognitionModel, int threads, int detectionSide) => throw new NotSupportedException();
 }

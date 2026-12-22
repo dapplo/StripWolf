@@ -2440,4 +2440,169 @@
   <data name="PagerNext" xml:space="preserve">
     <value>Volgende pagina</value>
   </data>
+  <data name="HelpServer" xml:space="preserve">
+    <value>Een server helpen</value>
+  </data>
+  <data name="HelpServerIntro" xml:space="preserve">
+    <value>Deze computer kan de strips van je StripWolf-server doorzoeken op barcodes en gedrukte ISBN's, wat voor een NAS traag werk is. Hij helpt zolang StripWolf open is. Aan je bibliotheek hier wordt niets toegevoegd.</value>
+  </data>
+  <data name="HelpServerAddress" xml:space="preserve">
+    <value>Adres van de server</value>
+  </data>
+  <data name="HelpServerCode" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="HelpServerCodeHint" xml:space="preserve">
+    <value>Een beheerder maakt die op de pagina Helpers van de server. Hij is 15 minuten geldig.</value>
+  </data>
+  <data name="HelpServerReadText" xml:space="preserve">
+    <value>Ook ISBN's lezen die in de strips gedrukt staan</value>
+  </data>
+  <data name="HelpServerReadTextHint" xml:space="preserve">
+    <value>Downloadt eenmalig de tekstherkenning (ongeveer {0} MB op de schijf). Die wordt verwijderd als niets haar meer gebruikt.</value>
+  </data>
+  <data name="HelpServerConnect" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="HelpServerOf" xml:space="preserve">
+    <value>Helpt {0}</value>
+  </data>
+  <data name="HelpServerProblemAddress" xml:space="preserve">
+    <value>Dit is geen adres van een server.</value>
+  </data>
+  <data name="HelpServerProblemCode" xml:space="preserve">
+    <value>De code is onjuist of verlopen.</value>
+  </data>
+  <data name="HelpServerProblemUnreachable" xml:space="preserve">
+    <value>De server antwoordt niet.</value>
+  </data>
+  <data name="HelpServerProblemTooOld" xml:space="preserve">
+    <value>Hier antwoordt geen StripWolf-server die helpers kent. Is hij up-to-date?</value>
+  </data>
+  <data name="HelpServerProblemRemoved" xml:space="preserve">
+    <value>De server kent deze computer niet meer. Verbind opnieuw met een nieuwe code.</value>
+  </data>
+  <data name="HelpServerPhaseConnecting" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="HelpServerPhaseWorking" xml:space="preserve">
+    <value>Doorzoekt strips</value>
+  </data>
+  <data name="HelpServerPhaseWaiting" xml:space="preserve">
+    <value>Wacht op strips</value>
+  </data>
+  <data name="HelpServerPhaseServerPaused" xml:space="preserve">
+    <value>Gepauzeerd op de server</value>
+  </data>
+  <data name="HelpServerPhaseUnreachable" xml:space="preserve">
+    <value>De server antwoordt niet, wordt opnieuw geprobeerd</value>
+  </data>
+  <data name="HelpServerPhaseOtherVersion" xml:space="preserve">
+    <value>App en server passen niet bij elkaar</value>
+  </data>
+  <data name="HelpServerPhasePaused" xml:space="preserve">
+    <value>Gepauzeerd</value>
+  </data>
+  <data name="HelpServerUpdateApp" xml:space="preserve">
+    <value>Ze zoeken op verschillende manieren. Werk StripWolf op deze computer bij (de server heeft versie {0}).</value>
+  </data>
+  <data name="HelpServerUpdateServer" xml:space="preserve">
+    <value>Ze zoeken op verschillende manieren. Werk de server bij (die heeft versie {0}).</value>
+  </data>
+  <data name="HelpServerPausedThereHint" xml:space="preserve">
+    <value>Een beheerder heeft het achtergrondwerk van de server gepauzeerd.</value>
+  </data>
+  <data name="HelpServerPause" xml:space="preserve">
+    <value>Pauzeren</value>
+  </data>
+  <data name="HelpServerResume" xml:space="preserve">
+    <value>Hervatten</value>
+  </data>
+  <data name="HelpServerSpeed" xml:space="preserve">
+    <value>Snelheid</value>
+  </data>
+  <data name="HelpServerSpeedQuiet" xml:space="preserve">
+    <value>Rustig: één strip tegelijk</value>
+  </data>
+  <data name="HelpServerSpeedBalanced" xml:space="preserve">
+    <value>Gebalanceerd: de helft van de processors</value>
+  </data>
+  <data name="HelpServerSpeedFast" xml:space="preserve">
+    <value>Snel: alle processors op één na</value>
+  </data>
+  <data name="HelpServerDone" xml:space="preserve">
+    <value>{0:N0} strips doorzocht, {1:N0} met een code</value>
+  </data>
+  <data name="HelpServerPace" xml:space="preserve">
+    <value>{0:N0} strips per minuut, {1:N1} MB per seconde, {2:N0} % van de tijd wachten op pagina's</value>
+  </data>
+  <data name="HelpServerFromFolders" xml:space="preserve">
+    <value>Alle pagina's kwamen uit de mappen op deze computer</value>
+  </data>
+  <data name="HelpServerThroughServer" xml:space="preserve">
+    <value>{0:N0} van {1:N0} MB kwam via de server</value>
+  </data>
+  <data name="HelpServerMinutes" xml:space="preserve">
+    <value>Gelezen per minuut, laatste half uur</value>
+  </data>
+  <data name="HelpServerLeft" xml:space="preserve">
+    <value>Nog te doen</value>
+  </data>
+  <data name="HelpServerLeftIn" xml:space="preserve">
+    <value>{0}: {1:N0} strips</value>
+  </data>
+  <data name="HelpServerNothingLeft" xml:space="preserve">
+    <value>Alle strips zijn doorzocht</value>
+  </data>
+  <data name="HelpServerNow" xml:space="preserve">
+    <value>Op dit moment</value>
+  </data>
+  <data name="HelpServerStepReading" xml:space="preserve">
+    <value>Wacht op pagina's</value>
+  </data>
+  <data name="HelpServerStepBarcode" xml:space="preserve">
+    <value>Zoekt een barcode</value>
+  </data>
+  <data name="HelpServerStepText" xml:space="preserve">
+    <value>Leest tekst</value>
+  </data>
+  <data name="HelpServerStepFree" xml:space="preserve">
+    <value>Vrij</value>
+  </data>
+  <data name="HelpServerLast" xml:space="preserve">
+    <value>Laatst doorzocht</value>
+  </data>
+  <data name="HelpServerNoCode" xml:space="preserve">
+    <value>geen code</value>
+  </data>
+  <data name="HelpServerFolders" xml:space="preserve">
+    <value>Mappen van de server</value>
+  </data>
+  <data name="HelpServerFoldersHint" xml:space="preserve">
+    <value>Waar staan de strips van de server op deze computer, bijvoorbeeld op een netwerkschijf? Dat is het snelst. Laat een veld leeg om de strips via de server te lezen.</value>
+  </data>
+  <data name="HelpServerNoFolders" xml:space="preserve">
+    <value>Geen enkele bibliotheek van de server wordt op barcodes of ISBN's doorzocht. Een beheerder kan dat in de instellingen van een bibliotheek aanzetten.</value>
+  </data>
+  <data name="HelpServerBrowse" xml:space="preserve">
+    <value>Bladeren</value>
+  </data>
+  <data name="HelpServerFolderMissing" xml:space="preserve">
+    <value>Deze map bestaat niet.</value>
+  </data>
+  <data name="HelpServerFoldersMissing" xml:space="preserve">
+    <value>Niet opgeslagen: een map bestaat niet.</value>
+  </data>
+  <data name="HelpServerFoldersSaved" xml:space="preserve">
+    <value>Opgeslagen</value>
+  </data>
+  <data name="HelpServerSaveFolders" xml:space="preserve">
+    <value>Mappen opslaan</value>
+  </data>
+  <data name="HelpServerLeave" xml:space="preserve">
+    <value>Stoppen met helpen</value>
+  </data>
+  <data name="HelpServerLeaveConfirm" xml:space="preserve">
+    <value>De server vergeet deze computer. Om weer te helpen heb je een nieuwe code nodig.</value>
+  </data>
 </root>

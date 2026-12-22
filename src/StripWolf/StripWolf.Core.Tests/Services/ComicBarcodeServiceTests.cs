@@ -147,7 +147,7 @@ public sealed class ComicBarcodeServiceTests
     }
 
     /// <summary>A white page, with an EAN-13 of <paramref name="barcode"/> in its lower right corner when given</summary>
-    private static byte[] Page(int width, int height, string? barcode, bool jpeg)
+    internal static byte[] Page(int width, int height, string? barcode, bool jpeg)
     {
         using var page = new Image<Rgb24>(width, height, Color.White.ToPixel<Rgb24>());
         if (barcode is not null)

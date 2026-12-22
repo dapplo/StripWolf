@@ -56,6 +56,8 @@
     <PackageVersion Include="Dapplo.StripWolf.Catalogues" Version="1.0.0" />
     <!-- Reads the text of imprint pages (desktop); a new ONNX Runtime version needs a new TextRecognition/download.json -->
     <PackageVersion Include="Dapplo.StripWolf.Ocr" Version="1.0.0" />
+    <!-- Searches comics for a StripWolf Server (desktop, "Help a server"), shared with the server's own helper program -->
+    <PackageVersion Include="Dapplo.StripWolf.Helpers" Version="1.0.0" />
     <!-- OpenCV for panel detection -->
     <PackageVersion Include="OpenCvSharp4" Version="4.13.0.20261107" />
     <PackageVersion Include="OpenCvSharp4.runtime.win" Version="4.13.0.20261107" />

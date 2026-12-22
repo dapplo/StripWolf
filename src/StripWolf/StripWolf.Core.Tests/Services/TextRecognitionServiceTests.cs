@@ -48,7 +48,13 @@ public sealed class TextRecognitionServiceTests
             return Problem;
         }
 
-        public ITextReader Load(string detectionModel, string recognitionModel) => new Reader(this);
+        public int DetectionSide { get; private set; }
+
+        public ITextReader Load(string detectionModel, string recognitionModel, int threads, int detectionSide)
+        {
+            DetectionSide = detectionSide;
+            return new Reader(this);
+        }
 
         private sealed class Reader(FakeRecognizer owner) : ITextReader
         {

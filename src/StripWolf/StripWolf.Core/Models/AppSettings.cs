@@ -209,6 +209,16 @@ public class AppSettings
     public bool ReadImprintPages { get; set; }
 
     /// <summary>
+    /// Whether the desktop app also reads imprint pages for the StripWolf Server it helps (<see cref="Helping.ServerHelperService"/>):
+    /// needs the same download, whatever <see cref="ReadImprintPages"/> says about the own library.
+    /// </summary>
+    public bool ReadImprintPagesForServer { get; set; }
+
+    /// <summary>Something needs the downloaded text recognition</summary>
+    [JsonIgnore]
+    public bool NeedsTextRecognition => ReadImprintPages || ReadImprintPagesForServer;
+
+    /// <summary>
     /// Whether local comics are looked up in online catalogues by the ISBN or UPC of their barcode, to fill their empty details. Off
     /// by default: it sends the codes to these catalogues.
     /// </summary>
@@ -336,6 +346,7 @@ public class AppSettings
             SkipExternalDeleteConfirmation = SkipExternalDeleteConfirmation,
             ReadBarcodes = ReadBarcodes,
             ReadImprintPages = ReadImprintPages,
+            ReadImprintPagesForServer = ReadImprintPagesForServer,
             LookUpComicDetails = LookUpComicDetails,
             CatalogueKeys = CatalogueKeys,
             LibrarySections = LibrarySections.Select(section => section.Clone()).ToList(),

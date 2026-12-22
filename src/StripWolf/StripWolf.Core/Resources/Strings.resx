@@ -2440,4 +2440,169 @@
   <data name="PagerNext" xml:space="preserve">
     <value>Next page</value>
   </data>
+  <data name="HelpServer" xml:space="preserve">
+    <value>Help a server</value>
+  </data>
+  <data name="HelpServerIntro" xml:space="preserve">
+    <value>This computer can search the comics of your StripWolf Server for barcodes and printed ISBNs, which is slow work for a NAS. It helps while StripWolf is open. Nothing is added to your library here.</value>
+  </data>
+  <data name="HelpServerAddress" xml:space="preserve">
+    <value>Address of the server</value>
+  </data>
+  <data name="HelpServerCode" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="HelpServerCodeHint" xml:space="preserve">
+    <value>An administrator makes it on the server's page Helpers. It is good for 15 minutes.</value>
+  </data>
+  <data name="HelpServerReadText" xml:space="preserve">
+    <value>Also read ISBNs printed inside the comics</value>
+  </data>
+  <data name="HelpServerReadTextHint" xml:space="preserve">
+    <value>Downloads the text recognition once (about {0} MB on the disk). It is deleted when nothing uses it any more.</value>
+  </data>
+  <data name="HelpServerConnect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="HelpServerOf" xml:space="preserve">
+    <value>Helping {0}</value>
+  </data>
+  <data name="HelpServerProblemAddress" xml:space="preserve">
+    <value>This is not the address of a server.</value>
+  </data>
+  <data name="HelpServerProblemCode" xml:space="preserve">
+    <value>The code is wrong or has expired.</value>
+  </data>
+  <data name="HelpServerProblemUnreachable" xml:space="preserve">
+    <value>The server does not answer.</value>
+  </data>
+  <data name="HelpServerProblemTooOld" xml:space="preserve">
+    <value>No StripWolf Server that knows helpers answers here. Is it up to date?</value>
+  </data>
+  <data name="HelpServerProblemRemoved" xml:space="preserve">
+    <value>The server does not know this computer any more. Connect again with a new code.</value>
+  </data>
+  <data name="HelpServerPhaseConnecting" xml:space="preserve">
+    <value>Connecting</value>
+  </data>
+  <data name="HelpServerPhaseWorking" xml:space="preserve">
+    <value>Searching comics</value>
+  </data>
+  <data name="HelpServerPhaseWaiting" xml:space="preserve">
+    <value>Waiting for comics</value>
+  </data>
+  <data name="HelpServerPhaseServerPaused" xml:space="preserve">
+    <value>Paused on the server</value>
+  </data>
+  <data name="HelpServerPhaseUnreachable" xml:space="preserve">
+    <value>The server does not answer, trying again</value>
+  </data>
+  <data name="HelpServerPhaseOtherVersion" xml:space="preserve">
+    <value>App and server do not fit together</value>
+  </data>
+  <data name="HelpServerPhasePaused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="HelpServerUpdateApp" xml:space="preserve">
+    <value>They search in different ways. Update StripWolf on this computer (the server has version {0}).</value>
+  </data>
+  <data name="HelpServerUpdateServer" xml:space="preserve">
+    <value>They search in different ways. Update the server (it has version {0}).</value>
+  </data>
+  <data name="HelpServerPausedThereHint" xml:space="preserve">
+    <value>An administrator paused the background work of the server.</value>
+  </data>
+  <data name="HelpServerPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="HelpServerResume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="HelpServerSpeed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="HelpServerSpeedQuiet" xml:space="preserve">
+    <value>Quiet: one comic at a time</value>
+  </data>
+  <data name="HelpServerSpeedBalanced" xml:space="preserve">
+    <value>Balanced: half the processors</value>
+  </data>
+  <data name="HelpServerSpeedFast" xml:space="preserve">
+    <value>Fast: all processors but one</value>
+  </data>
+  <data name="HelpServerDone" xml:space="preserve">
+    <value>{0:N0} comics searched, {1:N0} with a code</value>
+  </data>
+  <data name="HelpServerPace" xml:space="preserve">
+    <value>{0:N0} comics a minute, {1:N1} MB a second, {2:N0} % of the time waiting for pages</value>
+  </data>
+  <data name="HelpServerFromFolders" xml:space="preserve">
+    <value>All pages came from the folders on this computer</value>
+  </data>
+  <data name="HelpServerThroughServer" xml:space="preserve">
+    <value>{0:N0} of {1:N0} MB came through the server</value>
+  </data>
+  <data name="HelpServerMinutes" xml:space="preserve">
+    <value>Read per minute, last half hour</value>
+  </data>
+  <data name="HelpServerLeft" xml:space="preserve">
+    <value>Still to do</value>
+  </data>
+  <data name="HelpServerLeftIn" xml:space="preserve">
+    <value>{0}: {1:N0} comics</value>
+  </data>
+  <data name="HelpServerNothingLeft" xml:space="preserve">
+    <value>Every comic was searched</value>
+  </data>
+  <data name="HelpServerNow" xml:space="preserve">
+    <value>Right now</value>
+  </data>
+  <data name="HelpServerStepReading" xml:space="preserve">
+    <value>Waiting for pages</value>
+  </data>
+  <data name="HelpServerStepBarcode" xml:space="preserve">
+    <value>Looking for a barcode</value>
+  </data>
+  <data name="HelpServerStepText" xml:space="preserve">
+    <value>Reading text</value>
+  </data>
+  <data name="HelpServerStepFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="HelpServerLast" xml:space="preserve">
+    <value>Searched last</value>
+  </data>
+  <data name="HelpServerNoCode" xml:space="preserve">
+    <value>no code</value>
+  </data>
+  <data name="HelpServerFolders" xml:space="preserve">
+    <value>Folders of the server</value>
+  </data>
+  <data name="HelpServerFoldersHint" xml:space="preserve">
+    <value>Where are the server's comics on this computer, for example on a network drive? That is the fastest. Leave a field empty to read the comics through the server.</value>
+  </data>
+  <data name="HelpServerNoFolders" xml:space="preserve">
+    <value>No library of the server is searched for barcodes or ISBNs. An administrator can switch that on in the settings of a library.</value>
+  </data>
+  <data name="HelpServerBrowse" xml:space="preserve">
+    <value>Browse</value>
+  </data>
+  <data name="HelpServerFolderMissing" xml:space="preserve">
+    <value>This folder is not there.</value>
+  </data>
+  <data name="HelpServerFoldersMissing" xml:space="preserve">
+    <value>Not saved: a folder is not there.</value>
+  </data>
+  <data name="HelpServerFoldersSaved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="HelpServerSaveFolders" xml:space="preserve">
+    <value>Save folders</value>
+  </data>
+  <data name="HelpServerLeave" xml:space="preserve">
+    <value>Stop helping</value>
+  </data>
+  <data name="HelpServerLeaveConfirm" xml:space="preserve">
+    <value>The server forgets this computer. To help again you need a new code.</value>
+  </data>
 </root>
