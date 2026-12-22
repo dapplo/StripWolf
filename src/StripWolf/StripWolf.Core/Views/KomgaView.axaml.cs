@@ -20,6 +20,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using StripWolf.Core.ViewModels;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -186,6 +187,17 @@ public partial class KomgaView : UserControl, INotifyPropertyChanged
     private void OnCardElementClearing(object? sender, ItemsRepeaterElementClearingEventArgs e)
     {
         _subscribedViewModel?.OnThumbnailElementClearing(e.Element.DataContext);
+    }
+
+    /// <summary>
+    /// Previous / next page of a home section, below its cards: the new page is read from its start
+    /// </summary>
+    private void OnSectionPageClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if ((sender as Visual)?.FindAncestorOfType<Expander>() is { } section)
+        {
+            section.BringIntoView(new Rect(0, 0, section.Bounds.Width, 1));
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

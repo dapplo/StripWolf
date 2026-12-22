@@ -655,6 +655,7 @@ public partial class KomgaViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowRecentSeriesSection));
         OnPropertyChanged(nameof(ShowLibrariesSection));
         OnPropertyChanged(nameof(ShowReadListsSection));
+        RefreshRecentSeenState();
     }
 
     private int GetAnimationDelayMs()
@@ -780,6 +781,8 @@ public partial class KomgaViewModel : ViewModelBase
         _catalogue = catalogue;
         _catalogue.CatalogueChanged += OnCatalogueChanged;
         Title = Loc.Instance.Komga;
+        RecentBooksPager = new SectionPagerViewModel(page => ChangeRecentListsAsync(() => LoadNewBooksAsync(page, reload: false)));
+        RecentSeriesPager = new SectionPagerViewModel(page => ChangeRecentListsAsync(() => LoadNewSeriesAsync(page, reload: false)));
 
         RegisterHomeSectionLayoutState(KeepReadingSection);
         RegisterHomeSectionLayoutState(OnDeckSection);
@@ -971,6 +974,8 @@ public partial class KomgaViewModel : ViewModelBase
         OnPropertyChanged(nameof(Loc.Instance.SectionRecentlyAddedSeries));
         OnPropertyChanged(nameof(Loc.Instance.SectionLibraries));
         OnPropertyChanged(nameof(Loc.Instance.SectionReadLists));
+        RecentBooksPager.Refresh();
+        RecentSeriesPager.Refresh();
 
         RefreshHomeSectionVisibilityState();
     }
@@ -1234,6 +1239,9 @@ public partial class KomgaViewModel : ViewModelBase
     {
         IsRefreshing = true;
         ResetCaches();
+        ResetRecentLists();
+        // The server may have been updated since: ask for its features again
+        _komgaApiService.ForgetStripWolfCapabilities();
         
         await InitializeAsync();
         IsRefreshing = false;
@@ -1295,15 +1303,7 @@ public partial class KomgaViewModel : ViewModelBase
             await LoadOnDeckBooksAsync(useCache, ct);
         }
 
-        if (RecentBooksSection.IsVisible && RecentBooksSection.IsExpanded)
-        {
-            await LoadRecentBooksAsync(useCache, ct);
-        }
-
-        if (RecentSeriesSection.IsVisible && RecentSeriesSection.IsExpanded)
-        {
-            await LoadRecentSeriesAsync(useCache, ct);
-        }
+        await LoadRecentListsAsync(useCache, ct);
     }
 
     private async Task LoadKeepReadingBooksAsync(bool useCache, CancellationToken ct)
@@ -1394,6 +1394,13 @@ public partial class KomgaViewModel : ViewModelBase
 
         try
         {
+            if (!_isOffline && await _komgaApiService.SupportsRecentListsAsync(ct))
+            {
+                await LoadNewBooksAsync(useCache ? RecentBooksPager.Page : 0, reload: true);
+                return;
+            }
+
+            RecentBooksPager.Reset();
             ClearAndReleaseThumbnails(RecentlyAddedBooks);
             var recentBooks = _isOffline && TryGetCatalogueServer(out var catalogueServerId)
                 ? await _catalogue.GetBooksLatestAsync(catalogueServerId, _smartListSize)
@@ -1433,6 +1440,13 @@ public partial class KomgaViewModel : ViewModelBase
 
         try
         {
+            if (!_isOffline && await _komgaApiService.SupportsRecentListsAsync(ct))
+            {
+                await LoadNewSeriesAsync(useCache ? RecentSeriesPager.Page : 0, reload: true);
+                return;
+            }
+
+            RecentSeriesPager.Reset();
             ClearAndReleaseThumbnails(RecentlyAddedSeries);
             var recentSeries = _isOffline && TryGetCatalogueServer(out var catalogueServerId)
                 ? await _catalogue.GetSeriesLatestAsync(catalogueServerId, _smartListSize)
@@ -1760,6 +1774,7 @@ public partial class KomgaViewModel : ViewModelBase
         }
 
         ResetCaches();
+        ResetRecentLists();
         ErrorMessage = string.Empty;
         ServerUpdateHint = string.Empty;
         OfflineHint = Resources.Loc.Instance.KomgaOfflineCatalogue;
@@ -1955,6 +1970,7 @@ public partial class KomgaViewModel : ViewModelBase
         HasOnDeck = false;
         HasRecentBooks = false;
         HasRecentSeries = false;
+        ResetRecentLists();
         RefreshHomeSectionVisibilityState();
     }
 

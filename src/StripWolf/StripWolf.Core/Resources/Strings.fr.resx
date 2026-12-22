@@ -2319,4 +2319,31 @@
   <data name="ShowBookFullScreen" xml:space="preserve">
     <value>Afficher le livre en plein écran</value>
   </data>
+  <data name="RecentCountNew" xml:space="preserve">
+    <value>{0} nouveautés</value>
+  </data>
+  <data name="RecentNewSince" xml:space="preserve">
+    <value>Nouveautés depuis le {0}</value>
+  </data>
+  <data name="RecentMarkSeen" xml:space="preserve">
+    <value>Marquer comme vu</value>
+  </data>
+  <data name="RecentMarkSeenHint" xml:space="preserve">
+    <value>Une fois marqués comme vus, les livres et séries ajoutés récemment n'affichent plus que ce qui arrive ensuite.</value>
+  </data>
+  <data name="RecentMarkedSeen" xml:space="preserve">
+    <value>Marqué comme vu. Les nouvelles BD réapparaîtront ici.</value>
+  </data>
+  <data name="RecentListsFailed" xml:space="preserve">
+    <value>Impossible de mettre à jour les BD ajoutées récemment : {0}</value>
+  </data>
+  <data name="PagerRange" xml:space="preserve">
+    <value>{0}-{1} sur {2}</value>
+  </data>
+  <data name="PagerPrevious" xml:space="preserve">
+    <value>Page précédente</value>
+  </data>
+  <data name="PagerNext" xml:space="preserve">
+    <value>Page suivante</value>
+  </data>
 </root>
