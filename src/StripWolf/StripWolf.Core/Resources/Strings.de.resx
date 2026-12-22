@@ -2361,6 +2361,9 @@
   <data name="LookupFailed" xml:space="preserve">
     <value>Die Details konnten nicht nachgeschlagen werden.</value>
   </data>
+  <data name="MetadataSavedInAppOnly" xml:space="preserve">
+    <value>Gespeichert, aber nur in StripWolf: Eine {0}-Datei kann nicht geändert werden, andere Apps und Geräte sehen diese Angaben daher nicht. „{1}“ erstellt eine Kopie des Comics, die sie enthält.</value>
+  </data>
   <data name="LookUpDetailsEnabled" xml:space="preserve">
     <value>Details neuer Comics online nachschlagen</value>
   </data>

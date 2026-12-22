@@ -2371,6 +2371,9 @@
   <data name="LookupFailed" xml:space="preserve">
     <value>De gegevens konden niet worden opgezocht.</value>
   </data>
+  <data name="MetadataSavedInAppOnly" xml:space="preserve">
+    <value>Opgeslagen, maar alleen in StripWolf: een {0}-bestand kan niet worden gewijzigd, dus andere apps en apparaten zien deze gegevens niet. “{1}” maakt een kopie van de strip met deze gegevens erin.</value>
+  </data>
   <data name="LookUpDetailsEnabled" xml:space="preserve">
     <value>Gegevens van nieuwe strips online opzoeken</value>
   </data>

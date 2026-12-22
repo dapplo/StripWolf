@@ -426,7 +426,17 @@ public sealed partial class EditorViewModel : ViewModelBase, IDisposable
             }
 
             var resumed = workspace is not null;
-            workspace ??= await _editorService.OpenAsync(comicPath, new Progress<double>(value => Progress = value));
+            if (workspace is null)
+            {
+                workspace = await _editorService.OpenAsync(comicPath, new Progress<double>(value => Progress = value));
+                if (_libraryService is not null && await _libraryService.GetComicDetailsAsync(comicPath) is { } details)
+                {
+                    // the copy gets the details the library shows, also those the comic file itself can't take (a CBR)
+                    details.Pages = null;
+                    workspace.Project.ComicInfo = details;
+                    workspace.Save();
+                }
+            }
             if (komga is not null && workspace.Project.Komga is null)
             {
                 workspace.Project.Komga = komga;

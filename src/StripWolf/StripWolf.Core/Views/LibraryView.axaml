@@ -547,15 +547,15 @@
                        <views:BookCoverView DataContext="{Binding BookCover, ElementName=Root}"/>
                      </Panel>
                     <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
-                      <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
-                      <StackPanel IsVisible="{Binding SeriesName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <TextBlock Text="{Binding Details.Info.Title, ElementName=Root}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
+                      <StackPanel IsVisible="{Binding Details.Info.Series, ElementName=Root, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
                         <TextBlock Text="{Binding Series, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
-                        <TextBlock Text="{Binding SeriesName}" FontSize="16" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Details.Info.Series, ElementName=Root}" FontSize="16" TextWrapping="Wrap"/>
                       </StackPanel>
                       <Grid ColumnDefinitions="*,*">
                         <StackPanel Grid.Column="0">
                            <TextBlock Text="{Binding Number, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
-                           <TextBlock Text="{Binding Number}" FontSize="16"/>
+                           <TextBlock Text="{Binding Details.Info.Number, ElementName=Root}" FontSize="16"/>
                         </StackPanel>
                          <StackPanel Grid.Column="1">
                             <TextBlock Text="{Binding Pages, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
@@ -566,29 +566,9 @@
                          <TextBlock Text="{Binding Format, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
                          <TextBlock Text="{Binding FormatDisplay}" FontSize="16"/>
                        </StackPanel>
-                       <!-- The barcode found on the comic's pages (back cover, front cover, pages 2 and 3) -->
-                       <StackPanel x:DataType="vm:ComicBarcodeViewModel" DataContext="{Binding Barcode, ElementName=Root}"
-                                   IsVisible="{Binding HasCode, FallbackValue=False}">
-                         <TextBlock Text="{Binding Source={x:Static res:Loc.Instance}, Path=Barcode}" FontSize="12" Foreground="Gray"/>
-                         <SelectableTextBlock Text="{Binding Display}" FontSize="16" TextWrapping="Wrap"/>
-                       </StackPanel>
-                       <!-- The online catalogues that know the comic, each opens the comic's page there -->
-                       <StackPanel x:DataType="vm:ComicLookupViewModel" DataContext="{Binding Lookup, ElementName=Root}"
-                                   IsVisible="{Binding HasCatalogues, FallbackValue=False}">
-                         <TextBlock Text="{Binding LookupCatalogues, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
-                         <ItemsControl ItemsSource="{Binding Catalogues}">
-                           <ItemsControl.ItemTemplate>
-                             <DataTemplate x:DataType="services:CatalogueLink">
-                               <HyperlinkButton Padding="0,2" Command="{Binding OpenCatalogueCommand, ElementName=Root}" CommandParameter="{Binding}"
-                                                IsEnabled="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                 <TextBlock Text="{Binding Name}" FontSize="16" TextWrapping="Wrap"/>
-                               </HyperlinkButton>
-                             </DataTemplate>
-                           </ItemsControl.ItemTemplate>
-                         </ItemsControl>
-                       </StackPanel>
                     </StackPanel>
                   </Grid>
+                  <views:ComicDetailsView DataContext="{Binding Details, ElementName=Root}" Margin="0,16,0,0"/>
                 </StackPanel>
 
                 <!-- Edit Mode Metadata -->
@@ -644,20 +624,11 @@
 
                 <Separator Background="Gray" Opacity="0.3"/>
                 
-                <!-- Summary (View Mode) -->
-                <!-- Collapsed without a summary, so it adds no extra spacing above the buttons -->
-                <StackPanel>
-                  <StackPanel.IsVisible>
-                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                      <Binding Path="!IsEditingMetadata" ElementName="Root" FallbackValue="True"/>
-                      <Binding Path="SelectedInfoComic.Summary" ElementName="Root" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
-                    </MultiBinding>
-                  </StackPanel.IsVisible>
-                  <StackPanel DataContext="{Binding SelectedInfoComic, ElementName=Root}" x:DataType="models:Comic">
-                    <TextBlock Text="{Binding Summary, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray" Margin="0,0,0,4"/>
-                    <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="14" Opacity="0.9"/>
-                  </StackPanel>
-                </StackPanel>
+                <!-- After saving the metadata of a comic whose file can't take it (a CBR...) -->
+                <Border Background="#33FFB74D" BorderBrush="#FFB74D" BorderThickness="1" CornerRadius="4" Padding="12,8"
+                        IsVisible="{Binding MetadataSaveHint, ElementName=Root, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+                  <TextBlock Text="{Binding MetadataSaveHint, ElementName=Root}" TextWrapping="Wrap"/>
+                </Border>
 
                 <!-- Action Buttons (View Mode) -->
                 <StackPanel Spacing="8"

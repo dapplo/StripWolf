@@ -147,10 +147,10 @@ public sealed class ComicLookupService : IDisposable
     }
 
     /// <summary>The stored lookup of a comic, null when it was not looked up yet or nothing was found</summary>
-    public async Task<CatalogueLookup?> GetAsync(int comicId) =>
-        await _databaseService.GetComicLookupAsync(comicId) is { } stored && Read(stored.Record) is { } record
-            ? new CatalogueLookup(stored.Code, record, Links(stored), [])
-            : null;
+    public async Task<CatalogueLookup?> GetAsync(int comicId) => FromStored(await _databaseService.GetComicLookupAsync(comicId));
+
+    internal static CatalogueLookup? FromStored(ComicLookup? stored) =>
+        stored is not null && Read(stored.Record) is { } record ? new CatalogueLookup(stored.Code, record, Links(stored), []) : null;
 
     /// <summary>The catalogues to ask about a code. Google Books only with the user's key: without one its daily quota is used up at once</summary>
     private IReadOnlyList<string> SourcesFor(string code)

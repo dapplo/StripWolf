@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StripWolf.Core.ViewModels"
+             xmlns:services="using:StripWolf.Core.Services"
+             xmlns:res="using:StripWolf.Core.Resources"
+             x:Class="StripWolf.Core.Views.ComicDetailsView"
+             x:DataType="vm:ComicDetailsViewModel"
+             x:Name="Root">
+  <!-- A comic's details below its cover, for every place that shows them: the comic information of the library and of the reader.
+       The text takes the Foreground of the host. -->
+  <StackPanel Spacing="8">
+    <StackPanel IsVisible="{Binding Creators, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+      <TextBlock Text="{Binding Creators, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+      <TextBlock Text="{Binding Creators}" FontSize="14" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel IsVisible="{Binding Info.Publisher, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+      <TextBlock Text="{Binding Publisher, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+      <TextBlock Text="{Binding Info.Publisher}" FontSize="14" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel IsVisible="{Binding Info.Genre, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+      <TextBlock Text="{Binding Genre, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+      <TextBlock Text="{Binding Info.Genre}" FontSize="14" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel IsVisible="{Binding Info.LanguageISO, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+      <TextBlock Text="{Binding Language, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+      <TextBlock Text="{Binding Info.LanguageISO}" FontSize="14" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel IsVisible="{Binding Info.Tags, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+      <TextBlock Text="{Binding Tags, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+      <TextBlock Text="{Binding Info.Tags}" FontSize="14" TextWrapping="Wrap"/>
+    </StackPanel>
+    <!-- The GTIN of the ComicInfo.xml, or the barcode found on the comic's pages -->
+    <StackPanel IsVisible="{Binding Barcode, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+      <TextBlock Text="{Binding Source={x:Static res:Loc.Instance}, Path=Barcode}" FontSize="12" Foreground="Gray"/>
+      <SelectableTextBlock Text="{Binding Barcode}" FontSize="14" TextWrapping="Wrap"/>
+    </StackPanel>
+    <!-- The online catalogues that know the comic, each opens the comic's page there -->
+    <StackPanel IsVisible="{Binding HasCatalogues, FallbackValue=False}">
+      <TextBlock Text="{Binding LookupCatalogues, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+      <ItemsControl ItemsSource="{Binding Catalogues}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="services:CatalogueLink">
+            <HyperlinkButton Padding="0,2" Command="{Binding #Root.((vm:ComicDetailsViewModel)DataContext).OpenCatalogueCommand}" CommandParameter="{Binding}"
+                             IsEnabled="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="{Binding Name}" FontSize="14" TextWrapping="Wrap"/>
+            </HyperlinkButton>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+    <StackPanel IsVisible="{Binding Info.Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+      <TextBlock Text="{Binding Summary, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+      <TextBlock Text="{Binding Info.Summary}" FontSize="14" TextWrapping="Wrap"/>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

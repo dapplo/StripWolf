@@ -78,6 +78,28 @@ internal static class CatalogueDetails
             comic.ReleaseDate is null ? record.ReleaseDate?.ToDateTime(TimeOnly.MinValue) : null);
     }
 
+    private static string? Filled(string? current, string? value) => string.IsNullOrWhiteSpace(current) && !string.IsNullOrWhiteSpace(value) ? value : current;
+
+    /// <summary>Fills the empty writer and penciller of <paramref name="info"/>, the names the library keeps</summary>
+    public static void FillCreators(ComicInfo info, BookRecord record)
+    {
+        info.Writer = Filled(info.Writer, Joined(record, "writer"));
+        info.Penciller = Filled(info.Penciller, Joined(record, "penciller"));
+    }
+
+    /// <summary>Fills the empty details of <paramref name="info"/> that the library has no field for</summary>
+    public static void FillExtras(ComicInfo info, BookRecord record, IEnumerable<string> links)
+    {
+        info.LanguageISO = Filled(info.LanguageISO, record.Language);
+        info.Inker = Filled(info.Inker, Joined(record, "inker"));
+        info.Colorist = Filled(info.Colorist, Joined(record, "colorist"));
+        info.Letterer = Filled(info.Letterer, Joined(record, "letterer"));
+        info.CoverArtist = Filled(info.CoverArtist, Joined(record, "cover"));
+        info.Editor = Filled(info.Editor, Joined(record, "editor"));
+        info.Translator = Filled(info.Translator, Joined(record, "translator"));
+        info.Web = Filled(info.Web, string.Join(' ', links));
+    }
+
     /// <summary>
     /// Fills the empty fields of <paramref name="info"/> (the metadata editor, saved into the comic's ComicInfo.xml) from
     /// <paramref name="record"/>; returns whether anything was filled

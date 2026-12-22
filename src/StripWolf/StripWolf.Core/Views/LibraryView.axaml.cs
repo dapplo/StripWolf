@@ -219,7 +219,9 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
     public System.Windows.Input.ICommand? LookUpDetailsCommand => (DataContext as LibraryViewModel)?.LookUpDetailsCommand;
 
-    public System.Windows.Input.ICommand? OpenCatalogueCommand => (DataContext as LibraryViewModel)?.OpenCatalogueCommand;
+    public ComicDetailsViewModel? Details => (DataContext as LibraryViewModel)?.Details;
+
+    public string? MetadataSaveHint => (DataContext as LibraryViewModel)?.MetadataSaveHint;
 
     public ComicBookCoverViewModel? BookCover => (DataContext as LibraryViewModel)?.BookCover;
 
@@ -295,6 +297,9 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
             case nameof(LibraryViewModel.EditingComicInfo):
                 OnPropertyChanged(nameof(EditingComicInfo));
                 break;
+            case nameof(LibraryViewModel.MetadataSaveHint):
+                OnPropertyChanged(nameof(MetadataSaveHint));
+                break;
         }
     }
 
@@ -322,7 +327,8 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
         OnPropertyChanged(nameof(Barcode));
         OnPropertyChanged(nameof(Lookup));
         OnPropertyChanged(nameof(LookUpDetailsCommand));
-        OnPropertyChanged(nameof(OpenCatalogueCommand));
+        OnPropertyChanged(nameof(Details));
+        OnPropertyChanged(nameof(MetadataSaveHint));
         OnPropertyChanged(nameof(BookCover));
     }
 

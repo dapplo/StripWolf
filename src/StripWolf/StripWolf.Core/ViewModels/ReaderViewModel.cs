@@ -68,8 +68,6 @@ public partial class ReaderViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsLastPage))]
     [NotifyPropertyChangedFor(nameof(MaxSliderValue))]
     [NotifyPropertyChangedFor(nameof(ComicCoverPath))]
-    [NotifyPropertyChangedFor(nameof(ComicTitleDisplay))]
-    [NotifyPropertyChangedFor(nameof(ComicNumberDisplay))]
     [NotifyPropertyChangedFor(nameof(ComicPageCountDisplay))]
     [NotifyPropertyChangedFor(nameof(HasKomgaSeriesLink))]
     [NotifyPropertyChangedFor(nameof(IsFavorite))]
@@ -215,13 +213,6 @@ public partial class ReaderViewModel : ViewModelBase
     public bool IsLastPage => Comic is not null && Comic.PageCount > 0 && !HasPendingEpubConversion && CurrentPage == GetReadingEndPageIndex();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(AuthorsDisplay))]
-    [NotifyPropertyChangedFor(nameof(SeriesDisplay))]
-    [NotifyPropertyChangedFor(nameof(ComicInfoPublisher))]
-    [NotifyPropertyChangedFor(nameof(ComicInfoGenre))]
-    [NotifyPropertyChangedFor(nameof(ComicInfoLanguageIso))]
-    [NotifyPropertyChangedFor(nameof(ComicInfoTags))]
-    [NotifyPropertyChangedFor(nameof(ComicInfoSummary))]
     private ComicInfo? _comicInfo;
 
     [ObservableProperty]
@@ -230,8 +221,15 @@ public partial class ReaderViewModel : ViewModelBase
     /// <summary>The comic information's cover as a 3D book (setting "Covers as 3D books"), as in the library</summary>
     public ComicBookCoverViewModel BookCover { get; }
 
-    // the 3D book is read while the comic information shows, and let go when it closes
-    partial void OnIsInfoPanelVisibleChanged(bool value) => _ = BookCover.PrepareAsync(value ? Comic : null);
+    /// <summary>The comic's details in the comic information, the same as in the library</summary>
+    public ComicDetailsViewModel Details { get; }
+
+    // the 3D book and the details are read while the comic information shows, and let go when it closes
+    partial void OnIsInfoPanelVisibleChanged(bool value)
+    {
+        _ = BookCover.PrepareAsync(value ? Comic : null);
+        _ = Details.PrepareAsync(value ? Comic : null);
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNextSeriesComic))]
@@ -273,8 +271,6 @@ public partial class ReaderViewModel : ViewModelBase
     public bool IsFromKomga => Comic?.Source == ComicSource.Server;
     public string Location => Comic?.FilePath ?? "";
     public string? ComicCoverPath => Comic?.CoverPath;
-    public string ComicTitleDisplay => Comic?.Title ?? string.Empty;
-    public string ComicNumberDisplay => Comic?.Number?.ToString() ?? string.Empty;
     public string ComicPageCountDisplay => Comic?.PageCount.ToString() ?? string.Empty;
     public bool CanAdvanceOrShowEndChoices => Comic is not null && (Comic.PageCount > 0 || HasPendingEpubConversion);
     public bool CanViewSeriesOnKomgaOption => !string.IsNullOrEmpty(Comic?.RemoteSeriesId);
@@ -290,15 +286,6 @@ public partial class ReaderViewModel : ViewModelBase
                 ? PendingKomgaSyncPage + 1
                 : ToDisplayPageNumber(Math.Min(PendingKomgaSyncPage, Comic.PageCount - 1)),
             Comic.PageCount);
-
-    public string AuthorsDisplay => ComicInfo?.GetAuthors() ?? Comic?.Authors ?? "Unknown";
-
-    public string? SeriesDisplay => !string.IsNullOrEmpty(ComicInfo?.Series) ? ComicInfo.Series : Comic?.SeriesName;
-    public string? ComicInfoPublisher => ComicInfo?.Publisher;
-    public string? ComicInfoGenre => ComicInfo?.Genre;
-    public string? ComicInfoLanguageIso => ComicInfo?.LanguageISO;
-    public string? ComicInfoTags => ComicInfo?.Tags;
-    public string? ComicInfoSummary => ComicInfo?.Summary;
 
     private static string FormatBytes(long bytes)
     {
@@ -951,9 +938,11 @@ public partial class ReaderViewModel : ViewModelBase
         TrialService trialService,
         IAppEventsService appEventsService,
         ReaderScreenAwake screenAwake,
-        ComicBookCoverViewModel bookCover)
+        ComicBookCoverViewModel bookCover,
+        ComicDetailsViewModel details)
     {
         BookCover = bookCover;
+        Details = details;
         _libraryService = libraryService;
         _comicReaderService = comicReaderService;
         _komgaSyncService = komgaSyncService;

@@ -107,12 +107,9 @@ public sealed class ServerUploadService
     private readonly SettingsService _settingsService;
     private readonly KomgaApiServiceFactory _komgaApiServiceFactory;
     private readonly LibraryService _libraryService;
-    private readonly ComicBarcodeService _barcodeService;
 
-    public ServerUploadService(SettingsService settingsService, KomgaApiServiceFactory komgaApiServiceFactory, LibraryService libraryService,
-        ComicBarcodeService barcodeService)
+    public ServerUploadService(SettingsService settingsService, KomgaApiServiceFactory komgaApiServiceFactory, LibraryService libraryService)
     {
-        _barcodeService = barcodeService;
         _settingsService = settingsService;
         _komgaApiServiceFactory = komgaApiServiceFactory;
         _libraryService = libraryService;
@@ -160,24 +157,11 @@ public sealed class ServerUploadService
             .ToList();
     }
 
-    /// <summary>Reads what the server is told about a local comic: its size, hash and ComicInfo.xml GTIN</summary>
+    /// <summary>Reads what the server is told about a local comic: its size, hash and GTIN (the comic's details, so also the barcode found on its pages)</summary>
     public async Task<ServerUploadFile> DescribeAsync(Comic comic, IProgress<ServerUploadProgress>? progress, CancellationToken cancellationToken = default)
     {
         var hash = await ComputeXxh128Async(comic.FilePath, progress, cancellationToken);
-        string? gtin = null;
-        try
-        {
-            gtin = (await _libraryService.GetComicInfoAsync(comic.FilePath))?.GTIN;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.Info($"No ComicInfo.xml read from {comic.FilePath}: {ex.Message}");
-        }
-        if (string.IsNullOrWhiteSpace(gtin) && comic.Id != 0)
-        {
-            // without a ComicInfo.xml GTIN the barcode found on the pages tells the server which comic it is
-            gtin = (await _barcodeService.GetAsync(comic.Id))?.Code;
-        }
+        var gtin = (await _libraryService.GetComicDetailsAsync(comic)).GTIN;
         return new ServerUploadFile(comic.FilePath, new FileInfo(comic.FilePath).Length, hash, string.IsNullOrWhiteSpace(gtin) ? null : gtin.Trim());
     }
 

@@ -2361,6 +2361,9 @@
   <data name="LookupFailed" xml:space="preserve">
     <value>No se pudieron buscar los detalles.</value>
   </data>
+  <data name="MetadataSavedInAppOnly" xml:space="preserve">
+    <value>Guardado, pero solo en StripWolf: un archivo {0} no se puede modificar, así que otras aplicaciones y dispositivos no ven estos detalles. «{1}» crea una copia del cómic que los incluye.</value>
+  </data>
   <data name="LookUpDetailsEnabled" xml:space="preserve">
     <value>Buscar en línea los detalles de los cómics nuevos</value>
   </data>

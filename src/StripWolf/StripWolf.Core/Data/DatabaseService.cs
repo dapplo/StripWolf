@@ -91,6 +91,9 @@ public class DatabaseService : IAsyncDisposable
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(ComicLookup))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(SavedComicInfo))]
     private async Task<SQLiteAsyncConnection> GetDatabaseAsync()
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
@@ -144,6 +147,7 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<PanelFix>();
             await _database.CreateTableAsync<ComicBarcode>();
             await _database.CreateTableAsync<ComicLookup>();
+            await _database.CreateTableAsync<SavedComicInfo>();
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_FilePath ON Comic(FilePath)");
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_EpubConversionState_Status ON EpubConversionState(Status)");
 
@@ -302,6 +306,7 @@ public class DatabaseService : IAsyncDisposable
         await db.ExecuteAsync("DELETE FROM PanelFix WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM ComicBarcode WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM ComicLookup WHERE ComicId = ?", comic.Id);
+        await db.ExecuteAsync("DELETE FROM SavedComicInfo WHERE ComicId = ?", comic.Id);
         return await db.DeleteAsync(comic);
     }
 
@@ -465,6 +470,24 @@ public class DatabaseService : IAsyncDisposable
     {
         var db = await GetDatabaseAsync();
         await db.InsertOrReplaceAsync(lookup);
+    }
+
+    public async Task<SavedComicInfo?> GetSavedComicInfoAsync(int comicId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.FindAsync<SavedComicInfo>(comicId);
+    }
+
+    public async Task SaveSavedComicInfoAsync(SavedComicInfo saved)
+    {
+        var db = await GetDatabaseAsync();
+        await db.InsertOrReplaceAsync(saved);
+    }
+
+    public async Task DeleteSavedComicInfoAsync(int comicId)
+    {
+        var db = await GetDatabaseAsync();
+        await db.ExecuteAsync("DELETE FROM SavedComicInfo WHERE ComicId = ?", comicId);
     }
 
     /// <summary>

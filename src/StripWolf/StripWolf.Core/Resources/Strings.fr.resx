@@ -2361,6 +2361,9 @@
   <data name="LookupFailed" xml:space="preserve">
     <value>Les détails n'ont pas pu être recherchés.</value>
   </data>
+  <data name="MetadataSavedInAppOnly" xml:space="preserve">
+    <value>Enregistré, mais seulement dans StripWolf : un fichier {0} ne peut pas être modifié, les autres applications et appareils ne voient donc pas ces détails. « {1} » crée une copie de la BD qui les contient.</value>
+  </data>
   <data name="LookUpDetailsEnabled" xml:space="preserve">
     <value>Rechercher en ligne les détails des nouvelles BD</value>
   </data>

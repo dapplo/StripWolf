@@ -17,7 +17,6 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StripWolf.Core.Models;
@@ -27,37 +26,20 @@ using StripWolf.Core.Services;
 namespace StripWolf.Core.ViewModels;
 
 /// <summary>
-/// The barcode (ISBN or UPC) of the comic in the comic information: what the background search found, and "Read barcode", which
-/// searches the comic's pages right away (also for a comic from a server or one the background search skipped).
+/// "Read barcode" in the metadata editor: searches the comic's pages for its barcode (ISBN or UPC) right away, also for a comic from a
+/// server or one the background search skipped. The barcode itself is one of the comic's details (<see cref="ComicDetailsViewModel"/>).
 /// </summary>
 public sealed partial class ComicBarcodeViewModel : ObservableObject
 {
     private readonly ComicBarcodeService _barcodeService;
     private readonly ComicTextService _textService;
     private Comic? _comic;
-    private int _prepareVersion;
 
     public ComicBarcodeViewModel(ComicBarcodeService barcodeService, ComicTextService textService)
     {
         _textService = textService;
         _barcodeService = barcodeService;
-        _barcodeService.Searched += (_, comicId) =>
-        {
-            if (_comic?.Id == comicId && !IsReading)
-            {
-                Dispatcher.UIThread.Post(() => _ = PrepareAsync(_comic));
-            }
-        };
     }
-
-    /// <summary>The found barcode as stored (13 digits, a space and the add-on), null when there is none</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasCode))]
-    private string? _code;
-
-    /// <summary>The barcode as shown: "ISBN 9789…" or the code with its add-on</summary>
-    [ObservableProperty]
-    private string? _display;
 
     /// <summary>The result of the last "Read barcode" (nothing found, unreadable), shown under the button</summary>
     [ObservableProperty]
@@ -67,42 +49,17 @@ public sealed partial class ComicBarcodeViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ReadCommand))]
     private bool _isReading;
 
-    public bool HasCode => Code is not null;
-
     /// <summary>"Read barcode" found a code (the stored form), for the GTIN field of the metadata editor</summary>
     public event EventHandler<string>? Found;
 
-    /// <summary>Shows the stored result of <paramref name="comic"/></summary>
-    public async Task PrepareAsync(Comic? comic)
+    /// <summary>The comic whose pages are searched</summary>
+    public void Prepare(Comic? comic)
     {
-        var version = ++_prepareVersion;
         if (!ReferenceEquals(_comic, comic))
         {
             Message = null;
         }
         _comic = comic;
-        ComicBarcode? stored = null;
-        if (comic is not null)
-        {
-            try
-            {
-                stored = await _barcodeService.GetAsync(comic.Id);
-            }
-            catch (Exception ex)
-            {
-                Logger.Info($"No stored barcode for {comic.FilePath}: {ex.Message}");
-            }
-        }
-        if (version == _prepareVersion)
-        {
-            Show(stored?.Code, stored?.Isbn);
-        }
-    }
-
-    private void Show(string? code, string? isbn)
-    {
-        Code = code;
-        Display = code is null ? null : isbn is not null ? $"ISBN {isbn}" : code;
     }
 
     private bool CanRead() => !IsReading;
@@ -123,7 +80,7 @@ public sealed partial class ComicBarcodeViewModel : ObservableObject
             {
                 return;
             }
-            var (code, isbn) = (found?.Stored, found?.Isbn);
+            var code = found?.Stored;
             if (code is null && _textService.IsReady)
             {
                 Message = Loc.Instance.ReadingImprintPage;
@@ -132,9 +89,8 @@ public sealed partial class ComicBarcodeViewModel : ObservableObject
                 {
                     return;
                 }
-                (code, isbn) = (text?.Code, text?.Isbn);
+                code = text?.Code;
             }
-            Show(code, isbn);
             Message = code is not null ? null : _textService.IsReady ? Loc.Instance.NoBarcodeOrImprintFound : Loc.Instance.NoBarcodeFound;
             if (code is not null)
             {

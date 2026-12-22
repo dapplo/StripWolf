@@ -18,6 +18,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System.Globalization;
+using System.Text;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
 using SixLabors.ImageSharp;
@@ -378,6 +379,37 @@ public class LibraryService
             _ => await _comicConverter.ExtractComicInfoAsync(filePath)
         };
     }
+
+    /// <summary>
+    /// The details of a comic as every part of the app shows them, see <see cref="ComicDetails"/>. An unreadable comic file is no error:
+    /// the library still knows the comic. (<see cref="GetComicInfoAsync"/> is only what the file itself says, for its page types)
+    /// </summary>
+    public async Task<ComicInfo> GetComicDetailsAsync(Comic comic)
+    {
+        // the object can be older than the library: details are filled in the background
+        var current = comic.Id == 0 ? comic : await _databaseService.GetComicAsync(comic.Id) ?? comic;
+        var saved = comic.Id == 0 ? null : await _databaseService.GetSavedComicInfoAsync(comic.Id);
+        var info = saved is null ? null : ComicInfoXmlService.Read(new MemoryStream(Encoding.UTF8.GetBytes(saved.Xml)));
+        var isSavedInApp = info is not null;
+        if (info is null && !string.IsNullOrEmpty(current.FilePath))
+        {
+            try
+            {
+                info = await GetComicInfoAsync(current.FilePath);
+            }
+            catch (Exception ex)
+            {
+                Logger.Info($"No ComicInfo.xml read from {current.FilePath}: {ex.Message}");
+            }
+        }
+        var barcode = comic.Id == 0 ? null : await _databaseService.GetComicBarcodeAsync(comic.Id);
+        var lookup = comic.Id == 0 ? null : ComicLookupService.FromStored(await _databaseService.GetComicLookupAsync(comic.Id));
+        return ComicDetails.Merge(current, info, isSavedInApp, barcode?.Code, lookup);
+    }
+
+    /// <summary>The details of the library's comic with this file, null when the library doesn't have it</summary>
+    public async Task<ComicInfo?> GetComicDetailsAsync(string filePath) =>
+        await _databaseService.GetComicByFilePathAsync(filePath) is { } comic ? await GetComicDetailsAsync(comic) : null;
 
     /// <summary>
     /// Imports a local comic file into the library
@@ -964,12 +996,10 @@ public class LibraryService
     }
 
     /// <summary>
-    /// Updates reading progress for a comic
-    /// </summary>
-    /// <summary>
     /// Updates comic metadata in the database and persists it to the ComicInfo.xml file within the archive.
     /// </summary>
-    public async Task UpdateComicMetadataAsync(Comic comic, ComicInfo comicInfo)
+    /// <returns>False when the comic file can't take the details (only a CBZ can): the app keeps them all itself then</returns>
+    public async Task<bool> UpdateComicMetadataAsync(Comic comic, ComicInfo comicInfo)
     {
         // 1. Update the comic object and database
         comic.Title = !string.IsNullOrWhiteSpace(comicInfo.Title) ? comicInfo.Title : comic.Title;
@@ -987,13 +1017,21 @@ public class LibraryService
 
         await _databaseService.SaveComicAsync(comic);
 
-        // 2. Persist to the file if it's a ZIP/CBZ
-        if (comic.Format == ComicFormat.Cbz)
+        // 2. Keep the complete details, the Comic has no field for all of them. A CBZ takes them itself: they stay here only when writing fails
+        using (var xml = new MemoryStream())
+        {
+            ComicInfoXmlService.Write(xml, comicInfo);
+            await _databaseService.SaveSavedComicInfoAsync(new SavedComicInfo { ComicId = comic.Id, Xml = Encoding.UTF8.GetString(xml.ToArray()) });
+        }
+        var isWrittenToFile = comic.Format == ComicFormat.Cbz;
+        if (isWrittenToFile)
         {
             await WriteComicInfoAsync(comic.FilePath, comicInfo);
+            await _databaseService.DeleteSavedComicInfoAsync(comic.Id);
         }
 
         OnLibraryChanged();
+        return isWrittenToFile;
     }
 
     /// <summary>

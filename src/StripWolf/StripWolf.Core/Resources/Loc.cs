@@ -808,6 +808,7 @@ public class Loc : INotifyPropertyChanged
     public string LookupNeedsCode => GetString();
     public string LookupNeedsMetron => GetString();
     public string LookupFailed => GetString();
+    public string MetadataSavedInAppOnly => GetString();
     public string LookUpDetailsEnabled => GetString();
     public string LookUpDetailsDisabled => GetString();
     public string LookUpDetailsDescription => GetString();
