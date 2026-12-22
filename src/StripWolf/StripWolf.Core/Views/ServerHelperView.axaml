@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StripWolf.Core.ViewModels"
+             xmlns:controls="using:StripWolf.Core.Controls"
+             xmlns:res="using:StripWolf.Core.Resources"
+             x:Class="StripWolf.Core.Views.ServerHelperView"
+             x:DataType="vm:ServerHelperViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="Gray"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="16">
+    <Border Background="#FFEBEE" CornerRadius="8" Padding="12"
+            IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <TextBlock Text="{Binding Problem}" Foreground="#C62828" TextWrapping="Wrap"/>
+    </Border>
+
+    <!-- No server yet: address and code -->
+    <StackPanel Spacing="12" IsVisible="{Binding IsUnpaired}">
+      <TextBlock Text="{Binding HelpServerIntro, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap"/>
+      <StackPanel Spacing="4">
+        <TextBlock Classes="label" Text="{Binding HelpServerAddress, Source={x:Static res:Loc.Instance}}"/>
+        <TextBox x:Name="AddressBox" Text="{Binding Address}" PlaceholderText="http://nas:25600"/>
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <TextBlock Classes="label" Text="{Binding HelpServerCode, Source={x:Static res:Loc.Instance}}"/>
+        <TextBox x:Name="CodeBox" Text="{Binding Code}" MaxWidth="320" HorizontalAlignment="Left" Width="240"/>
+        <TextBlock Classes="hint" Text="{Binding HelpServerCodeHint, Source={x:Static res:Loc.Instance}}"/>
+      </StackPanel>
+      <StackPanel Spacing="4" IsVisible="{Binding CanReadText}">
+        <CheckBox IsChecked="{Binding ReadText}">
+          <TextBlock Text="{Binding HelpServerReadText, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap"/>
+        </CheckBox>
+        <TextBlock Classes="hint" Text="{Binding ReadTextHint}"/>
+      </StackPanel>
+      <Button Classes="accent" Command="{Binding PairCommand}" Content="{Binding HelpServerConnect, Source={x:Static res:Loc.Instance}}"/>
+    </StackPanel>
+
+    <TextBlock Text="{Binding Heading}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+               IsVisible="{Binding Heading, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+    <!-- What it does -->
+    <StackPanel Spacing="12" IsVisible="{Binding IsRunning}">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="label" Text="{Binding Phase}"/>
+        <TextBlock Classes="hint" Text="{Binding PhaseHint}" IsVisible="{Binding PhaseHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <TextBlock Classes="hint" Text="{Binding TextStatus}" IsVisible="{Binding TextStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      </StackPanel>
+
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button Command="{Binding PauseOrResumeCommand}" Content="{Binding PauseLabel}"/>
+        <ComboBox ItemsSource="{Binding Speeds}" SelectedItem="{Binding SelectedSpeed}" MinWidth="240"
+                  AutomationProperties.Name="{Binding HelpServerSpeed, Source={x:Static res:Loc.Instance}}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ServerHelperSpeed">
+              <TextBlock Text="{Binding Label}"/>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </WrapPanel>
+
+      <StackPanel Spacing="2">
+        <TextBlock Text="{Binding Done}" TextWrapping="Wrap"/>
+        <TextBlock Classes="hint" Text="{Binding Pace}" IsVisible="{Binding Pace, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <TextBlock Classes="hint" Text="{Binding Source}" IsVisible="{Binding Source, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      </StackPanel>
+
+      <StackPanel Spacing="4" IsVisible="{Binding Minutes.Count}">
+        <TextBlock Classes="hint" Text="{Binding HelpServerMinutes, Source={x:Static res:Loc.Instance}}"/>
+        <controls:MinuteBars Values="{Binding Minutes}" Fill="{DynamicResource SystemAccentColor}" Height="48"/>
+      </StackPanel>
+
+      <StackPanel Spacing="4" IsVisible="{Binding Left.Count}">
+        <TextBlock Classes="label" Text="{Binding HelpServerLeft, Source={x:Static res:Loc.Instance}}"/>
+        <ItemsControl ItemsSource="{Binding Left}"/>
+      </StackPanel>
+
+      <StackPanel Spacing="4" IsVisible="{Binding Searches.Count}">
+        <TextBlock Classes="label" Text="{Binding HelpServerNow, Source={x:Static res:Loc.Instance}}"/>
+        <ItemsControl ItemsSource="{Binding Searches}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ServerHelperSearch">
+              <Grid ColumnDefinitions="180,*" ColumnSpacing="8">
+                <TextBlock Text="{Binding Step}" Foreground="Gray" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="1" Text="{Binding File}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding File}"/>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <StackPanel Spacing="4" IsVisible="{Binding Last.Count}">
+        <TextBlock Classes="label" Text="{Binding HelpServerLast, Source={x:Static res:Loc.Instance}}"/>
+        <ItemsControl ItemsSource="{Binding Last}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Where the server's folders are on this computer -->
+    <StackPanel Spacing="12" IsVisible="{Binding !IsUnpaired}">
+      <Separator IsVisible="{Binding IsRunning}"/>
+      <StackPanel Spacing="4">
+        <TextBlock Classes="label" Text="{Binding HelpServerFolders, Source={x:Static res:Loc.Instance}}"/>
+        <TextBlock Classes="hint" Text="{Binding HelpServerFoldersHint, Source={x:Static res:Loc.Instance}}"/>
+      </StackPanel>
+      <ItemsControl x:Name="FolderList" ItemsSource="{Binding Folders}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ServerHelperFolder">
+            <StackPanel Spacing="4" Margin="0,0,0,12">
+              <TextBlock Classes="label" Text="{Binding Label}"/>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox Text="{Binding Local}"/>
+                <Button Grid.Column="1" VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                        Command="{Binding $parent[ItemsControl].((vm:ServerHelperViewModel)DataContext).BrowseCommand}" CommandParameter="{Binding}"
+                        Content="{Binding HelpServerBrowse, Source={x:Static res:Loc.Instance}}"/>
+              </Grid>
+              <TextBlock Classes="hint" Text="{Binding Server, StringFormat='→ {0}'}"/>
+              <TextBlock Text="{Binding HelpServerFolderMissing, Source={x:Static res:Loc.Instance}}" Foreground="#C62828" FontSize="12"
+                         IsVisible="{Binding IsMissing}"/>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Classes="hint" Text="{Binding FoldersMessage}" IsVisible="{Binding FoldersMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button Command="{Binding SaveFoldersCommand}" IsVisible="{Binding Folders.Count}" Content="{Binding HelpServerSaveFolders, Source={x:Static res:Loc.Instance}}"/>
+        <Button Command="{Binding AskLeaveCommand}" IsVisible="{Binding !IsLeaving}" Content="{Binding HelpServerLeave, Source={x:Static res:Loc.Instance}}"/>
+      </WrapPanel>
+      <StackPanel Spacing="8" IsVisible="{Binding IsLeaving}">
+        <TextBlock Text="{Binding HelpServerLeaveConfirm, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap"/>
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <Button Command="{Binding LeaveCommand}" Content="{Binding HelpServerLeave, Source={x:Static res:Loc.Instance}}"/>
+          <Button Command="{Binding CancelLeaveCommand}" Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}"/>
+        </WrapPanel>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>
