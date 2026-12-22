@@ -360,104 +360,26 @@
 
           <ScrollViewer Grid.Row="1" Padding="24,0,24,24">
             <StackPanel Spacing="16">
-              <Grid ColumnDefinitions="150,*">
-                <!-- Cover -->
-                <Border Grid.Column="0" CornerRadius="4" ClipToBounds="True" Background="#111" Height="200"
-                        IsVisible="{Binding !BookCover.ShowsBook}">
-                  <Panel>
-                    <Image Source="/Assets/Logo.png"
-                           Width="72" Height="72"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           Opacity="0.28"/>
-                    <!-- AsyncImage decodes off the UI thread and shares the cover cache with the library -->
-                    <controls:AsyncImage SourceUrl="{Binding ComicCoverPath}" Stretch="Uniform" PlaceholderBrush="Transparent"/>
-                  </Panel>
-                </Border>
-                <!-- The cover as a 3D book (setting "Covers as 3D books"), over the flat one: drag or tap to turn it -->
-                <views:BookCoverView Grid.Column="0" Height="200" DataContext="{Binding BookCover}"/>
+              <!-- The same as in the library, white on the reader's dark panel -->
+              <views:ComicDetailsView DataContext="{Binding Details}" Foreground="White"/>
 
-                <!-- Basic Meta -->
-                <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
-                  <TextBlock Text="{Binding ComicTitleDisplay}" FontSize="20" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+              <StackPanel IsVisible="{Binding KomgaSyncStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding KomgaSyncStatus, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="#888"/>
+                <TextBlock Text="{Binding KomgaSyncStatus}" FontSize="14" Foreground="#CCC"/>
+              </StackPanel>
 
-                  <StackPanel IsVisible="{Binding SeriesDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                    <TextBlock Text="{Binding SectionSeries, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="#888"/>
-                    <TextBlock Text="{Binding SeriesDisplay}" FontSize="16" Foreground="White"/>
-                  </StackPanel>
-
-                  <StackPanel IsVisible="{Binding KomgaSyncStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                    <TextBlock Text="{Binding KomgaSyncStatus, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="#888"/>
-                    <TextBlock Text="{Binding KomgaSyncStatus}" FontSize="14" Foreground="#CCC"/>
-                  </StackPanel>
-
-                  <Grid ColumnDefinitions="*,*">
-                    <StackPanel Grid.Column="0">
-                       <TextBlock Text="{Binding Number, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="#888"/>
-                       <TextBlock Text="{Binding ComicNumberDisplay}" FontSize="16" Foreground="White"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1">
-                       <TextBlock Text="{Binding Pages, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="#888"/>
-                       <TextBlock Text="{Binding ComicPageCountDisplay}" FontSize="16" Foreground="White"/>
-                    </StackPanel>
-                  </Grid>
-
-                  <Grid ColumnDefinitions="*,*">
-                    <StackPanel Grid.Column="0" IsVisible="{Binding ComicFormatDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                       <TextBlock Text="{Binding Format, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="#888"/>
-                       <TextBlock Text="{Binding ComicFormatDisplay}" FontSize="14" Foreground="White"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" IsVisible="{Binding FormattedFileSize, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                       <TextBlock Text="{Binding FileSize, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="#888"/>
-                       <TextBlock Text="{Binding FormattedFileSize}" FontSize="14" Foreground="White"/>
-                    </StackPanel>
-                  </Grid>
-
-                  <Button
-                          Command="{Binding ViewSeriesOnKomgaCommand}"
-                          Background="#444" Foreground="White"
-                          HorizontalAlignment="Stretch" Padding="12,8" Margin="0,8,0,0">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                      <Image Source="{StaticResource Icon.Online}" Width="18" Height="18" VerticalAlignment="Center"/>
-                      <TextBlock Text="{Binding ViewSeriesOnKomga, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <Button.IsVisible>
-                       <Binding Path="HasKomgaSeriesLink"/>
-                    </Button.IsVisible>
-                  </Button>
+              <Button
+                      Command="{Binding ViewSeriesOnKomgaCommand}"
+                      Background="#444" Foreground="White"
+                      HorizontalAlignment="Stretch" Padding="12,8" Margin="0,8,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Image Source="{StaticResource Icon.Online}" Width="18" Height="18" VerticalAlignment="Center"/>
+                  <TextBlock Text="{Binding ViewSeriesOnKomga, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
                 </StackPanel>
-              </Grid>
-
-              <Separator Background="#333" IsVisible="{Binding ComicInfo, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-
-              <!-- Metadata from ComicInfo -->
-              <StackPanel Spacing="8" IsVisible="{Binding ComicInfo, Converter={x:Static ObjectConverters.IsNotNull}}">
-                 <StackPanel IsVisible="{Binding AuthorsDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                   <TextBlock Text="{Binding Creators, Source={x:Static res:Loc.Instance}}" Foreground="#888" FontSize="12"/>
-                   <TextBlock Text="{Binding AuthorsDisplay}" Foreground="White" TextWrapping="Wrap"/>
-                 </StackPanel>
-
-                 <StackPanel IsVisible="{Binding ComicInfoPublisher, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                    <TextBlock Text="{Binding Publisher, Source={x:Static res:Loc.Instance}}" Foreground="#888" FontSize="12"/>
-                   <TextBlock Text="{Binding ComicInfoPublisher}" Foreground="White"/>
-                 </StackPanel>
-
-                  <Grid ColumnDefinitions="*,*" Margin="0,8,0,0">
-                   <StackPanel Grid.Column="0" IsVisible="{Binding ComicInfoGenre, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                     <TextBlock Text="{Binding Genre, Source={x:Static res:Loc.Instance}}" Foreground="#888" FontSize="12"/>
-                     <TextBlock Text="{Binding ComicInfoGenre}" Foreground="White" TextWrapping="Wrap"/>
-                    </StackPanel>
-                   <StackPanel Grid.Column="1" IsVisible="{Binding ComicInfoLanguageIso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                     <TextBlock Text="{Binding Language, Source={x:Static res:Loc.Instance}}" Foreground="#888" FontSize="12"/>
-                     <TextBlock Text="{Binding ComicInfoLanguageIso}" Foreground="White"/>
-                    </StackPanel>
-                  </Grid>
-
-                 <StackPanel IsVisible="{Binding ComicInfoTags, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                    <TextBlock Text="{Binding Tags, Source={x:Static res:Loc.Instance}}" Foreground="#888" FontSize="12"/>
-                    <TextBlock Text="{Binding ComicInfoTags}" Foreground="White" TextWrapping="Wrap"/>
-                  </StackPanel>
-               </StackPanel>
+                <Button.IsVisible>
+                   <Binding Path="HasKomgaSeriesLink"/>
+                </Button.IsVisible>
+              </Button>
 
               <Separator Background="#333"/>
 
@@ -502,14 +424,6 @@
                            IsVisible="{Binding PanelActionMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
               </StackPanel>
 
-              <Separator Background="#333" IsVisible="{Binding ComicInfoSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
-               <!-- Summary -->
-               <StackPanel IsVisible="{Binding ComicInfoSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                 <TextBlock Text="{Binding Summary, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="#888" Margin="0,0,0,4"/>
-                <TextBlock Text="{Binding ComicInfoSummary}" TextWrapping="Wrap" Foreground="White" FontSize="14" Opacity="0.9"/>
-               </StackPanel>
-
               <!-- Actions -->
               <StackPanel Spacing="8" Margin="0,8,0,0">
                 <Button Content="{Binding ContinueReadingAction, Source={x:Static res:Loc.Instance}}" Background="{DynamicResource SystemAccentColor}" Foreground="White"
@@ -540,6 +454,6 @@
     </Panel>
 
     <!-- The 3D book full screen (magnifier in the comic information) -->
-    <views:BookFullScreenView ZIndex="110" DataContext="{Binding BookCover}"/>
+    <views:BookFullScreenView ZIndex="110" DataContext="{Binding Details.BookCover}"/>
   </Grid>
 </UserControl>

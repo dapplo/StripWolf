@@ -311,6 +311,17 @@ public partial class Comic : ObservableObject
             : string.Format(Loc.Instance.TotalPagesDisplay, PageCount);
 
     [SQLite.Ignore]
+    public string FileSizeDisplay
+    {
+        get
+        {
+            string[] units = ["B", "KB", "MB", "GB", "TB"];
+            var unit = FileSize <= 0 ? 0 : Math.Min((int)Math.Log(FileSize, 1024), units.Length - 1);
+            return $"{FileSize / Math.Pow(1024, unit):0.##} {units[unit]}";
+        }
+    }
+
+    [SQLite.Ignore]
     public string FormatDisplay => Format.ToString().ToUpperInvariant();
 
     public void RefreshLocalization()

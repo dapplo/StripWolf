@@ -91,6 +91,9 @@ public class DatabaseService : IAsyncDisposable
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(ComicLookup))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(StoredComicInfo))]
     private async Task<SQLiteAsyncConnection> GetDatabaseAsync()
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
@@ -144,6 +147,7 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<PanelFix>();
             await _database.CreateTableAsync<ComicBarcode>();
             await _database.CreateTableAsync<ComicLookup>();
+            await _database.CreateTableAsync<StoredComicInfo>();
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_FilePath ON Comic(FilePath)");
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_EpubConversionState_Status ON EpubConversionState(Status)");
 
@@ -302,6 +306,7 @@ public class DatabaseService : IAsyncDisposable
         await db.ExecuteAsync("DELETE FROM PanelFix WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM ComicBarcode WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM ComicLookup WHERE ComicId = ?", comic.Id);
+        await db.ExecuteAsync("DELETE FROM StoredComicInfo WHERE ComicId = ?", comic.Id);
         return await db.DeleteAsync(comic);
     }
 
@@ -446,6 +451,27 @@ public class DatabaseService : IAsyncDisposable
         return await db.QueryAsync<ComicBarcode>(
             "SELECT b.* FROM ComicBarcode b JOIN Comic c ON c.Id = b.ComicId WHERE c.Source = ? AND b.Code IS NOT NULL ORDER BY b.ComicId DESC",
             (int)ComicSource.Local);
+    }
+
+    /// <summary>The ComicInfo.xml kept for a comic whose file cannot take it, null when there is none</summary>
+    public async Task<string?> GetStoredComicInfoAsync(int comicId)
+    {
+        var db = await GetDatabaseAsync();
+        return (await db.FindAsync<StoredComicInfo>(comicId))?.Xml;
+    }
+
+    /// <summary>Keeps the ComicInfo.xml of a comic whose file cannot take it; null removes it</summary>
+    public async Task SaveStoredComicInfoAsync(int comicId, string? xml)
+    {
+        var db = await GetDatabaseAsync();
+        if (xml is null)
+        {
+            await db.ExecuteAsync("DELETE FROM StoredComicInfo WHERE ComicId = ?", comicId);
+        }
+        else
+        {
+            await db.InsertOrReplaceAsync(new StoredComicInfo { ComicId = comicId, Xml = xml });
+        }
     }
 
     public async Task<ComicLookup?> GetComicLookupAsync(int comicId)

@@ -167,7 +167,7 @@ public sealed class ServerUploadService
         string? gtin = null;
         try
         {
-            gtin = (await _libraryService.GetComicInfoAsync(comic.FilePath))?.GTIN;
+            gtin = (await _libraryService.GetComicInfoAsync(comic))?.GTIN;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -219,18 +219,16 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
     public System.Windows.Input.ICommand? LookUpDetailsCommand => (DataContext as LibraryViewModel)?.LookUpDetailsCommand;
 
-    public System.Windows.Input.ICommand? OpenCatalogueCommand => (DataContext as LibraryViewModel)?.OpenCatalogueCommand;
-
-    public ComicBookCoverViewModel? BookCover => (DataContext as LibraryViewModel)?.BookCover;
+    public ComicDetailsViewModel? Details => (DataContext as LibraryViewModel)?.Details;
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
         if (e.Key == Key.Escape && DataContext is LibraryViewModel vm)
         {
-            if (vm.BookCover.IsFullScreen)
+            if (vm.Details.BookCover.IsFullScreen)
             {
-                vm.BookCover.CloseFullScreenCommand.Execute(null);
+                vm.Details.BookCover.CloseFullScreenCommand.Execute(null);
                 e.Handled = true;
             }
             else if (vm.IsShareOpen)
@@ -322,8 +320,7 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
         OnPropertyChanged(nameof(Barcode));
         OnPropertyChanged(nameof(Lookup));
         OnPropertyChanged(nameof(LookUpDetailsCommand));
-        OnPropertyChanged(nameof(OpenCatalogueCommand));
-        OnPropertyChanged(nameof(BookCover));
+        OnPropertyChanged(nameof(Details));
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)

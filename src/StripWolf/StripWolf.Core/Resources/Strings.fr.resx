@@ -1470,6 +1470,9 @@
   <data name="ChooseReadListFor" xml:space="preserve">
     <value>Choisissez une liste de lecture pour {0}</value>
   </data>
+  <data name="DetailsKeptInApp" xml:space="preserve">
+    <value>Enregistré dans StripWolf. Un fichier {0} ne peut pas être modifié, les informations ne sont donc pas dans le fichier lui-même. « {1} » crée une copie qui les contient.</value>
+  </data>
   <data name="EditorEditComic" xml:space="preserve">
     <value>Modifier en CBZ…</value>
   </data>
