@@ -788,4 +788,13 @@ public class Loc : INotifyPropertyChanged
     public string ReadBarcodesEnabled => GetString();
     public string ReadBarcodesDisabled => GetString();
     public string ReadBarcodesDescription => GetString();
+    public string RecentCountNew => GetString();
+    public string RecentNewSince => GetString();
+    public string RecentMarkSeen => GetString();
+    public string RecentMarkSeenHint => GetString();
+    public string RecentMarkedSeen => GetString();
+    public string RecentListsFailed => GetString();
+    public string PagerRange => GetString();
+    public string PagerPrevious => GetString();
+    public string PagerNext => GetString();
 }

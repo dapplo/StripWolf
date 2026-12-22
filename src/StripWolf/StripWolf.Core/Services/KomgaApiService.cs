@@ -1442,6 +1442,11 @@ public partial class KomgaApiService : IDisposable
     }
 
     /// <summary>
+    /// Reads the capabilities of a StripWolf Server again the next time they are asked for, e.g. because it was updated
+    /// </summary>
+    public void ForgetStripWolfCapabilities() => _stripWolfCapabilities = null;
+
+    /// <summary>
     /// Finds out once whether a server stored before its type was asked (<see cref="ServerType.Unknown"/>) is a StripWolf
     /// Server, so the type can be saved with the server: <c>GET api/stripwolf/v1/capabilities</c> answers 200 with
     /// <c>"server": "StripWolf"</c> there; a 404 or any other answer means Komga. 401/403, 408/429, server errors and connection

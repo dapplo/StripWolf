@@ -2329,4 +2329,31 @@
   <data name="ShowBookFullScreen" xml:space="preserve">
     <value>Boek schermvullend tonen</value>
   </data>
+  <data name="RecentCountNew" xml:space="preserve">
+    <value>{0} nieuw</value>
+  </data>
+  <data name="RecentNewSince" xml:space="preserve">
+    <value>Nieuw sinds {0}</value>
+  </data>
+  <data name="RecentMarkSeen" xml:space="preserve">
+    <value>Als gezien markeren</value>
+  </data>
+  <data name="RecentMarkSeenHint" xml:space="preserve">
+    <value>Eenmaal als gezien gemarkeerd tonen de recent toegevoegde boeken en series alleen nog wat later komt.</value>
+  </data>
+  <data name="RecentMarkedSeen" xml:space="preserve">
+    <value>Als gezien gemarkeerd. Nieuwe strips verschijnen hier weer.</value>
+  </data>
+  <data name="RecentListsFailed" xml:space="preserve">
+    <value>De recent toegevoegde strips konden niet worden bijgewerkt: {0}</value>
+  </data>
+  <data name="PagerRange" xml:space="preserve">
+    <value>{0}-{1} van {2}</value>
+  </data>
+  <data name="PagerPrevious" xml:space="preserve">
+    <value>Vorige pagina</value>
+  </data>
+  <data name="PagerNext" xml:space="preserve">
+    <value>Volgende pagina</value>
+  </data>
 </root>

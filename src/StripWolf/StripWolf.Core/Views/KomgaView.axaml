@@ -240,6 +240,23 @@
       </Border>
     </DataTemplate>
 
+    <!-- Previous / next page of a home section -->
+    <DataTemplate x:Key="SectionPagerTemplate" x:DataType="vm:SectionPagerViewModel">
+      <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,12,0,0" IsVisible="{Binding HasPages}">
+        <Button Command="{Binding PreviousCommand}" Click="OnSectionPageClicked" Padding="12,8"
+                ToolTip.Tip="{Binding PagerPrevious, Source={x:Static res:Loc.Instance}}"
+                AutomationProperties.Name="{Binding PagerPrevious, Source={x:Static res:Loc.Instance}}">
+          <Image Source="{StaticResource Icon.Prev}" Width="20" Height="20"/>
+        </Button>
+        <TextBlock Text="{Binding RangeText}" VerticalAlignment="Center"/>
+        <Button Command="{Binding NextCommand}" Click="OnSectionPageClicked" Padding="12,8"
+                ToolTip.Tip="{Binding PagerNext, Source={x:Static res:Loc.Instance}}"
+                AutomationProperties.Name="{Binding PagerNext, Source={x:Static res:Loc.Instance}}">
+          <Image Source="{StaticResource Icon.Next}" Width="20" Height="20"/>
+        </Button>
+      </StackPanel>
+    </DataTemplate>
+
     <DataTemplate x:Key="ReadListCardTemplate" x:DataType="komga:KomgaReadListDisplay">
       <Button Padding="0" Background="Transparent"
               Command="{Binding SelectReadListCommand, ElementName=Root}"
@@ -571,6 +588,43 @@
 
             <!-- Main Content (hidden when searching) -->
             <StackPanel Spacing="16" IsVisible="{Binding !IsSearching}">
+              <!-- StripWolf Server: the recently added books and series only show what is new since the user marked them as seen -->
+              <StackPanel Spacing="8">
+                <StackPanel.IsVisible>
+                  <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="ShowRecentSeenBar"/>
+                    <Binding Path="SelectedLibrary" Converter="{x:Static ObjectConverters.IsNull}"/>
+                    <Binding Path="SelectedReadList" Converter="{x:Static ObjectConverters.IsNull}"/>
+                    <Binding Path="SelectedSeries" Converter="{x:Static ObjectConverters.IsNull}"/>
+                  </MultiBinding>
+                </StackPanel.IsVisible>
+                <Border CornerRadius="8" Padding="12,8" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+                        IsVisible="{Binding CanUndoRecentSeen}">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Text="{Binding RecentMarkedSeen, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Command="{Binding UndoRecentSeenCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Image Source="{StaticResource Icon.Undo}" Width="18" Height="18" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Undo, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                </Border>
+                <Border CornerRadius="8" Padding="12,8" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+                        IsVisible="{Binding CanMarkRecentSeen}">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Text="{Binding RecentSinceText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Command="{Binding MarkRecentSeenCommand}"
+                            ToolTip.Tip="{Binding RecentMarkSeenHint, Source={x:Static res:Loc.Instance}}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Image Source="{StaticResource Icon.Read}" Width="18" Height="18" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding RecentMarkSeen, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                </Border>
+              </StackPanel>
+
               <!-- Libraries and Read Lists (shown when nothing is selected) -->
               <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
                 <Grid.IsVisible>
@@ -619,28 +673,42 @@
                 <Expander Grid.Row="{Binding RecentBooksSection.Order}" IsVisible="{Binding ShowRecentBooksSection}"
                           IsExpanded="{Binding RecentBooksSection.IsExpanded}">
                   <Expander.Header>
-                    <TextBlock Text="{Binding SectionRecentlyAddedBooks, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding SectionRecentlyAddedBooks, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold"/>
+                      <TextBlock Text="{Binding RecentBooksPager.NewText}" Foreground="Gray" VerticalAlignment="Center"/>
+                    </StackPanel>
                   </Expander.Header>
-                  <repeater:ItemsRepeater ItemsSource="{Binding RecentlyAddedBooks}" ItemTemplate="{StaticResource BookCardTemplate}" Margin="0,8,0,0"
-                                          ElementPrepared="OnCardElementPrepared" ElementClearing="OnCardElementClearing">
-                    <repeater:ItemsRepeater.Layout>
-                      <layout:UniformGridLayout Orientation="Horizontal" MinItemWidth="150" MinColumnSpacing="12" MinRowSpacing="12"/>
-                    </repeater:ItemsRepeater.Layout>
-                  </repeater:ItemsRepeater>
+                  <StackPanel>
+                    <repeater:ItemsRepeater ItemsSource="{Binding RecentlyAddedBooks}" ItemTemplate="{StaticResource BookCardTemplate}" Margin="0,8,0,0"
+                                            ElementPrepared="OnCardElementPrepared" ElementClearing="OnCardElementClearing">
+                      <repeater:ItemsRepeater.Layout>
+                        <layout:UniformGridLayout Orientation="Horizontal" MinItemWidth="150" MinColumnSpacing="12" MinRowSpacing="12"/>
+                      </repeater:ItemsRepeater.Layout>
+                    </repeater:ItemsRepeater>
+                    <ContentControl Content="{Binding RecentBooksPager}" ContentTemplate="{StaticResource SectionPagerTemplate}"
+                                    HorizontalContentAlignment="Center"/>
+                  </StackPanel>
                 </Expander>
                 
                 <!-- Recently Added Series Section -->
                 <Expander Grid.Row="{Binding RecentSeriesSection.Order}" IsVisible="{Binding ShowRecentSeriesSection}"
                           IsExpanded="{Binding RecentSeriesSection.IsExpanded}">
                   <Expander.Header>
-                    <TextBlock Text="{Binding SectionRecentlyAddedSeries, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding SectionRecentlyAddedSeries, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold"/>
+                      <TextBlock Text="{Binding RecentSeriesPager.NewText}" Foreground="Gray" VerticalAlignment="Center"/>
+                    </StackPanel>
                   </Expander.Header>
-                  <repeater:ItemsRepeater ItemsSource="{Binding RecentlyAddedSeries}" ItemTemplate="{StaticResource SeriesCardTemplate}" Margin="0,8,0,0"
-                                          ElementPrepared="OnCardElementPrepared" ElementClearing="OnCardElementClearing">
-                    <repeater:ItemsRepeater.Layout>
-                      <layout:UniformGridLayout Orientation="Horizontal" MinItemWidth="150" MinColumnSpacing="12" MinRowSpacing="12"/>
-                    </repeater:ItemsRepeater.Layout>
-                  </repeater:ItemsRepeater>
+                  <StackPanel>
+                    <repeater:ItemsRepeater ItemsSource="{Binding RecentlyAddedSeries}" ItemTemplate="{StaticResource SeriesCardTemplate}" Margin="0,8,0,0"
+                                            ElementPrepared="OnCardElementPrepared" ElementClearing="OnCardElementClearing">
+                      <repeater:ItemsRepeater.Layout>
+                        <layout:UniformGridLayout Orientation="Horizontal" MinItemWidth="150" MinColumnSpacing="12" MinRowSpacing="12"/>
+                      </repeater:ItemsRepeater.Layout>
+                    </repeater:ItemsRepeater>
+                    <ContentControl Content="{Binding RecentSeriesPager}" ContentTemplate="{StaticResource SectionPagerTemplate}"
+                                    HorizontalContentAlignment="Center"/>
+                  </StackPanel>
                 </Expander>
                 
                 <!-- Libraries List -->

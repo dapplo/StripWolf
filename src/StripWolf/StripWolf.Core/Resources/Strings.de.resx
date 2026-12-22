@@ -2319,4 +2319,31 @@
   <data name="ShowBookFullScreen" xml:space="preserve">
     <value>Buch im Vollbild zeigen</value>
   </data>
+  <data name="RecentCountNew" xml:space="preserve">
+    <value>{0} neu</value>
+  </data>
+  <data name="RecentNewSince" xml:space="preserve">
+    <value>Neu seit {0}</value>
+  </data>
+  <data name="RecentMarkSeen" xml:space="preserve">
+    <value>Als gesehen markieren</value>
+  </data>
+  <data name="RecentMarkSeenHint" xml:space="preserve">
+    <value>Als gesehen markiert zeigen die kürzlich hinzugefügten Bücher und Serien nur noch, was später dazukommt.</value>
+  </data>
+  <data name="RecentMarkedSeen" xml:space="preserve">
+    <value>Als gesehen markiert. Neue Comics erscheinen wieder hier.</value>
+  </data>
+  <data name="RecentListsFailed" xml:space="preserve">
+    <value>Die kürzlich hinzugefügten Comics konnten nicht aktualisiert werden: {0}</value>
+  </data>
+  <data name="PagerRange" xml:space="preserve">
+    <value>{0}-{1} von {2}</value>
+  </data>
+  <data name="PagerPrevious" xml:space="preserve">
+    <value>Vorherige Seite</value>
+  </data>
+  <data name="PagerNext" xml:space="preserve">
+    <value>Nächste Seite</value>
+  </data>
 </root>

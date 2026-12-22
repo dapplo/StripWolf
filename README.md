@@ -189,6 +189,9 @@ extras:
   `http://` addresses (the code and the key would travel unencrypted).
 - **Faster progress sync**: reading progress made offline is sent in one request (last change wins), instead of one request
   per book.
+- **What is new**: "Recently Added Books" and "Recently Added Series" show what was added since you last pressed **Mark as
+  seen**, from newest to oldest, page by page. The mark is kept on the server, so it counts on all your devices and in the
+  browser, and can be undone. An older StripWolf Server (and Komga) shows its latest books and series as before.
 - **Upload to server**: any comic on the device (imported, or downloaded from another server) can be sent to a StripWolf
   Server from its comic information (**Share** > "Upload to server"), into a library that takes uploads; the server files it into the
   right series. StripWolf first asks the server whether it already has the comic (the same file, ISBN or barcode) and shows
