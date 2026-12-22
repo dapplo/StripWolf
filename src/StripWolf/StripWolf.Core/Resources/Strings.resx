@@ -2311,6 +2311,36 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Reads the ISBN or UPC barcode of local comics in the background (back cover, front cover, pages 2 and 3). The comic files are not changed: a found barcode is offered as the ISBN/barcode when you edit the details.</value>
   </data>
+  <data name="ReadImprintPagesEnabled" xml:space="preserve">
+    <value>Read the ISBN from the imprint page</value>
+  </data>
+  <data name="ReadImprintPagesDisabled" xml:space="preserve">
+    <value>Don't read imprint pages</value>
+  </data>
+  <data name="ReadImprintPagesDescription" xml:space="preserve">
+    <value>For local comics without a readable barcode: finds the printed ISBN with text recognition, on this computer. Switching it on downloads the text recognition from StripWolf's GitHub page ({0} MB on disk), switching it off deletes it. The comic files are not changed.</value>
+  </data>
+  <data name="TextRecognitionDownloading" xml:space="preserve">
+    <value>Downloading the text recognition… {0} %</value>
+  </data>
+  <data name="TextRecognitionReady" xml:space="preserve">
+    <value>The text recognition is ready.</value>
+  </data>
+  <data name="TextRecognitionDownloadFailed" xml:space="preserve">
+    <value>The text recognition could not be downloaded. Switch it off and on to try again.</value>
+  </data>
+  <data name="TextRecognitionDoesNotRun" xml:space="preserve">
+    <value>The text recognition does not run on this computer: {0}</value>
+  </data>
+  <data name="TextRecognitionDoesNotRunWindows" xml:space="preserve">
+    <value>The text recognition does not run on this computer. It needs Microsoft's Visual C++ Redistributable (x64): install it and restart StripWolf. ({0})</value>
+  </data>
+  <data name="ReadingImprintPage" xml:space="preserve">
+    <value>No barcode found, reading the imprint page…</value>
+  </data>
+  <data name="NoBarcodeOrImprintFound" xml:space="preserve">
+    <value>No barcode and no printed ISBN found.</value>
+  </data>
   <data name="LookUpDetails" xml:space="preserve">
     <value>Look up details online</value>
   </data>

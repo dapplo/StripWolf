@@ -212,6 +212,13 @@ public sealed class ComicBarcodeService
 
     private async Task SaveAsync(int comicId, BarcodeResult? result, int page, bool fromComicInfo)
     {
+        if (result is null && await _databaseService.GetComicBarcodeAsync(comicId) is { FromComicInfo: false, TextVersion: > 0 } known && !fromComicInfo)
+        {
+            // still no barcode: what its text gave stays
+            known.Version = ReaderVersion;
+            await StoreTextResultAsync(known);
+            return;
+        }
         await _databaseService.SaveComicBarcodeAsync(new ComicBarcode
         {
             ComicId = comicId,
@@ -223,6 +230,13 @@ public sealed class ComicBarcodeService
             SearchedUtcTicks = DateTime.UtcNow.Ticks
         });
         Searched?.Invoke(this, comicId);
+    }
+
+    /// <summary>Stores what the text recognition found in a comic without a readable barcode (<see cref="ComicTextService"/>)</summary>
+    internal async Task StoreTextResultAsync(ComicBarcode result)
+    {
+        await _databaseService.SaveComicBarcodeAsync(result);
+        Searched?.Invoke(this, result.ComicId);
     }
 
     /// <summary>Reads the candidate pages (<see cref="BarcodePages.Candidates"/>) until one has a barcode</summary>
@@ -262,12 +276,18 @@ public sealed class ComicBarcodeService
     }
 
     /// <summary>
-    /// The barcode of one page image: decoded as 8-bit grey, reduced by halves (1/2, 1/4, 1/8) as long as its longest edge stays at
-    /// least <see cref="ComicBarcodes.MinLongEdge"/>, as StripWolf Server does (a JPEG with the scaled IDCT while decoding, so thin bars
-    /// stay sharp; other formats with a box filter after decoding). Null when the page has no barcode.
+    /// The barcode of one page image, null when it has none
     /// </summary>
     /// <exception cref="InvalidDataException">The image is too large or cannot be decoded.</exception>
-    internal static BarcodeResult? FindInImage(Stream image)
+    internal static BarcodeResult? FindInImage(Stream image) => ComicBarcodes.Find(ReadGrey(image, ComicBarcodes.MinLongEdge));
+
+    /// <summary>
+    /// A page image as 8-bit grey, reduced by halves (1/2, 1/4, 1/8) as long as its longest edge stays at least
+    /// <paramref name="minLongEdge"/>, as StripWolf Server does (a JPEG with the scaled IDCT while decoding, so thin bars and small
+    /// print stay sharp; other formats with a box filter after decoding)
+    /// </summary>
+    /// <exception cref="InvalidDataException">The image is too large or cannot be decoded.</exception>
+    internal static LuminanceImage ReadGrey(Stream image, int minLongEdge)
     {
         var start = image.Position;
         var info = Image.Identify(image);
@@ -276,7 +296,7 @@ public sealed class ComicBarcodeService
             throw new InvalidDataException($"The page is too large ({info.Width}x{info.Height})");
         }
         image.Position = start;
-        var divisor = HalvingDivisor(Math.Max(info.Width, info.Height), ComicBarcodes.MinLongEdge);
+        var divisor = HalvingDivisor(Math.Max(info.Width, info.Height), minLongEdge);
         using var grey = info.Metadata.DecodedImageFormat is JpegFormat && divisor > 1
             ? JpegDecoder.Instance.Decode<L8>(new JpegDecoderOptions
             {
@@ -292,7 +312,7 @@ public sealed class ComicBarcodeService
         {
             context.AutoOrient();
             var size = context.GetCurrentSize();
-            var left = HalvingDivisor(Math.Max(size.Width, size.Height), ComicBarcodes.MinLongEdge);
+            var left = HalvingDivisor(Math.Max(size.Width, size.Height), minLongEdge);
             if (left > 1)
             {
                 context.Resize(new ResizeOptions
@@ -305,7 +325,7 @@ public sealed class ComicBarcodeService
         });
         var pixels = new byte[grey.Width * grey.Height];
         grey.CopyPixelDataTo(MemoryMarshal.Cast<byte, L8>(pixels.AsSpan()));
-        return ComicBarcodes.Find(new LuminanceImage(pixels, grey.Width, grey.Height));
+        return new LuminanceImage(pixels, grey.Width, grey.Height);
     }
 
     /// <summary>The largest of 1, 2, 4 and 8 that keeps <paramref name="longEdge"/> at least <paramref name="minLongEdge"/></summary>

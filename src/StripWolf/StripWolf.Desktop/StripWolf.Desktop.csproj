@@ -94,6 +94,8 @@
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" />
     <PackageReference Include="Tmds.DBus.Protocol" />
     <PackageReference Include="PDFiumCore" />
+    <!-- The text recognition without ONNX Runtime's native library, which the app downloads when it is switched on -->
+    <PackageReference Include="Dapplo.StripWolf.Ocr" />
     <PackageReference Include="GitVersion.MsBuild">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

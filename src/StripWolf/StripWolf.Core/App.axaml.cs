@@ -24,6 +24,7 @@ using Avalonia.Markup.Xaml;
 using StripWolf.Core.Data;
 using StripWolf.Core.Models;
 using StripWolf.Core.Services;
+using StripWolf.Core.TextRecognition;
 using StripWolf.Core.ViewModels;
 using StripWolf.Core.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,6 +65,11 @@ public partial class App : Application
     /// Set this before Initialize() is called if you need a custom implementation (e.g., on Android).
     /// </summary>
     public static Action<IServiceCollection>? RegisterFullScreenService { get; set; }
+
+    /// <summary>
+    /// Custom registration of the text recognition engine (desktop); without it the app reads barcodes only
+    /// </summary>
+    public static Action<IServiceCollection>? RegisterTextRecognizer { get; set; }
 
     /// <summary>
     /// Action to register the platform-specific service which keeps the screen on while reading.
@@ -507,6 +513,16 @@ public partial class App : Application
         services.AddSingleton<ServerUploadService>();
         services.AddSingleton<ComicBarcodeService>();
         services.AddSingleton<ComicLookupService>();
+        if (RegisterTextRecognizer is not null)
+        {
+            RegisterTextRecognizer(services);
+        }
+        else
+        {
+            services.AddSingleton<ITextRecognizer, UnsupportedTextRecognizer>();
+        }
+        services.AddSingleton<TextRecognitionService>();
+        services.AddSingleton<ComicTextService>();
 
         // Register view models
         services.AddSingleton<ServerUploadViewModel>();

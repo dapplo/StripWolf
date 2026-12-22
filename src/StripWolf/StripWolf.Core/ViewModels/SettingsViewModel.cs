@@ -31,6 +31,7 @@ using StripWolf.Core.Data;
 using StripWolf.Core.Models;
 using StripWolf.Core.Resources;
 using StripWolf.Core.Services;
+using StripWolf.Core.TextRecognition;
 
 namespace StripWolf.Core.ViewModels;
 
@@ -61,6 +62,8 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly StripWolfPairingService _pairingService;
     private readonly ComicBarcodeService _barcodeService;
     private readonly ComicLookupService _lookupService;
+    private readonly ComicTextService _textService;
+    private readonly TextRecognitionService _textRecognition;
     
     private AppSettings? _appSettings;
     private int _nextServerId = 1;
@@ -328,6 +331,26 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _readBarcodes;
 
     [ObservableProperty]
+    private bool _readImprintPages;
+
+    /// <summary>The text recognition is part of this build and there is a download for this system</summary>
+    public bool SupportsTextRecognition => _textRecognition.IsSupported;
+
+    public string ReadImprintPagesDescription =>
+        string.Format(Resources.Loc.Instance.ReadImprintPagesDescription, Math.Round(_textRecognition.InstalledSize / 1_000_000.0));
+
+    /// <summary>What the text recognition is doing: downloading, ready, or why it does not work</summary>
+    public string? TextRecognitionStatus => _textRecognition.State switch
+    {
+        TextRecognitionState.Downloading => string.Format(Resources.Loc.Instance.TextRecognitionDownloading, (int)(_textRecognition.Progress * 100)),
+        TextRecognitionState.Ready => Resources.Loc.Instance.TextRecognitionReady,
+        TextRecognitionState.DownloadFailed => Resources.Loc.Instance.TextRecognitionDownloadFailed,
+        TextRecognitionState.DoesNotRun => string.Format(OperatingSystem.IsWindows() ? Resources.Loc.Instance.TextRecognitionDoesNotRunWindows
+            : Resources.Loc.Instance.TextRecognitionDoesNotRun, _textRecognition.Problem),
+        _ => null
+    };
+
+    [ObservableProperty]
     private bool _lookUpComicDetails;
 
     /// <summary>The user's own Google Books API key, saved when the field loses the focus</summary>
@@ -533,9 +556,14 @@ public partial class SettingsViewModel : ViewModelBase
         DatabaseService databaseService,
         StripWolfPairingService pairingService,
         ComicBarcodeService barcodeService,
-        ComicLookupService lookupService)
+        ComicLookupService lookupService,
+        ComicTextService textService,
+        TextRecognitionService textRecognition)
     {
         _lookupService = lookupService;
+        _textService = textService;
+        _textRecognition = textRecognition;
+        _textRecognition.Changed += (_, _) => Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(TextRecognitionStatus)));
         _barcodeService = barcodeService;
         _settingsService = settingsService;
         _libraryService = libraryService;
@@ -794,6 +822,7 @@ public partial class SettingsViewModel : ViewModelBase
         SkipExternalDeleteConfirmation = _appSettings.SkipExternalDeleteConfirmation;
         SyncReadProgress = _appSettings.SyncReadProgress;
         ReadBarcodes = _appSettings.ReadBarcodes;
+        ReadImprintPages = _appSettings.ReadImprintPages;
         LookUpComicDetails = _appSettings.LookUpComicDetails;
         GoogleBooksApiKey = _appSettings.CatalogueKeys.GoogleBooksApiKey;
         MetronApiToken = _appSettings.CatalogueKeys.MetronApiToken;
@@ -840,6 +869,16 @@ public partial class SettingsViewModel : ViewModelBase
                 // the search reads the settings service, which UpdateSetting changed right away
                 _barcodeService.StartBackgroundSearch();
             }
+        }
+    }
+
+    partial void OnReadImprintPagesChanged(bool value)
+    {
+        if (_appSettings is not null && _appSettings.ReadImprintPages != value)
+        {
+            UpdateSetting(s => s.ReadImprintPages = value);
+            // downloads the text recognition, or deletes it
+            _ = _textService.ApplySettingAsync();
         }
     }
 

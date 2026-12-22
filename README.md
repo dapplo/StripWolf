@@ -12,6 +12,9 @@ A cross-platform comic book reader built with Avalonia UI that supports offline 
 - **EPUB Support**: On supported platforms you can import EPUB files either by converting them to CBZ on import or by converting pages on demand while you read
 - **Extended Format Support**: Read CB7 (7-Zip) and CBT (TAR) archives natively, while solid RAR archives are automatically converted to CBZ for reliable reading
 - **ComicInfo.xml Support**: Automatically extracts and displays metadata from ComicInfo.xml files embedded in comic archives
+- **Printed ISBNs (desktop)**: Reads the ISBN from the imprint page of comics without a readable barcode, on your computer. The
+  text recognition is an optional download (13 to 19 MB, 28 to 55 MB on disk; Windows, Linux and Macs with Apple silicon), so the
+  app itself stays small
 - **Details from Online Catalogues**: Turns the ISBN or UPC barcode of a comic into its title, series, number, authors, publisher
   and summary, without a server: the national libraries of Germany, France, the Netherlands and the USA, Open Library, and with
   your own free key Metron (US comics) and Google Books. "Look up details online" when you edit a comic's details, or

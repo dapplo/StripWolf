@@ -2301,6 +2301,36 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Lee en segundo plano el código de barras ISBN o UPC de los cómics locales (contraportada, portada, páginas 2 y 3). Los archivos no se modifican: un código encontrado se propone como ISBN/código de barras al editar los detalles.</value>
   </data>
+  <data name="ReadImprintPagesEnabled" xml:space="preserve">
+    <value>Leer el ISBN de la página de créditos</value>
+  </data>
+  <data name="ReadImprintPagesDisabled" xml:space="preserve">
+    <value>No leer las páginas de créditos</value>
+  </data>
+  <data name="ReadImprintPagesDescription" xml:space="preserve">
+    <value>Para cómics locales sin código de barras legible: encuentra el ISBN impreso mediante reconocimiento de texto, en este equipo. Al activarlo se descarga el reconocimiento de texto de la página de GitHub de StripWolf ({0} MB en disco); al desactivarlo se elimina. Los archivos no se modifican.</value>
+  </data>
+  <data name="TextRecognitionDownloading" xml:space="preserve">
+    <value>Descargando el reconocimiento de texto… {0} %</value>
+  </data>
+  <data name="TextRecognitionReady" xml:space="preserve">
+    <value>El reconocimiento de texto está listo.</value>
+  </data>
+  <data name="TextRecognitionDownloadFailed" xml:space="preserve">
+    <value>No se pudo descargar el reconocimiento de texto. Desactívalo y vuelve a activarlo para intentarlo de nuevo.</value>
+  </data>
+  <data name="TextRecognitionDoesNotRun" xml:space="preserve">
+    <value>El reconocimiento de texto no funciona en este equipo: {0}</value>
+  </data>
+  <data name="TextRecognitionDoesNotRunWindows" xml:space="preserve">
+    <value>El reconocimiento de texto no funciona en este equipo. Necesita Visual C++ Redistributable (x64) de Microsoft: instálalo y reinicia StripWolf. ({0})</value>
+  </data>
+  <data name="ReadingImprintPage" xml:space="preserve">
+    <value>No se encontró ningún código de barras, leyendo la página de créditos…</value>
+  </data>
+  <data name="NoBarcodeOrImprintFound" xml:space="preserve">
+    <value>No se encontró ningún código de barras ni ISBN impreso.</value>
+  </data>
   <data name="LookUpDetails" xml:space="preserve">
     <value>Buscar los detalles en línea</value>
   </data>

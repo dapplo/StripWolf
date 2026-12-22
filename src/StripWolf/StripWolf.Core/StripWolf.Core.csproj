@@ -31,6 +31,7 @@
   
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
+    <EmbeddedResource Include="TextRecognition\download.json" LogicalName="StripWolf.TextRecognition.download.json" />
   </ItemGroup>
 
   <ItemGroup>

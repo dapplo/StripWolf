@@ -203,6 +203,12 @@ public class AppSettings
     public bool ReadBarcodes { get; set; } = true;
 
     /// <summary>
+    /// Whether the desktop app reads the ISBN printed on the imprint page of local comics without a readable barcode. Off by default:
+    /// switching it on downloads the text recognition (<see cref="TextRecognition.TextRecognitionService"/>).
+    /// </summary>
+    public bool ReadImprintPages { get; set; }
+
+    /// <summary>
     /// Whether local comics are looked up in online catalogues by the ISBN or UPC of their barcode, to fill their empty details. Off
     /// by default: it sends the codes to these catalogues.
     /// </summary>
@@ -329,6 +335,7 @@ public class AppSettings
             UnsupportedFormatHandlingMode = UnsupportedFormatHandlingMode,
             SkipExternalDeleteConfirmation = SkipExternalDeleteConfirmation,
             ReadBarcodes = ReadBarcodes,
+            ReadImprintPages = ReadImprintPages,
             LookUpComicDetails = LookUpComicDetails,
             CatalogueKeys = CatalogueKeys,
             LibrarySections = LibrarySections.Select(section => section.Clone()).ToList(),

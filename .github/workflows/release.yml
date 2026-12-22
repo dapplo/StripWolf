@@ -75,7 +75,7 @@ jobs:
         id: release_notes
         run: |
           # Get the previous tag if it exists
-          PREVIOUS_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          PREVIOUS_TAG=$(git describe --tags --match "v[0-9]*" --abbrev=0 2>/dev/null || echo "")
 
           # Generate release notes
           if [ -n "$PREVIOUS_TAG" ]; then
