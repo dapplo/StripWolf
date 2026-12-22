@@ -87,6 +87,9 @@ public sealed class ComicLookupService : IDisposable
     private bool _running;
     private bool _again;
 
+    /// <summary>The running background lookup, or the last one: the tests wait for it</summary>
+    internal Task BackgroundLookup { get; private set; } = Task.CompletedTask;
+
     /// <summary>The lookup of a comic finished (its id) and is stored</summary>
     public event EventHandler<int>? LookedUp;
 
@@ -217,8 +220,8 @@ public sealed class ComicLookupService : IDisposable
             }
             _running = true;
             _again = false;
+            BackgroundLookup = Task.Run(RunBackgroundLookupAsync);
         }
-        _ = Task.Run(RunBackgroundLookupAsync);
     }
 
     private async Task RunBackgroundLookupAsync()

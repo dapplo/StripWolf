@@ -83,7 +83,7 @@ public sealed class ComicLookupServiceTests
         var comic = await ImportWithBarcodeAsync(host, "scan0001.cbz");
         var file = await File.ReadAllBytesAsync(comic.FilePath, Ct);
 
-        await LookUpAsync(service, comic.Id);
+        await LookUpAsync(service);
 
         var filled = (await host.Database.GetComicAsync(comic.Id))!;
         Assert.Equal("Terra incognita", filled.Title);
@@ -107,8 +107,7 @@ public sealed class ComicLookupServiceTests
         using var service = CreateService(host, catalogues);
         await ImportWithBarcodeAsync(host, "a.cbz");
 
-        service.StartBackgroundLookup();
-        await Task.Delay(300, Ct);
+        await LookUpAsync(service);
 
         Assert.False(new AppSettings().LookUpComicDetails);
         Assert.Empty(catalogues.Requests);
@@ -123,19 +122,18 @@ public sealed class ComicLookupServiceTests
         using var service = CreateService(host, catalogues, clock);
         var comic = await ImportWithBarcodeAsync(host, "a.cbz");
 
-        await LookUpAsync(service, comic.Id);
+        await LookUpAsync(service);
         Assert.Equal(ComicLookupResult.Unknown, (await host.Database.GetComicLookupAsync(comic.Id))!.Result);
         Assert.Null(await service.GetAsync(comic.Id));
         var asked = catalogues.Requests.Count;
 
         clock.Now += TimeSpan.FromDays(29);
-        service.StartBackgroundLookup();
-        await Task.Delay(300, Ct);
+        await LookUpAsync(service);
         Assert.Equal(asked, catalogues.Requests.Count);
 
         clock.Now += TimeSpan.FromDays(2);
         catalogues.Known = true;
-        await LookUpAsync(service, comic.Id);
+        await LookUpAsync(service);
         Assert.Equal("Terra incognita", (await host.Database.GetComicAsync(comic.Id))!.Title);
     }
 
@@ -229,19 +227,9 @@ public sealed class ComicLookupServiceTests
         return comic;
     }
 
-    private static async Task LookUpAsync(ComicLookupService service, int comicId)
+    private static async Task LookUpAsync(ComicLookupService service)
     {
-        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        void OnLookedUp(object? sender, int id)
-        {
-            if (id == comicId)
-            {
-                done.TrySetResult();
-            }
-        }
-        service.LookedUp += OnLookedUp;
         service.StartBackgroundLookup();
-        await done.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-        service.LookedUp -= OnLookedUp;
+        await service.BackgroundLookup.WaitAsync(TimeSpan.FromSeconds(30), Ct);
     }
 }
