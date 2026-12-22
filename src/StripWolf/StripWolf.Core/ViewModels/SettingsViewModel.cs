@@ -333,6 +333,9 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     private bool _readImprintPages;
 
+    /// <summary>"Help a server", null where the app does not offer it (phones and tablets)</summary>
+    public ServerHelperViewModel? ServerHelper { get; }
+
     /// <summary>The text recognition is part of this build and there is a download for this system</summary>
     public bool SupportsTextRecognition => _textRecognition.IsSupported;
 
@@ -558,8 +561,10 @@ public partial class SettingsViewModel : ViewModelBase
         ComicBarcodeService barcodeService,
         ComicLookupService lookupService,
         ComicTextService textService,
-        TextRecognitionService textRecognition)
+        TextRecognitionService textRecognition,
+        ServerHelperViewModel? serverHelper = null)
     {
+        ServerHelper = serverHelper;
         _lookupService = lookupService;
         _textService = textService;
         _textRecognition = textRecognition;

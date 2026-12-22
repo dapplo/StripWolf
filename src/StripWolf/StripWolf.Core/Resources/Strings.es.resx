@@ -2433,4 +2433,184 @@
   <data name="PagerNext" xml:space="preserve">
     <value>Página siguiente</value>
   </data>
+  <data name="HelpServer" xml:space="preserve">
+    <value>Ayudar a un servidor</value>
+  </data>
+  <data name="HelpServerIntro" xml:space="preserve">
+    <value>Este ordenador puede buscar códigos de barras e ISBN impresos en los cómics de tu servidor StripWolf, un trabajo lento para un NAS. Ayuda mientras StripWolf está abierto. Aquí no se añade nada a tu biblioteca.</value>
+  </data>
+  <data name="HelpServerAddress" xml:space="preserve">
+    <value>Dirección del servidor</value>
+  </data>
+  <data name="HelpServerCode" xml:space="preserve">
+    <value>Código</value>
+  </data>
+  <data name="HelpServerCodeHint" xml:space="preserve">
+    <value>Un administrador lo crea en la página «Helpers» del servidor. Vale durante 15 minutos.</value>
+  </data>
+  <data name="HelpServerReadText" xml:space="preserve">
+    <value>Leer también los ISBN impresos dentro de los cómics</value>
+  </data>
+  <data name="HelpServerReadTextHint" xml:space="preserve">
+    <value>Descarga una vez el reconocimiento de texto (unos {0} MB en el disco). Se elimina cuando ya nada lo usa.</value>
+  </data>
+  <data name="HelpServerConnect" xml:space="preserve">
+    <value>Conectar</value>
+  </data>
+  <data name="HelpServerOf" xml:space="preserve">
+    <value>Ayudando a {0}</value>
+  </data>
+  <data name="HelpServerProblemAddress" xml:space="preserve">
+    <value>Esta no es la dirección de un servidor.</value>
+  </data>
+  <data name="HelpServerProblemCode" xml:space="preserve">
+    <value>El código es incorrecto o ha caducado.</value>
+  </data>
+  <data name="HelpServerProblemUnreachable" xml:space="preserve">
+    <value>El servidor no responde.</value>
+  </data>
+  <data name="HelpServerProblemTooOld" xml:space="preserve">
+    <value>Aquí no responde ningún servidor StripWolf que admita ayudantes. ¿Está actualizado?</value>
+  </data>
+  <data name="HelpServerProblemRemoved" xml:space="preserve">
+    <value>El servidor ya no conoce este ordenador. Conéctalo de nuevo con otro código.</value>
+  </data>
+  <data name="HelpServerPhaseConnecting" xml:space="preserve">
+    <value>Conectando</value>
+  </data>
+  <data name="HelpServerPhaseWorking" xml:space="preserve">
+    <value>Buscando en los cómics</value>
+  </data>
+  <data name="HelpServerPhaseWaiting" xml:space="preserve">
+    <value>Esperando cómics</value>
+  </data>
+  <data name="HelpServerPhaseServerPaused" xml:space="preserve">
+    <value>En pausa en el servidor</value>
+  </data>
+  <data name="HelpServerPhaseUnreachable" xml:space="preserve">
+    <value>El servidor no responde, reintentando</value>
+  </data>
+  <data name="HelpServerPhaseOtherVersion" xml:space="preserve">
+    <value>La aplicación y el servidor no son compatibles</value>
+  </data>
+  <data name="HelpServerPhasePaused" xml:space="preserve">
+    <value>En pausa</value>
+  </data>
+  <data name="HelpServerUpdateApp" xml:space="preserve">
+    <value>Buscan de formas distintas. Actualiza StripWolf en este ordenador (el servidor tiene la versión {0}).</value>
+  </data>
+  <data name="HelpServerUpdateServer" xml:space="preserve">
+    <value>Buscan de formas distintas. Actualiza el servidor (tiene la versión {0}).</value>
+  </data>
+  <data name="HelpServerPausedThereHint" xml:space="preserve">
+    <value>Un administrador pausó el trabajo en segundo plano del servidor.</value>
+  </data>
+  <data name="HelpServerPause" xml:space="preserve">
+    <value>Pausar</value>
+  </data>
+  <data name="HelpServerResume" xml:space="preserve">
+    <value>Reanudar</value>
+  </data>
+  <data name="HelpServerSpeed" xml:space="preserve">
+    <value>Velocidad</value>
+  </data>
+  <data name="HelpServerSpeedQuiet" xml:space="preserve">
+    <value>Tranquilo: un cómic cada vez</value>
+  </data>
+  <data name="HelpServerSpeedBalanced" xml:space="preserve">
+    <value>Equilibrado: la mitad de los procesadores</value>
+  </data>
+  <data name="HelpServerSpeedFast" xml:space="preserve">
+    <value>Rápido: todos los procesadores menos uno</value>
+  </data>
+  <data name="HelpServerDone" xml:space="preserve">
+    <value>{0:N0} cómics revisados, {1:N0} con un código</value>
+  </data>
+  <data name="HelpServerPace" xml:space="preserve">
+    <value>{0:N0} cómics por minuto, {1:N1} MB por segundo, {2:N0} % del tiempo esperando páginas</value>
+  </data>
+  <data name="HelpServerFromFolders" xml:space="preserve">
+    <value>Todas las páginas vinieron de las carpetas de este ordenador</value>
+  </data>
+  <data name="HelpServerThroughServer" xml:space="preserve">
+    <value>{0:N0} de {1:N0} MB pasaron por el servidor</value>
+  </data>
+  <data name="HelpServerMinutes" xml:space="preserve">
+    <value>Leído por minuto, última media hora</value>
+  </data>
+  <data name="HelpServerLeft" xml:space="preserve">
+    <value>Pendiente</value>
+  </data>
+  <data name="HelpServerLeftIn" xml:space="preserve">
+    <value>{0}: {1:N0} cómics</value>
+  </data>
+  <data name="HelpServerNothingLeft" xml:space="preserve">
+    <value>Se han revisado todos los cómics</value>
+  </data>
+  <data name="HelpServerNow" xml:space="preserve">
+    <value>Ahora mismo</value>
+  </data>
+  <data name="HelpServerStepReading" xml:space="preserve">
+    <value>Esperando páginas</value>
+  </data>
+  <data name="HelpServerStepBarcode" xml:space="preserve">
+    <value>Buscando un código de barras</value>
+  </data>
+  <data name="HelpServerStepText" xml:space="preserve">
+    <value>Leyendo texto</value>
+  </data>
+  <data name="HelpServerStepFree" xml:space="preserve">
+    <value>Libre</value>
+  </data>
+  <data name="HelpServerLast" xml:space="preserve">
+    <value>Últimos revisados</value>
+  </data>
+  <data name="HelpServerNoCode" xml:space="preserve">
+    <value>sin código</value>
+  </data>
+  <data name="HelpServerFolders" xml:space="preserve">
+    <value>Carpetas del servidor</value>
+  </data>
+  <data name="HelpServerFoldersHint" xml:space="preserve">
+    <value>¿Dónde están los cómics del servidor en este ordenador, por ejemplo en una unidad de red? Es lo más rápido. Deja un campo vacío para leer los cómics a través del servidor.</value>
+  </data>
+  <data name="HelpServerNoFolders" xml:space="preserve">
+    <value>En ninguna biblioteca del servidor se buscan códigos de barras ni ISBN. Un administrador puede activarlo en los ajustes de una biblioteca.</value>
+  </data>
+  <data name="HelpServerBrowse" xml:space="preserve">
+    <value>Examinar</value>
+  </data>
+  <data name="HelpServerFolderMissing" xml:space="preserve">
+    <value>Esta carpeta no existe.</value>
+  </data>
+  <data name="HelpServerFoldersMissing" xml:space="preserve">
+    <value>No se ha guardado: una carpeta no se puede usar.</value>
+  </data>
+  <data name="HelpServerFolderOther" xml:space="preserve">
+    <value>En esta carpeta no hay ninguno de los cómics del servidor. Elige la carpeta que contiene los mismos archivos.</value>
+  </data>
+  <data name="HelpServerPhaseAway" xml:space="preserve">
+    <value>Fuera de la red doméstica</value>
+  </data>
+  <data name="HelpServerAwayHint" xml:space="preserve">
+    <value>Ahora se llega al servidor por internet o una VPN. La ayuda continúa sola en la red doméstica.</value>
+  </data>
+  <data name="HelpServerOverInternet" xml:space="preserve">
+    <value>Ayudar también por internet</value>
+  </data>
+  <data name="HelpServerOverInternetHint" xml:space="preserve">
+    <value>Consume muchos datos: unos 12 MB por cómic.</value>
+  </data>
+  <data name="HelpServerFoldersSaved" xml:space="preserve">
+    <value>Guardado</value>
+  </data>
+  <data name="HelpServerSaveFolders" xml:space="preserve">
+    <value>Guardar carpetas</value>
+  </data>
+  <data name="HelpServerLeave" xml:space="preserve">
+    <value>Dejar de ayudar</value>
+  </data>
+  <data name="HelpServerLeaveConfirm" xml:space="preserve">
+    <value>El servidor olvida este ordenador. Para volver a ayudar necesitas un código nuevo.</value>
+  </data>
 </root>

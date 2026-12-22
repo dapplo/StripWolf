@@ -126,7 +126,7 @@ public sealed class ComicTextServiceTests
     }
 
     /// <summary>Lines of small dark strokes on white, which count as text, or a grey area, which does not</summary>
-    private static byte[] Page(bool text)
+    internal static byte[] Page(bool text)
     {
         using var page = new Image<L8>(1200, 1700, new L8(text ? (byte)255 : (byte)110));
         for (var line = 200; text && line < 1000; line += 40)

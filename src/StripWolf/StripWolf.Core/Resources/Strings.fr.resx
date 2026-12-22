@@ -2433,4 +2433,184 @@
   <data name="PagerNext" xml:space="preserve">
     <value>Page suivante</value>
   </data>
+  <data name="HelpServer" xml:space="preserve">
+    <value>Aider un serveur</value>
+  </data>
+  <data name="HelpServerIntro" xml:space="preserve">
+    <value>Cet ordinateur peut chercher les codes-barres et les ISBN imprimés dans les BD de votre serveur StripWolf, un travail lent pour un NAS. Il aide tant que StripWolf est ouvert. Rien n'est ajouté à votre bibliothèque ici.</value>
+  </data>
+  <data name="HelpServerAddress" xml:space="preserve">
+    <value>Adresse du serveur</value>
+  </data>
+  <data name="HelpServerCode" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="HelpServerCodeHint" xml:space="preserve">
+    <value>Un administrateur le crée sur la page « Helpers » du serveur. Il est valable 15 minutes.</value>
+  </data>
+  <data name="HelpServerReadText" xml:space="preserve">
+    <value>Lire aussi les ISBN imprimés dans les BD</value>
+  </data>
+  <data name="HelpServerReadTextHint" xml:space="preserve">
+    <value>Télécharge une fois la reconnaissance de texte (environ {0} Mo sur le disque). Elle est supprimée quand plus rien ne l'utilise.</value>
+  </data>
+  <data name="HelpServerConnect" xml:space="preserve">
+    <value>Connecter</value>
+  </data>
+  <data name="HelpServerOf" xml:space="preserve">
+    <value>Aide {0}</value>
+  </data>
+  <data name="HelpServerProblemAddress" xml:space="preserve">
+    <value>Ce n'est pas l'adresse d'un serveur.</value>
+  </data>
+  <data name="HelpServerProblemCode" xml:space="preserve">
+    <value>Le code est incorrect ou a expiré.</value>
+  </data>
+  <data name="HelpServerProblemUnreachable" xml:space="preserve">
+    <value>Le serveur ne répond pas.</value>
+  </data>
+  <data name="HelpServerProblemTooOld" xml:space="preserve">
+    <value>Aucun serveur StripWolf connaissant les assistants ne répond ici. Est-il à jour ?</value>
+  </data>
+  <data name="HelpServerProblemRemoved" xml:space="preserve">
+    <value>Le serveur ne connaît plus cet ordinateur. Reconnectez-le avec un nouveau code.</value>
+  </data>
+  <data name="HelpServerPhaseConnecting" xml:space="preserve">
+    <value>Connexion</value>
+  </data>
+  <data name="HelpServerPhaseWorking" xml:space="preserve">
+    <value>Recherche dans les BD</value>
+  </data>
+  <data name="HelpServerPhaseWaiting" xml:space="preserve">
+    <value>En attente de BD</value>
+  </data>
+  <data name="HelpServerPhaseServerPaused" xml:space="preserve">
+    <value>En pause sur le serveur</value>
+  </data>
+  <data name="HelpServerPhaseUnreachable" xml:space="preserve">
+    <value>Le serveur ne répond pas, nouvel essai en cours</value>
+  </data>
+  <data name="HelpServerPhaseOtherVersion" xml:space="preserve">
+    <value>L'application et le serveur ne vont pas ensemble</value>
+  </data>
+  <data name="HelpServerPhasePaused" xml:space="preserve">
+    <value>En pause</value>
+  </data>
+  <data name="HelpServerUpdateApp" xml:space="preserve">
+    <value>Ils cherchent de façons différentes. Mettez à jour StripWolf sur cet ordinateur (le serveur a la version {0}).</value>
+  </data>
+  <data name="HelpServerUpdateServer" xml:space="preserve">
+    <value>Ils cherchent de façons différentes. Mettez à jour le serveur (il a la version {0}).</value>
+  </data>
+  <data name="HelpServerPausedThereHint" xml:space="preserve">
+    <value>Un administrateur a mis en pause le travail en arrière-plan du serveur.</value>
+  </data>
+  <data name="HelpServerPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="HelpServerResume" xml:space="preserve">
+    <value>Reprendre</value>
+  </data>
+  <data name="HelpServerSpeed" xml:space="preserve">
+    <value>Vitesse</value>
+  </data>
+  <data name="HelpServerSpeedQuiet" xml:space="preserve">
+    <value>Discret : une BD à la fois</value>
+  </data>
+  <data name="HelpServerSpeedBalanced" xml:space="preserve">
+    <value>Équilibré : la moitié des processeurs</value>
+  </data>
+  <data name="HelpServerSpeedFast" xml:space="preserve">
+    <value>Rapide : tous les processeurs sauf un</value>
+  </data>
+  <data name="HelpServerDone" xml:space="preserve">
+    <value>{0:N0} BD parcourues, {1:N0} avec un code</value>
+  </data>
+  <data name="HelpServerPace" xml:space="preserve">
+    <value>{0:N0} BD par minute, {1:N1} Mo par seconde, {2:N0} % du temps à attendre des pages</value>
+  </data>
+  <data name="HelpServerFromFolders" xml:space="preserve">
+    <value>Toutes les pages viennent des dossiers de cet ordinateur</value>
+  </data>
+  <data name="HelpServerThroughServer" xml:space="preserve">
+    <value>{0:N0} Mo sur {1:N0} sont passés par le serveur</value>
+  </data>
+  <data name="HelpServerMinutes" xml:space="preserve">
+    <value>Lu par minute, dernière demi-heure</value>
+  </data>
+  <data name="HelpServerLeft" xml:space="preserve">
+    <value>Reste à faire</value>
+  </data>
+  <data name="HelpServerLeftIn" xml:space="preserve">
+    <value>{0} : {1:N0} BD</value>
+  </data>
+  <data name="HelpServerNothingLeft" xml:space="preserve">
+    <value>Toutes les BD ont été parcourues</value>
+  </data>
+  <data name="HelpServerNow" xml:space="preserve">
+    <value>En ce moment</value>
+  </data>
+  <data name="HelpServerStepReading" xml:space="preserve">
+    <value>Attend des pages</value>
+  </data>
+  <data name="HelpServerStepBarcode" xml:space="preserve">
+    <value>Cherche un code-barres</value>
+  </data>
+  <data name="HelpServerStepText" xml:space="preserve">
+    <value>Lit le texte</value>
+  </data>
+  <data name="HelpServerStepFree" xml:space="preserve">
+    <value>Libre</value>
+  </data>
+  <data name="HelpServerLast" xml:space="preserve">
+    <value>Dernières BD parcourues</value>
+  </data>
+  <data name="HelpServerNoCode" xml:space="preserve">
+    <value>aucun code</value>
+  </data>
+  <data name="HelpServerFolders" xml:space="preserve">
+    <value>Dossiers du serveur</value>
+  </data>
+  <data name="HelpServerFoldersHint" xml:space="preserve">
+    <value>Où sont les BD du serveur sur cet ordinateur, par exemple sur un lecteur réseau ? C'est le plus rapide. Laissez un champ vide pour lire les BD par le serveur.</value>
+  </data>
+  <data name="HelpServerNoFolders" xml:space="preserve">
+    <value>Aucune bibliothèque du serveur n'est parcourue à la recherche de codes-barres ou d'ISBN. Un administrateur peut l'activer dans les réglages d'une bibliothèque.</value>
+  </data>
+  <data name="HelpServerBrowse" xml:space="preserve">
+    <value>Parcourir</value>
+  </data>
+  <data name="HelpServerFolderMissing" xml:space="preserve">
+    <value>Ce dossier n'existe pas.</value>
+  </data>
+  <data name="HelpServerFoldersMissing" xml:space="preserve">
+    <value>Non enregistré : un dossier est inutilisable.</value>
+  </data>
+  <data name="HelpServerFolderOther" xml:space="preserve">
+    <value>Aucune des BD du serveur n'est dans ce dossier. Choisissez le dossier qui contient les mêmes fichiers.</value>
+  </data>
+  <data name="HelpServerPhaseAway" xml:space="preserve">
+    <value>Hors du réseau domestique</value>
+  </data>
+  <data name="HelpServerAwayHint" xml:space="preserve">
+    <value>Le serveur est actuellement joint par Internet ou un VPN. L'aide reprend d'elle-même dans le réseau domestique.</value>
+  </data>
+  <data name="HelpServerOverInternet" xml:space="preserve">
+    <value>Aider aussi par Internet</value>
+  </data>
+  <data name="HelpServerOverInternetHint" xml:space="preserve">
+    <value>Consomme beaucoup de données : environ 12 Mo par BD.</value>
+  </data>
+  <data name="HelpServerFoldersSaved" xml:space="preserve">
+    <value>Enregistré</value>
+  </data>
+  <data name="HelpServerSaveFolders" xml:space="preserve">
+    <value>Enregistrer les dossiers</value>
+  </data>
+  <data name="HelpServerLeave" xml:space="preserve">
+    <value>Ne plus aider</value>
+  </data>
+  <data name="HelpServerLeaveConfirm" xml:space="preserve">
+    <value>Le serveur oublie cet ordinateur. Pour aider à nouveau, il faut un nouveau code.</value>
+  </data>
 </root>

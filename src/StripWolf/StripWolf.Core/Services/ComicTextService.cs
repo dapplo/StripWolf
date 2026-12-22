@@ -69,13 +69,13 @@ public sealed class ComicTextService
         barcodeService.Searched += (_, _) => StartBackgroundSearch();
     }
 
-    /// <summary>The text recognition is switched on and runs here</summary>
-    public bool IsReady => _recognition.State == TextRecognitionState.Ready;
+    /// <summary>The text recognition is switched on for the library and runs here (it may be there for a server's comics only)</summary>
+    public bool IsReady => _recognition.State == TextRecognitionState.Ready && _settingsService.LoadSettings().ReadImprintPages;
 
     /// <summary>Downloads or deletes the text recognition as the setting says, then searches the comics that need it</summary>
     public async Task ApplySettingAsync()
     {
-        if (await _recognition.ApplyAsync(_settingsService.LoadSettings().ReadImprintPages))
+        if (await _recognition.ApplyAsync(_settingsService.LoadSettings().NeedsTextRecognition))
         {
             StartBackgroundSearch();
         }

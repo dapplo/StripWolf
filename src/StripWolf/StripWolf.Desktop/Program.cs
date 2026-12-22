@@ -28,6 +28,8 @@ using StripWolf.Core.Desktop.Services.Linux;
 #endif
 using StripWolf.Core.Services;
 using StripWolf.Core.TextRecognition;
+using StripWolf.Core.Helping;
+using StripWolf.Core.ViewModels;
 
 namespace StripWolf.Core.Desktop;
 
@@ -65,6 +67,8 @@ sealed class Program
         };
 
         App.RegisterTextRecognizer = services => services.AddSingleton<ITextRecognizer, OnnxTextRecognizer>();
+
+        App.RegisterServerHelper = services => services.AddSingleton<ServerHelperService>().AddSingleton<ServerHelperViewModel>();
 
         App.RegisterWebViewSnapshotService = services =>
         {
