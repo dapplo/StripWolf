@@ -119,14 +119,20 @@ public partial class LibraryViewModel : ViewModelBase
     /// <summary>"Upload to server" in the comic information (any comic on the device, when a StripWolf Server takes uploads)</summary>
     public ServerUploadViewModel Upload { get; }
 
-    /// <summary>The comic's barcode (ISBN or UPC) in the comic information, and "Read barcode"</summary>
+    /// <summary>"Read barcode" in the metadata editor</summary>
     public ComicBarcodeViewModel Barcode { get; }
 
-    /// <summary>The online catalogues that know the comic, and "Look up details" in the metadata editor</summary>
+    /// <summary>"Look up details" in the metadata editor</summary>
     public ComicLookupViewModel Lookup { get; }
 
-    /// <summary>The comic's cover as a 3D book in the comic information</summary>
-    public ComicBookCoverViewModel BookCover { get; }
+    /// <summary>The comic information</summary>
+    public ComicDetailsViewModel Details { get; }
+
+    /// <summary>After saving the details of a comic whose file cannot be changed: that they stay in the app, and what puts them in a file</summary>
+    [ObservableProperty]
+    private string? _saveHint;
+
+    private readonly ComicDetailsService _detailsService;
 
     private readonly ComicBarcodeService _barcodeService;
     private readonly ComicLookupService _lookupService;
@@ -136,10 +142,11 @@ public partial class LibraryViewModel : ViewModelBase
     {
         IsShareOpen = false;
         ShareMessage = null;
+        SaveHint = null;
         _ = Upload.PrepareAsync(value);
         _ = Barcode.PrepareAsync(value);
-        _ = Lookup.PrepareAsync(value);
-        _ = BookCover.PrepareAsync(value);
+        Lookup.Prepare(value);
+        _ = Details.PrepareAsync(value);
     }
 
     /// <summary>"Read barcode" while the metadata is edited: the found code goes into the GTIN field</summary>
@@ -166,15 +173,6 @@ public partial class LibraryViewModel : ViewModelBase
         if (SelectedInfoComic is { } comic && EditingComicInfo is { } info && await Lookup.LookUpAsync(comic, info) && ReferenceEquals(EditingComicInfo, info))
         {
             RefreshEditor(info);
-        }
-    }
-
-    [RelayCommand]
-    private void OpenCatalogue(CatalogueLink link)
-    {
-        if (link.Url is { } url)
-        {
-            _externalLinkService.OpenUrl(url);
         }
     }
 
@@ -211,33 +209,9 @@ public partial class LibraryViewModel : ViewModelBase
     {
         if (SelectedInfoComic is null) return;
         
+        SaveHint = null;
         IsEditingMetadata = true;
-        try
-        {
-            var info = await _libraryService.GetComicInfoAsync(SelectedInfoComic.FilePath) ?? new ComicInfo
-            {
-                Title = SelectedInfoComic.Title,
-                Series = SelectedInfoComic.SeriesName,
-                Number = SelectedInfoComic.Number?.ToString(CultureInfo.InvariantCulture)
-            };
-            if (string.IsNullOrWhiteSpace(info.GTIN) && Barcode.Code is { } code)
-            {
-                // the barcode found on the pages is offered as the GTIN, saving writes it into the ComicInfo.xml
-                info.GTIN = code;
-            }
-            // what the library shows from the catalogues goes along, saving would lose it otherwise
-            await Lookup.FillFromStoredAsync(SelectedInfoComic, info);
-            EditingComicInfo = info;
-        }
-        catch
-        {
-            EditingComicInfo = new ComicInfo
-            {
-                Title = SelectedInfoComic.Title,
-                Series = SelectedInfoComic.SeriesName,
-                Number = SelectedInfoComic.Number?.ToString(CultureInfo.InvariantCulture)
-            };
-        }
+        EditingComicInfo = await _detailsService.GetInfoAsync(SelectedInfoComic);
     }
 
     [RelayCommand]
@@ -254,7 +228,10 @@ public partial class LibraryViewModel : ViewModelBase
 
         await ExecuteAsync(async () =>
         {
-            await _libraryService.UpdateComicMetadataAsync(SelectedInfoComic, EditingComicInfo);
+            if (!await _detailsService.SaveAsync(SelectedInfoComic, EditingComicInfo))
+            {
+                SaveHint = string.Format(Resources.Loc.Instance.DetailsKeptInApp, SelectedInfoComic.FormatDisplay, Resources.Loc.Instance.EditorEditComic);
+            }
             IsEditingMetadata = false;
             EditingComicInfo = null;
             
@@ -288,9 +265,11 @@ public partial class LibraryViewModel : ViewModelBase
         ComicLookupViewModel lookup,
         ComicLookupService lookupService,
         ComicTextService textService,
-        ComicBookCoverViewModel bookCover)
+        ComicDetailsViewModel details,
+        ComicDetailsService detailsService)
     {
-        BookCover = bookCover;
+        Details = details;
+        _detailsService = detailsService;
         _barcodeService = barcodeService;
         _lookupService = lookupService;
         _textService = textService;

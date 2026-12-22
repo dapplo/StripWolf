@@ -109,14 +109,7 @@ internal static class CatalogueDetails
         info.Summary = Fill(info.Summary, record.Summary);
         info.Publisher = Fill(info.Publisher, record.Publisher);
         info.LanguageISO = Fill(info.LanguageISO, record.Language);
-        info.Writer = Fill(info.Writer, Joined(record, "writer"));
-        info.Penciller = Fill(info.Penciller, Joined(record, "penciller"));
-        info.Inker = Fill(info.Inker, Joined(record, "inker"));
-        info.Colorist = Fill(info.Colorist, Joined(record, "colorist"));
-        info.Letterer = Fill(info.Letterer, Joined(record, "letterer"));
-        info.CoverArtist = Fill(info.CoverArtist, Joined(record, "cover"));
-        info.Editor = Fill(info.Editor, Joined(record, "editor"));
-        info.Translator = Fill(info.Translator, Joined(record, "translator"));
+        filled |= FillNames(info, record);
         info.Web = Fill(info.Web, string.Join(' ', links));
         if (info.Year is null && record.ReleaseDate is { } date)
         {
@@ -129,6 +122,44 @@ internal static class CatalogueDetails
             }
             filled = true;
         }
+        return filled;
+    }
+
+    /// <summary>
+    /// Fills what the library has no field of its own for: the language, the catalogue pages and, with <paramref name="names"/>, who did
+    /// what. Only for a comic whose ComicInfo names nobody, so names a person entered are never mixed with others.
+    /// </summary>
+    public static void FillUnlisted(ComicInfo info, BookRecord record, IEnumerable<string> links, bool names)
+    {
+        info.LanguageISO = string.IsNullOrWhiteSpace(info.LanguageISO) ? record.Language : info.LanguageISO;
+        info.Web = string.IsNullOrWhiteSpace(info.Web) ? string.Join(' ', links) : info.Web;
+        if (names && string.IsNullOrEmpty(info.GetAuthors()))
+        {
+            FillNames(info, record);
+        }
+    }
+
+    /// <summary>Fills the roles nobody is named for; returns whether anyone was</summary>
+    private static bool FillNames(ComicInfo info, BookRecord record)
+    {
+        var filled = false;
+        string? Fill(string? current, string role)
+        {
+            if (!string.IsNullOrWhiteSpace(current) || Joined(record, role) is not { Length: > 0 } names)
+            {
+                return current;
+            }
+            filled = true;
+            return names;
+        }
+        info.Writer = Fill(info.Writer, "writer");
+        info.Penciller = Fill(info.Penciller, "penciller");
+        info.Inker = Fill(info.Inker, "inker");
+        info.Colorist = Fill(info.Colorist, "colorist");
+        info.Letterer = Fill(info.Letterer, "letterer");
+        info.CoverArtist = Fill(info.CoverArtist, "cover");
+        info.Editor = Fill(info.Editor, "editor");
+        info.Translator = Fill(info.Translator, "translator");
         return filled;
     }
 

@@ -17,6 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Text;
 using StripWolf.Core.Models;
 using FormatsComicInfo = StripWolf.Formats.Metadata.ComicInfo;
 using FormatsComicInfoPage = StripWolf.Formats.Metadata.ComicInfoPage;
@@ -52,6 +53,16 @@ public static class ComicInfoXmlService
     /// Writes ComicInfo metadata to a stream (UTF-8, schema v2.1 element order, empty values left out). The stream stays open.
     /// </summary>
     public static void Write(Stream stream, ComicInfo info) => stream.Write(ComicInfoWriter.Write(ToFormats(info)));
+
+    /// <summary>The ComicInfo.xml as text, to keep it in the database</summary>
+    public static string ToXml(ComicInfo info) => Encoding.UTF8.GetString(ComicInfoWriter.Write(ToFormats(info)));
+
+    /// <summary>Reads the text of <see cref="ToXml"/></summary>
+    public static ComicInfo? FromXml(string xml)
+    {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        return Read(stream);
+    }
 
     /// <summary>
     /// Writes ComicInfo metadata to a file

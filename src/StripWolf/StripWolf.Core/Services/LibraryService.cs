@@ -380,6 +380,30 @@ public class LibraryService
     }
 
     /// <summary>
+    /// The ComicInfo of a comic of the library: what the user saved in the app when the file cannot take it
+    /// (<see cref="StoredComicInfo"/>), else the file's own. The pages always come from the file. To show or edit a comic's details, use
+    /// <see cref="ComicDetailsService"/>, which adds what the library and the catalogues know.
+    /// </summary>
+    public async Task<ComicInfo?> GetComicInfoAsync(Comic comic)
+    {
+        if (await _databaseService.GetStoredComicInfoAsync(comic.Id) is not { } xml || ComicInfoXmlService.FromXml(xml) is not { } stored)
+        {
+            return await GetComicInfoAsync(comic.FilePath);
+        }
+        ComicInfo? file = null;
+        try
+        {
+            file = await GetComicInfoAsync(comic.FilePath);
+        }
+        catch (Exception ex)
+        {
+            Logger.Info($"No ComicInfo.xml read from {comic.FilePath}: {ex.Message}");
+        }
+        stored.Pages = file?.Pages;
+        return stored;
+    }
+
+    /// <summary>
     /// Imports a local comic file into the library
     /// </summary>
     /// <param name="filePath">The comic file</param>
@@ -967,7 +991,8 @@ public class LibraryService
     /// Updates reading progress for a comic
     /// </summary>
     /// <summary>
-    /// Updates comic metadata in the database and persists it to the ComicInfo.xml file within the archive.
+    /// Updates comic metadata in the database and persists it to the ComicInfo.xml file within the archive. Only a CBZ can be written:
+    /// for every other format the whole ComicInfo is kept in the app (<see cref="StoredComicInfo"/>).
     /// </summary>
     public async Task UpdateComicMetadataAsync(Comic comic, ComicInfo comicInfo)
     {
@@ -991,6 +1016,11 @@ public class LibraryService
         if (comic.Format == ComicFormat.Cbz)
         {
             await WriteComicInfoAsync(comic.FilePath, comicInfo);
+            await _databaseService.SaveStoredComicInfoAsync(comic.Id, null);
+        }
+        else
+        {
+            await _databaseService.SaveStoredComicInfoAsync(comic.Id, ComicInfoXmlService.ToXml(comicInfo));
         }
 
         OnLibraryChanged();
