@@ -43,6 +43,7 @@ namespace StripWolf.Core.Data;
 [JsonSerializable(typeof(KomgaReadListUpdate))]
 [JsonSerializable(typeof(Dictionary<int, string>), TypeInfoPropertyName = "DictionaryIntString")]
 [JsonSerializable(typeof(Dictionary<int, SettingsService.SensitiveServerData>), TypeInfoPropertyName = "DictionaryIntSensitiveServerData")]
+[JsonSerializable(typeof(CatalogueKeys))]
 [JsonSerializable(typeof(int?), TypeInfoPropertyName = "NullableInt32")]
 [JsonSerializable(typeof(GitHubRelease))]
 [JsonSerializable(typeof(ComicEditProject))]

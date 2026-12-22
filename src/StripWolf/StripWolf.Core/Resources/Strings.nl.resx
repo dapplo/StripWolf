@@ -2311,6 +2311,60 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Leest op de achtergrond de ISBN- of UPC-barcode van lokale strips (achterkant, voorkant, pagina 2 en 3). De stripbestanden worden niet gewijzigd: een gevonden barcode wordt als ISBN/barcode voorgesteld wanneer je de gegevens bewerkt.</value>
   </data>
+  <data name="LookUpDetails" xml:space="preserve">
+    <value>Gegevens online opzoeken</value>
+  </data>
+  <data name="LookupCatalogues" xml:space="preserve">
+    <value>Bekend in deze catalogi</value>
+  </data>
+  <data name="LookupRunning" xml:space="preserve">
+    <value>De catalogi worden geraadpleegd…</value>
+  </data>
+  <data name="LookupFilled" xml:space="preserve">
+    <value>Lege velden ingevuld uit: {0}. Sla op om ze te bewaren.</value>
+  </data>
+  <data name="LookupNothingNew" xml:space="preserve">
+    <value>Gevonden in {0}, maar er was geen leeg veld om in te vullen.</value>
+  </data>
+  <data name="LookupUnknown" xml:space="preserve">
+    <value>Geen enkele catalogus kent dit nummer.</value>
+  </data>
+  <data name="LookupUnavailable" xml:space="preserve">
+    <value>Niet gevonden. Deze catalogi gaven geen antwoord, probeer het later opnieuw: {0}</value>
+  </data>
+  <data name="LookupNeedsCode" xml:space="preserve">
+    <value>Vul een ISBN in, of de barcode van een Amerikaanse strip met de vijf extra cijfers, of lees eerst de barcode.</value>
+  </data>
+  <data name="LookupNeedsMetron" xml:space="preserve">
+    <value>Amerikaanse strips worden bij Metron opgezocht. Vul het token van je gratis Metron-account in bij de instellingen.</value>
+  </data>
+  <data name="LookupFailed" xml:space="preserve">
+    <value>De gegevens konden niet worden opgezocht.</value>
+  </data>
+  <data name="LookUpDetailsEnabled" xml:space="preserve">
+    <value>Gegevens van nieuwe strips online opzoeken</value>
+  </data>
+  <data name="LookUpDetailsDisabled" xml:space="preserve">
+    <value>Gegevens niet online opzoeken</value>
+  </data>
+  <data name="LookUpDetailsDescription" xml:space="preserve">
+    <value>Zoekt op de achtergrond het ISBN of de UPC van lokale strips op en vult ontbrekende titels, series, nummers, auteurs, uitgevers, datums en samenvattingen aan. Alleen dat nummer wordt verstuurd: naar nationale bibliotheken (Duitsland, Frankrijk, Nederland, VS), Open Library en, als je je eigen sleutel invult, Google Books of Metron. De stripbestanden worden niet gewijzigd.</value>
+  </data>
+  <data name="MetronToken" xml:space="preserve">
+    <value>Metron API-token (optioneel)</value>
+  </data>
+  <data name="MetronTokenDescription" xml:space="preserve">
+    <value>Voor Amerikaanse strips met een UPC-barcode. Maak een gratis account op metron.cloud en daar een token. Wordt versleuteld op dit apparaat bewaard.</value>
+  </data>
+  <data name="GoogleBooksKey" xml:space="preserve">
+    <value>Google Books API-sleutel (optioneel)</value>
+  </data>
+  <data name="GoogleBooksKeyDescription" xml:space="preserve">
+    <value>Wordt als laatste gevraagd, als de andere catalogi iets openlaten. Wordt versleuteld op dit apparaat bewaard.</value>
+  </data>
+  <data name="GetKey" xml:space="preserve">
+    <value>Aanvragen</value>
+  </data>
   <data name="ShowCoversAs3DBooks" xml:space="preserve">
     <value>Omslagen als 3D-boeken</value>
   </data>

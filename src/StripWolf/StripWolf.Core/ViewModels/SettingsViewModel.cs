@@ -60,6 +60,7 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly DatabaseService _databaseService;
     private readonly StripWolfPairingService _pairingService;
     private readonly ComicBarcodeService _barcodeService;
+    private readonly ComicLookupService _lookupService;
     
     private AppSettings? _appSettings;
     private int _nextServerId = 1;
@@ -327,6 +328,17 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _readBarcodes;
 
     [ObservableProperty]
+    private bool _lookUpComicDetails;
+
+    /// <summary>The user's own Google Books API key, saved when the field loses the focus</summary>
+    [ObservableProperty]
+    private string? _googleBooksApiKey;
+
+    /// <summary>The API token of the user's own Metron account, saved when the field loses the focus</summary>
+    [ObservableProperty]
+    private string? _metronApiToken;
+
+    [ObservableProperty]
     private int _selectedKomgaParallelDownloads = 1;
 
     [ObservableProperty]
@@ -520,8 +532,10 @@ public partial class SettingsViewModel : ViewModelBase
         TrialService trialService,
         DatabaseService databaseService,
         StripWolfPairingService pairingService,
-        ComicBarcodeService barcodeService)
+        ComicBarcodeService barcodeService,
+        ComicLookupService lookupService)
     {
+        _lookupService = lookupService;
         _barcodeService = barcodeService;
         _settingsService = settingsService;
         _libraryService = libraryService;
@@ -780,6 +794,9 @@ public partial class SettingsViewModel : ViewModelBase
         SkipExternalDeleteConfirmation = _appSettings.SkipExternalDeleteConfirmation;
         SyncReadProgress = _appSettings.SyncReadProgress;
         ReadBarcodes = _appSettings.ReadBarcodes;
+        LookUpComicDetails = _appSettings.LookUpComicDetails;
+        GoogleBooksApiKey = _appSettings.CatalogueKeys.GoogleBooksApiKey;
+        MetronApiToken = _appSettings.CatalogueKeys.MetronApiToken;
         SelectedKomgaParallelDownloads = Math.Max(1, _appSettings.KomgaParallelDownloads);
         AllowMeteredKomgaDownloads = _appSettings.AllowMeteredKomgaDownloads;
         SelectedKomgaSeriesPageSize = Math.Max(1, _appSettings.KomgaSeriesPageSize);
@@ -825,6 +842,37 @@ public partial class SettingsViewModel : ViewModelBase
             }
         }
     }
+
+    partial void OnLookUpComicDetailsChanged(bool value)
+    {
+        if (_appSettings is not null && _appSettings.LookUpComicDetails != value)
+        {
+            UpdateSetting(s => s.LookUpComicDetails = value);
+            _lookupService.StartBackgroundLookup();
+        }
+    }
+
+    partial void OnGoogleBooksApiKeyChanged(string? value) => UpdateCatalogueKeys(keys => keys with { GoogleBooksApiKey = Entered(value) });
+
+    partial void OnMetronApiTokenChanged(string? value) => UpdateCatalogueKeys(keys => keys with { MetronApiToken = Entered(value) });
+
+    private static string? Entered(string? key) => string.IsNullOrWhiteSpace(key) ? null : key.Trim();
+
+    private void UpdateCatalogueKeys(Func<CatalogueKeys, CatalogueKeys> update)
+    {
+        if (_appSettings is not null && update(_appSettings.CatalogueKeys) != _appSettings.CatalogueKeys)
+        {
+            UpdateSetting(s => s.CatalogueKeys = update(s.CatalogueKeys));
+            // comics with a UPC wait for the Metron token
+            _lookupService.StartBackgroundLookup();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenGoogleBooksKeyPage() => _externalLinkService.OpenUrl("https://console.cloud.google.com/apis/library/books.googleapis.com");
+
+    [RelayCommand]
+    private void OpenMetronTokenPage() => _externalLinkService.OpenUrl("https://metron.cloud/accounts/tokens/");
 
     partial void OnSyncReadProgressChanged(bool value)
     {

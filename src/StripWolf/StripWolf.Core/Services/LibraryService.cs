@@ -28,6 +28,7 @@ using SixLabors.ImageSharp.Processing;
 using StripWolf.Core.Data;
 using StripWolf.Core.Models;
 using StripWolf.Core.Models.Komga;
+using StripWolf.Formats.Catalogues;
 using StripWolf.Formats.Naming;
 
 namespace StripWolf.Core.Services;
@@ -993,6 +994,24 @@ public class LibraryService
         }
 
         OnLibraryChanged();
+    }
+
+    /// <summary>
+    /// Fills the empty details of a comic in the library with what the online catalogues know (<see cref="CatalogueDetails"/>). The
+    /// comic file is not changed.
+    /// </summary>
+    public async Task FillComicDetailsAsync(int comicId, BookRecord record)
+    {
+        if (await _databaseService.GetComicAsync(comicId) is not { } comic)
+        {
+            return;
+        }
+        var fill = CatalogueDetails.For(comic, record, await _databaseService.GetSeriesNamesAsync());
+        if (!fill.IsEmpty)
+        {
+            await _databaseService.FillComicDetailsAsync(comic, fill);
+            OnLibraryChanged();
+        }
     }
 
     private async Task WriteComicInfoAsync(string filePath, ComicInfo comicInfo)

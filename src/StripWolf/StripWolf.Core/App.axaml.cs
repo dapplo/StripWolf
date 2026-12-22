@@ -506,10 +506,12 @@ public partial class App : Application
         services.AddSingleton<StripWolfCatalogueService>();
         services.AddSingleton<ServerUploadService>();
         services.AddSingleton<ComicBarcodeService>();
+        services.AddSingleton<ComicLookupService>();
 
         // Register view models
         services.AddSingleton<ServerUploadViewModel>();
         services.AddSingleton<ComicBarcodeViewModel>();
+        services.AddSingleton<ComicLookupViewModel>();
         // one per place that shows a comic's details (library, reader, server books): each has its own book
         services.AddTransient<ComicBookCoverViewModel>();
         services.AddSingleton<LibraryViewModel>();

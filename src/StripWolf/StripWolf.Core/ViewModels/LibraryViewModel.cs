@@ -17,6 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Globalization;
 using System.Threading;
 using Avalonia.Platform.Storage;
 using StripWolf.Core.Data;
@@ -121,10 +122,14 @@ public partial class LibraryViewModel : ViewModelBase
     /// <summary>The comic's barcode (ISBN or UPC) in the comic information, and "Read barcode"</summary>
     public ComicBarcodeViewModel Barcode { get; }
 
+    /// <summary>The online catalogues that know the comic, and "Look up details" in the metadata editor</summary>
+    public ComicLookupViewModel Lookup { get; }
+
     /// <summary>The comic's cover as a 3D book in the comic information</summary>
     public ComicBookCoverViewModel BookCover { get; }
 
     private readonly ComicBarcodeService _barcodeService;
+    private readonly ComicLookupService _lookupService;
 
     partial void OnSelectedInfoComicChanged(Comic? value)
     {
@@ -132,6 +137,7 @@ public partial class LibraryViewModel : ViewModelBase
         ShareMessage = null;
         _ = Upload.PrepareAsync(value);
         _ = Barcode.PrepareAsync(value);
+        _ = Lookup.PrepareAsync(value);
         _ = BookCover.PrepareAsync(value);
     }
 
@@ -141,9 +147,33 @@ public partial class LibraryViewModel : ViewModelBase
         if (IsEditingMetadata && EditingComicInfo is { } info)
         {
             info.GTIN = code;
-            // ComicInfo has no change notification: setting the same object again refreshes the fields
-            EditingComicInfo = null;
-            EditingComicInfo = info;
+            RefreshEditor(info);
+        }
+    }
+
+    /// <summary>ComicInfo has no change notification: setting the same object again refreshes the fields of the metadata editor</summary>
+    private void RefreshEditor(ComicInfo info)
+    {
+        EditingComicInfo = null;
+        EditingComicInfo = info;
+    }
+
+    /// <summary>"Look up details" while the metadata is edited: the online catalogues fill the empty fields by the ISBN or UPC</summary>
+    [RelayCommand]
+    private async Task LookUpDetailsAsync()
+    {
+        if (SelectedInfoComic is { } comic && EditingComicInfo is { } info && await Lookup.LookUpAsync(comic, info) && ReferenceEquals(EditingComicInfo, info))
+        {
+            RefreshEditor(info);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenCatalogue(CatalogueLink link)
+    {
+        if (link.Url is { } url)
+        {
+            _externalLinkService.OpenUrl(url);
         }
     }
 
@@ -187,13 +217,15 @@ public partial class LibraryViewModel : ViewModelBase
             {
                 Title = SelectedInfoComic.Title,
                 Series = SelectedInfoComic.SeriesName,
-                Number = SelectedInfoComic.Number?.ToString()
+                Number = SelectedInfoComic.Number?.ToString(CultureInfo.InvariantCulture)
             };
             if (string.IsNullOrWhiteSpace(info.GTIN) && Barcode.Code is { } code)
             {
                 // the barcode found on the pages is offered as the GTIN, saving writes it into the ComicInfo.xml
                 info.GTIN = code;
             }
+            // what the library shows from the catalogues goes along, saving would lose it otherwise
+            await Lookup.FillFromStoredAsync(SelectedInfoComic, info);
             EditingComicInfo = info;
         }
         catch
@@ -202,7 +234,7 @@ public partial class LibraryViewModel : ViewModelBase
             {
                 Title = SelectedInfoComic.Title,
                 Series = SelectedInfoComic.SeriesName,
-                Number = SelectedInfoComic.Number?.ToString()
+                Number = SelectedInfoComic.Number?.ToString(CultureInfo.InvariantCulture)
             };
         }
     }
@@ -252,10 +284,14 @@ public partial class LibraryViewModel : ViewModelBase
         IFileShareService fileShareService,
         ComicBarcodeViewModel barcode,
         ComicBarcodeService barcodeService,
+        ComicLookupViewModel lookup,
+        ComicLookupService lookupService,
         ComicBookCoverViewModel bookCover)
     {
         BookCover = bookCover;
         _barcodeService = barcodeService;
+        _lookupService = lookupService;
+        Lookup = lookup;
         Upload = upload;
         Barcode = barcode;
         Barcode.Found += OnBarcodeFound;
@@ -638,6 +674,7 @@ public partial class LibraryViewModel : ViewModelBase
 
                 // the barcodes of local comics not searched yet (imported before this version, or while the app was closed)
                 _barcodeService.StartBackgroundSearch();
+                _lookupService.StartBackgroundLookup();
             });
         });
     }
@@ -719,6 +756,9 @@ public partial class LibraryViewModel : ViewModelBase
                     existing.SeriesName = newItem.SeriesName;
                     existing.Number = newItem.Number;
                     existing.Authors = newItem.Authors;
+                    existing.Summary = newItem.Summary;
+                    existing.Publisher = newItem.Publisher;
+                    existing.ReleaseDate = newItem.ReleaseDate;
                     existing.CoverPath = newItem.CoverPath;
                     existing.FilePath = newItem.FilePath;
                     existing.Format = newItem.Format;

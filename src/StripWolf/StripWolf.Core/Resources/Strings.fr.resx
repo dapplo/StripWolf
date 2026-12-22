@@ -2301,6 +2301,60 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Lit en arrière-plan le code-barres ISBN ou UPC des BD locales (quatrième de couverture, couverture, pages 2 et 3). Les fichiers ne sont pas modifiés : un code-barres trouvé est proposé comme ISBN/code-barres lorsque vous modifiez les détails.</value>
   </data>
+  <data name="LookUpDetails" xml:space="preserve">
+    <value>Rechercher les détails en ligne</value>
+  </data>
+  <data name="LookupCatalogues" xml:space="preserve">
+    <value>Connu de ces catalogues</value>
+  </data>
+  <data name="LookupRunning" xml:space="preserve">
+    <value>Interrogation des catalogues…</value>
+  </data>
+  <data name="LookupFilled" xml:space="preserve">
+    <value>Champs vides remplis depuis : {0}. Enregistrez pour les conserver.</value>
+  </data>
+  <data name="LookupNothingNew" xml:space="preserve">
+    <value>Trouvé dans {0}, mais aucun champ vide n'était à remplir.</value>
+  </data>
+  <data name="LookupUnknown" xml:space="preserve">
+    <value>Aucun catalogue ne connaît ce numéro.</value>
+  </data>
+  <data name="LookupUnavailable" xml:space="preserve">
+    <value>Introuvable. Ces catalogues n'ont pas répondu, réessayez plus tard : {0}</value>
+  </data>
+  <data name="LookupNeedsCode" xml:space="preserve">
+    <value>Saisissez un ISBN, ou le code-barres d'un comic américain avec ses cinq chiffres supplémentaires, ou lisez d'abord le code-barres.</value>
+  </data>
+  <data name="LookupNeedsMetron" xml:space="preserve">
+    <value>Les comics américains sont recherchés sur Metron. Saisissez le jeton de votre compte Metron gratuit dans les paramètres.</value>
+  </data>
+  <data name="LookupFailed" xml:space="preserve">
+    <value>Les détails n'ont pas pu être recherchés.</value>
+  </data>
+  <data name="LookUpDetailsEnabled" xml:space="preserve">
+    <value>Rechercher en ligne les détails des nouvelles BD</value>
+  </data>
+  <data name="LookUpDetailsDisabled" xml:space="preserve">
+    <value>Ne pas rechercher les détails en ligne</value>
+  </data>
+  <data name="LookUpDetailsDescription" xml:space="preserve">
+    <value>Recherche en arrière-plan l'ISBN ou l'UPC des BD locales et complète les titres, séries, numéros, auteurs, éditeurs, dates et résumés manquants. Seul ce numéro est envoyé : aux bibliothèques nationales (Allemagne, France, Pays-Bas, États-Unis), à Open Library et, si vous saisissez votre propre clé, à Google Books ou Metron. Les fichiers ne sont pas modifiés.</value>
+  </data>
+  <data name="MetronToken" xml:space="preserve">
+    <value>Jeton d'API Metron (facultatif)</value>
+  </data>
+  <data name="MetronTokenDescription" xml:space="preserve">
+    <value>Pour les comics américains avec un code-barres UPC. Créez un compte gratuit sur metron.cloud, puis un jeton. Enregistré chiffré sur cet appareil.</value>
+  </data>
+  <data name="GoogleBooksKey" xml:space="preserve">
+    <value>Clé d'API Google Books (facultatif)</value>
+  </data>
+  <data name="GoogleBooksKeyDescription" xml:space="preserve">
+    <value>Interrogé en dernier, quand les autres catalogues laissent des lacunes. Enregistrée chiffrée sur cet appareil.</value>
+  </data>
+  <data name="GetKey" xml:space="preserve">
+    <value>Obtenir</value>
+  </data>
   <data name="ShowCoversAs3DBooks" xml:space="preserve">
     <value>Couvertures en livres 3D</value>
   </data>

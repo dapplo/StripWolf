@@ -33,7 +33,7 @@ namespace StripWolf.Core.Services;
 
 /// <summary>
 /// Reads the ISBN or UPC barcode of local comics, with the barcode reader that StripWolf Server uses (the package
-/// Dapplo.StripWolf.Barcodes: managed ZXing.Net, no native code, so it runs the same on Windows, macOS, Linux, Android and iOS).
+/// Dapplo.StripWolf.Barcodes: managed code only, so it runs the same on Windows, macOS, Linux, Android and iOS).
 /// The pages are those the server reads: the back cover, then the front cover and pages 2 and 3 (an indicia page of a US comic).
 /// <para>
 /// A background search goes over the local comics one at a time, newest first, while the app runs (iOS and Android may pause it

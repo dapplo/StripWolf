@@ -12,6 +12,10 @@ A cross-platform comic book reader built with Avalonia UI that supports offline 
 - **EPUB Support**: On supported platforms you can import EPUB files either by converting them to CBZ on import or by converting pages on demand while you read
 - **Extended Format Support**: Read CB7 (7-Zip) and CBT (TAR) archives natively, while solid RAR archives are automatically converted to CBZ for reliable reading
 - **ComicInfo.xml Support**: Automatically extracts and displays metadata from ComicInfo.xml files embedded in comic archives
+- **Details from Online Catalogues**: Turns the ISBN or UPC barcode of a comic into its title, series, number, authors, publisher
+  and summary, without a server: the national libraries of Germany, France, the Netherlands and the USA, Open Library, and with
+  your own free key Metron (US comics) and Google Books. "Look up details online" when you edit a comic's details, or
+  automatically for new comics (Settings > Library, off by default)
 - **ACBF Panel Data**: Comic archives with an ACBF document (`*.acbf`, Advanced Comic Book Format) use its frames as the panels in Guided mode, in the order the author defined, instead of detecting them
 - **Server Integration**: Connect to your Komga server or StripWolf Server to browse and download comics
 - **StripWolf Server Pairing**: Connect to a [StripWolf Server](#stripwolf-server) by scanning a QR code, no password needed
