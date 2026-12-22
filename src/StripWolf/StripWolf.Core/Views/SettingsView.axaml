@@ -537,6 +537,16 @@
                            Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
               </StackPanel>
 
+              <!-- Desktop only: the ISBN printed on the imprint page, by the text recognition downloaded when this is switched on -->
+              <StackPanel Spacing="8" IsVisible="{Binding SupportsTextRecognition}">
+                <ToggleSwitch IsChecked="{Binding ReadImprintPages}"
+                              OnContent="{Binding ReadImprintPagesEnabled, Source={x:Static res:Loc.Instance}}"
+                              OffContent="{Binding ReadImprintPagesDisabled, Source={x:Static res:Loc.Instance}}"/>
+                <TextBlock Text="{Binding ReadImprintPagesDescription}" Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding TextRecognitionStatus}" FontSize="12" TextWrapping="Wrap"
+                           IsVisible="{Binding TextRecognitionStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+              </StackPanel>
+
               <!-- Title, series and authors from online catalogues; the keys are the user's own, StripWolf ships none -->
               <StackPanel Spacing="8">
                 <ToggleSwitch IsChecked="{Binding LookUpComicDetails}"

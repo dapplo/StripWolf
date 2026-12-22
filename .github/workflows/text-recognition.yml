@@ -1,0 +1,74 @@
+name: Text recognition download
+
+# The optional text recognition of the desktop app (ONNX Runtime and the models, one ZIP per system), which the app downloads when
+# its user switches it on. A pull request builds and checks it, main publishes it as a release of its own when the tag in
+# download.json has none yet. To change what is in it, change download.json including its tag: older app versions keep theirs.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'build/text-recognition/**'
+      - 'src/StripWolf/StripWolf.Core/TextRecognition/download.json'
+      - 'src/StripWolf/Directory.Packages.props'
+      - '.github/workflows/text-recognition.yml'
+  pull_request:
+    paths:
+      - 'build/text-recognition/**'
+      - 'src/StripWolf/StripWolf.Core/TextRecognition/download.json'
+      - 'src/StripWolf/Directory.Packages.props'
+      - '.github/workflows/text-recognition.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: text-recognition-${{ github.ref }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  SPEC: src/StripWolf/StripWolf.Core/TextRecognition/download.json
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Check that the app uses this version of ONNX Runtime
+        run: |
+          VERSION=$(jq -r .onnxRuntime "$SPEC")
+          dotnet restore src/StripWolf/StripWolf.Desktop/StripWolf.Desktop.csproj -r linux-x64 -p:DisableGitVersionTask=true
+          jq -e --arg id "Microsoft.ML.OnnxRuntime.Managed/$VERSION" '.libraries | has($id)' src/StripWolf/StripWolf.Desktop/obj/project.assets.json \
+            || { echo "::error::The app uses another ONNX Runtime than $VERSION: update download.json (version, hashes, tag)"; exit 1; }
+
+      - name: Build the downloads
+        run: python3 build/text-recognition/build.py downloads
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: text-recognition
+          path: downloads/*.zip
+          retention-days: 7
+
+      - name: Publish the release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(jq -r .tag "$SPEC")
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG is published already"
+            exit 0
+          fi
+          # not a version of the app: never "latest", which is what the app's update check and Homebrew ask for
+          gh release create "$TAG" downloads/*.zip --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Text recognition for the desktop app ($TAG)" \
+            --notes "ONNX Runtime $(jq -r .onnxRuntime "$SPEC") and the PP-OCR models for one system each. StripWolf downloads the right file by itself when you switch on the text recognition in its settings; there is nothing to install by hand."

@@ -414,6 +414,19 @@ public class DatabaseService : IAsyncDisposable
             (int)ComicSource.Local, readerVersion, limit);
     }
 
+    /// <summary>
+    /// The local comics whose barcode search found nothing and whose text was not searched, or by an older version. Newest first.
+    /// </summary>
+    public async Task<List<Comic>> GetComicsWithoutTextSearchAsync(int version, int limit)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.QueryAsync<Comic>(
+            "SELECT c.* FROM Comic c JOIN ComicBarcode b ON b.ComicId = c.Id " +
+            "WHERE c.Source = ? AND b.Code IS NULL AND NOT b.FromComicInfo AND b.TextVersion < ? AND c.Format <> ? " +
+            "ORDER BY c.Id DESC LIMIT ?",
+            (int)ComicSource.Local, version, (int)ComicFormat.Epub, limit);
+    }
+
     public async Task<ComicBarcode?> GetComicBarcodeAsync(int comicId)
     {
         var db = await GetDatabaseAsync();

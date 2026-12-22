@@ -1,0 +1,60 @@
+{
+  "tag": "text-recognition-1",
+  "onnxRuntime": "1.32.0",
+  "modelSource": "https://github.com/greenshot/greenshot/releases/download/rapidocr-models-1/",
+  "detection": {
+    "name": "PP-OCRv6_det_small_int8.onnx",
+    "size": 2850029,
+    "sha256": "ef1cc35437cd3038a6909da6b37a6813f9ac513ce1d42b6c9466e3b9e8684239"
+  },
+  "recognition": {
+    "name": "PP-OCRv6_rec_tiny.onnx",
+    "size": 4489813,
+    "sha256": "e16e242de5937ad92609223f19bc2aff3727ee40b095f996907c24749bad251b"
+  },
+  "licenses": [
+    {
+      "name": "RapidOCR-LICENSE.txt",
+      "size": 11422,
+      "sha256": "3e0af25fdd06aa9586ae97adb00ea927ebe5a3805ac77d2d3a81ce5f55693333"
+    },
+    {
+      "name": "RapidOCR-MODEL_LICENSES.md",
+      "size": 8398,
+      "sha256": "c5fd0e8603d3df743355b546121e6fe0f4ef8ff455c5a85c1681fd3ae520e153"
+    },
+    {
+      "name": "onnxruntime-LICENSE.txt",
+      "size": 1094,
+      "sha256": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    {
+      "name": "onnxruntime-ThirdPartyNotices.txt",
+      "size": 341120,
+      "sha256": "bf8073fd6a112ac2a656bb60799652127e881689e51d37ad20df446cd5188b2d"
+    }
+  ],
+  "systems": {
+    "win-x64": {
+      "library": {
+        "name": "onnxruntime.dll",
+        "size": 20602168,
+        "sha256": "348c3d29d6995eee37e3451825eaddb7ea7400be3afda6ca2286b12bc775f042"
+      }
+    },
+    "linux-x64": {
+      "library": {
+        "name": "libonnxruntime.so",
+        "size": 34824680,
+        "sha256": "4213d6d8c42ac4754865849cb139d31fc39127db6a326babf90bbc81a6eb52fc"
+      }
+    },
+    "osx-arm64": {
+      "library": {
+        "name": "libonnxruntime.dylib",
+        "size": 47622768,
+        "sha256": "21ff304871400e846a30c8a1165d15173add56598afb45f98227e2dfc716a497"
+      }
+    }
+  }
+}

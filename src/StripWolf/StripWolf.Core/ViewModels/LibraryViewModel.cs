@@ -130,6 +130,7 @@ public partial class LibraryViewModel : ViewModelBase
 
     private readonly ComicBarcodeService _barcodeService;
     private readonly ComicLookupService _lookupService;
+    private readonly ComicTextService _textService;
 
     partial void OnSelectedInfoComicChanged(Comic? value)
     {
@@ -286,11 +287,13 @@ public partial class LibraryViewModel : ViewModelBase
         ComicBarcodeService barcodeService,
         ComicLookupViewModel lookup,
         ComicLookupService lookupService,
+        ComicTextService textService,
         ComicBookCoverViewModel bookCover)
     {
         BookCover = bookCover;
         _barcodeService = barcodeService;
         _lookupService = lookupService;
+        _textService = textService;
         Lookup = lookup;
         Upload = upload;
         Barcode = barcode;
@@ -675,6 +678,7 @@ public partial class LibraryViewModel : ViewModelBase
                 // the barcodes of local comics not searched yet (imported before this version, or while the app was closed)
                 _barcodeService.StartBackgroundSearch();
                 _lookupService.StartBackgroundLookup();
+                await _textService.ApplySettingAsync();
             });
         });
     }

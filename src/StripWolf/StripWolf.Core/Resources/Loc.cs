@@ -788,6 +788,16 @@ public class Loc : INotifyPropertyChanged
     public string ReadBarcodesEnabled => GetString();
     public string ReadBarcodesDisabled => GetString();
     public string ReadBarcodesDescription => GetString();
+    public string ReadImprintPagesEnabled => GetString();
+    public string ReadImprintPagesDisabled => GetString();
+    public string ReadImprintPagesDescription => GetString();
+    public string TextRecognitionDownloading => GetString();
+    public string TextRecognitionReady => GetString();
+    public string TextRecognitionDownloadFailed => GetString();
+    public string TextRecognitionDoesNotRun => GetString();
+    public string TextRecognitionDoesNotRunWindows => GetString();
+    public string ReadingImprintPage => GetString();
+    public string NoBarcodeOrImprintFound => GetString();
     public string LookUpDetails => GetString();
     public string LookupCatalogues => GetString();
     public string LookupRunning => GetString();

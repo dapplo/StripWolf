@@ -2311,6 +2311,36 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Leest op de achtergrond de ISBN- of UPC-barcode van lokale strips (achterkant, voorkant, pagina 2 en 3). De stripbestanden worden niet gewijzigd: een gevonden barcode wordt als ISBN/barcode voorgesteld wanneer je de gegevens bewerkt.</value>
   </data>
+  <data name="ReadImprintPagesEnabled" xml:space="preserve">
+    <value>ISBN van de colofonpagina lezen</value>
+  </data>
+  <data name="ReadImprintPagesDisabled" xml:space="preserve">
+    <value>Colofonpagina's niet lezen</value>
+  </data>
+  <data name="ReadImprintPagesDescription" xml:space="preserve">
+    <value>Voor lokale strips zonder leesbare barcode: vindt het gedrukte ISBN met tekstherkenning, op deze computer. Bij inschakelen wordt de tekstherkenning van de GitHub-pagina van StripWolf gedownload ({0} MB op schijf), bij uitschakelen wordt ze verwijderd. De stripbestanden worden niet gewijzigd.</value>
+  </data>
+  <data name="TextRecognitionDownloading" xml:space="preserve">
+    <value>Tekstherkenning wordt gedownload… {0} %</value>
+  </data>
+  <data name="TextRecognitionReady" xml:space="preserve">
+    <value>De tekstherkenning is klaar voor gebruik.</value>
+  </data>
+  <data name="TextRecognitionDownloadFailed" xml:space="preserve">
+    <value>De tekstherkenning kon niet worden gedownload. Zet haar uit en weer aan om het opnieuw te proberen.</value>
+  </data>
+  <data name="TextRecognitionDoesNotRun" xml:space="preserve">
+    <value>De tekstherkenning werkt niet op deze computer: {0}</value>
+  </data>
+  <data name="TextRecognitionDoesNotRunWindows" xml:space="preserve">
+    <value>De tekstherkenning werkt niet op deze computer. Ze heeft Visual C++ Redistributable (x64) van Microsoft nodig: installeer het en start StripWolf opnieuw. ({0})</value>
+  </data>
+  <data name="ReadingImprintPage" xml:space="preserve">
+    <value>Geen barcode gevonden, de colofonpagina wordt gelezen…</value>
+  </data>
+  <data name="NoBarcodeOrImprintFound" xml:space="preserve">
+    <value>Geen barcode en geen gedrukt ISBN gevonden.</value>
+  </data>
   <data name="LookUpDetails" xml:space="preserve">
     <value>Gegevens online opzoeken</value>
   </data>

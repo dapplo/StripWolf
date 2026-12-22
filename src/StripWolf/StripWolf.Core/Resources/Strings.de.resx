@@ -2301,6 +2301,36 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Liest im Hintergrund den ISBN- oder UPC-Barcode lokaler Comics (Rückseite, Titelseite, Seiten 2 und 3). Die Comic-Dateien werden nicht verändert: Ein gefundener Barcode wird beim Bearbeiten der Details als ISBN/Barcode vorgeschlagen.</value>
   </data>
+  <data name="ReadImprintPagesEnabled" xml:space="preserve">
+    <value>ISBN von der Impressumsseite lesen</value>
+  </data>
+  <data name="ReadImprintPagesDisabled" xml:space="preserve">
+    <value>Impressumsseiten nicht lesen</value>
+  </data>
+  <data name="ReadImprintPagesDescription" xml:space="preserve">
+    <value>Für lokale Comics ohne lesbaren Barcode: findet die gedruckte ISBN per Texterkennung auf diesem Computer. Beim Einschalten wird die Texterkennung von der GitHub-Seite von StripWolf heruntergeladen ({0} MB auf der Festplatte), beim Ausschalten wird sie gelöscht. Die Comic-Dateien werden nicht verändert.</value>
+  </data>
+  <data name="TextRecognitionDownloading" xml:space="preserve">
+    <value>Texterkennung wird heruntergeladen… {0} %</value>
+  </data>
+  <data name="TextRecognitionReady" xml:space="preserve">
+    <value>Die Texterkennung ist bereit.</value>
+  </data>
+  <data name="TextRecognitionDownloadFailed" xml:space="preserve">
+    <value>Die Texterkennung konnte nicht heruntergeladen werden. Schalte sie aus und wieder ein, um es erneut zu versuchen.</value>
+  </data>
+  <data name="TextRecognitionDoesNotRun" xml:space="preserve">
+    <value>Die Texterkennung läuft auf diesem Computer nicht: {0}</value>
+  </data>
+  <data name="TextRecognitionDoesNotRunWindows" xml:space="preserve">
+    <value>Die Texterkennung läuft auf diesem Computer nicht. Sie braucht Microsofts Visual C++ Redistributable (x64): Installiere es und starte StripWolf neu. ({0})</value>
+  </data>
+  <data name="ReadingImprintPage" xml:space="preserve">
+    <value>Kein Barcode gefunden, die Impressumsseite wird gelesen…</value>
+  </data>
+  <data name="NoBarcodeOrImprintFound" xml:space="preserve">
+    <value>Kein Barcode und keine gedruckte ISBN gefunden.</value>
+  </data>
   <data name="LookUpDetails" xml:space="preserve">
     <value>Details online nachschlagen</value>
   </data>

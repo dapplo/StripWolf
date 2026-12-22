@@ -2301,6 +2301,36 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Lit en arrière-plan le code-barres ISBN ou UPC des BD locales (quatrième de couverture, couverture, pages 2 et 3). Les fichiers ne sont pas modifiés : un code-barres trouvé est proposé comme ISBN/code-barres lorsque vous modifiez les détails.</value>
   </data>
+  <data name="ReadImprintPagesEnabled" xml:space="preserve">
+    <value>Lire l'ISBN sur la page des mentions légales</value>
+  </data>
+  <data name="ReadImprintPagesDisabled" xml:space="preserve">
+    <value>Ne pas lire les pages de mentions légales</value>
+  </data>
+  <data name="ReadImprintPagesDescription" xml:space="preserve">
+    <value>Pour les BD locales sans code-barres lisible : trouve l'ISBN imprimé par reconnaissance de texte, sur cet ordinateur. L'activation télécharge la reconnaissance de texte depuis la page GitHub de StripWolf ({0} Mo sur le disque), la désactivation la supprime. Les fichiers ne sont pas modifiés.</value>
+  </data>
+  <data name="TextRecognitionDownloading" xml:space="preserve">
+    <value>Téléchargement de la reconnaissance de texte… {0} %</value>
+  </data>
+  <data name="TextRecognitionReady" xml:space="preserve">
+    <value>La reconnaissance de texte est prête.</value>
+  </data>
+  <data name="TextRecognitionDownloadFailed" xml:space="preserve">
+    <value>La reconnaissance de texte n'a pas pu être téléchargée. Désactivez-la puis réactivez-la pour réessayer.</value>
+  </data>
+  <data name="TextRecognitionDoesNotRun" xml:space="preserve">
+    <value>La reconnaissance de texte ne fonctionne pas sur cet ordinateur : {0}</value>
+  </data>
+  <data name="TextRecognitionDoesNotRunWindows" xml:space="preserve">
+    <value>La reconnaissance de texte ne fonctionne pas sur cet ordinateur. Elle a besoin de Visual C++ Redistributable (x64) de Microsoft : installez-le et redémarrez StripWolf. ({0})</value>
+  </data>
+  <data name="ReadingImprintPage" xml:space="preserve">
+    <value>Aucun code-barres trouvé, lecture de la page des mentions légales…</value>
+  </data>
+  <data name="NoBarcodeOrImprintFound" xml:space="preserve">
+    <value>Aucun code-barres ni ISBN imprimé trouvé.</value>
+  </data>
   <data name="LookUpDetails" xml:space="preserve">
     <value>Rechercher les détails en ligne</value>
   </data>

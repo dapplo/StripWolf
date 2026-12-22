@@ -33,11 +33,13 @@ namespace StripWolf.Core.ViewModels;
 public sealed partial class ComicBarcodeViewModel : ObservableObject
 {
     private readonly ComicBarcodeService _barcodeService;
+    private readonly ComicTextService _textService;
     private Comic? _comic;
     private int _prepareVersion;
 
-    public ComicBarcodeViewModel(ComicBarcodeService barcodeService)
+    public ComicBarcodeViewModel(ComicBarcodeService barcodeService, ComicTextService textService)
     {
+        _textService = textService;
         _barcodeService = barcodeService;
         _barcodeService.Searched += (_, comicId) =>
         {
@@ -121,11 +123,22 @@ public sealed partial class ComicBarcodeViewModel : ObservableObject
             {
                 return;
             }
-            Show(found?.Stored, found?.Isbn);
-            Message = found is null ? Loc.Instance.NoBarcodeFound : null;
-            if (found is not null)
+            var (code, isbn) = (found?.Stored, found?.Isbn);
+            if (code is null && _textService.IsReady)
             {
-                Found?.Invoke(this, found.Stored);
+                Message = Loc.Instance.ReadingImprintPage;
+                var text = await _textService.SearchNowAsync(comic);
+                if (!ReferenceEquals(_comic, comic))
+                {
+                    return;
+                }
+                (code, isbn) = (text?.Code, text?.Isbn);
+            }
+            Show(code, isbn);
+            Message = code is not null ? null : _textService.IsReady ? Loc.Instance.NoBarcodeOrImprintFound : Loc.Instance.NoBarcodeFound;
+            if (code is not null)
+            {
+                Found?.Invoke(this, code);
             }
         }
         catch (Exception ex)

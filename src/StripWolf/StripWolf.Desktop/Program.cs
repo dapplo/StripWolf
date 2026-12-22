@@ -27,6 +27,7 @@ using StripWolf.Core.Desktop.Services.Windows;
 using StripWolf.Core.Desktop.Services.Linux;
 #endif
 using StripWolf.Core.Services;
+using StripWolf.Core.TextRecognition;
 
 namespace StripWolf.Core.Desktop;
 
@@ -62,6 +63,8 @@ sealed class Program
         {
             services.AddSingleton<IScreenAwakeService, DesktopScreenAwakeService>();
         };
+
+        App.RegisterTextRecognizer = services => services.AddSingleton<ITextRecognizer, OnnxTextRecognizer>();
 
         App.RegisterWebViewSnapshotService = services =>
         {

@@ -57,5 +57,17 @@ public class ComicBarcode
     /// </summary>
     public bool FromComicInfo { get; set; }
 
+    /// <summary>
+    /// <see cref="Code"/> was read as text on <see cref="Page"/> (<c>ComicTextService</c>: the imprint page, or the digits under a
+    /// barcode), not from the bars
+    /// </summary>
+    public bool FromText { get; set; }
+
+    /// <summary>
+    /// The version (<c>ImprintPages.Version</c>) of the text search of a comic without a readable barcode, 0 when its text was not
+    /// searched
+    /// </summary>
+    public int TextVersion { get; set; }
+
     public long SearchedUtcTicks { get; set; }
 }
