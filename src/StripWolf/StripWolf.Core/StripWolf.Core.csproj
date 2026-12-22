@@ -61,6 +61,7 @@
     <PackageReference Include="System.IO.Hashing" />
     <PackageReference Include="Dapplo.StripWolf.Formats" />
     <PackageReference Include="Dapplo.StripWolf.Barcodes" />
+    <PackageReference Include="Dapplo.StripWolf.Catalogues" />
     <PackageReference Include="GitVersion.MsBuild">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

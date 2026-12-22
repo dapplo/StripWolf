@@ -2301,6 +2301,60 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Lee en segundo plano el código de barras ISBN o UPC de los cómics locales (contraportada, portada, páginas 2 y 3). Los archivos no se modifican: un código encontrado se propone como ISBN/código de barras al editar los detalles.</value>
   </data>
+  <data name="LookUpDetails" xml:space="preserve">
+    <value>Buscar los detalles en línea</value>
+  </data>
+  <data name="LookupCatalogues" xml:space="preserve">
+    <value>Conocido en estos catálogos</value>
+  </data>
+  <data name="LookupRunning" xml:space="preserve">
+    <value>Consultando los catálogos…</value>
+  </data>
+  <data name="LookupFilled" xml:space="preserve">
+    <value>Campos vacíos rellenados desde: {0}. Guarda para conservarlos.</value>
+  </data>
+  <data name="LookupNothingNew" xml:space="preserve">
+    <value>Encontrado en {0}, pero no había ningún campo vacío que rellenar.</value>
+  </data>
+  <data name="LookupUnknown" xml:space="preserve">
+    <value>Ningún catálogo conoce este número.</value>
+  </data>
+  <data name="LookupUnavailable" xml:space="preserve">
+    <value>No encontrado. Estos catálogos no respondieron, inténtalo más tarde: {0}</value>
+  </data>
+  <data name="LookupNeedsCode" xml:space="preserve">
+    <value>Introduce un ISBN, o el código de barras de un cómic estadounidense con sus cinco cifras adicionales, o lee primero el código de barras.</value>
+  </data>
+  <data name="LookupNeedsMetron" xml:space="preserve">
+    <value>Los cómics estadounidenses se buscan en Metron. Introduce el token de tu cuenta gratuita de Metron en los ajustes.</value>
+  </data>
+  <data name="LookupFailed" xml:space="preserve">
+    <value>No se pudieron buscar los detalles.</value>
+  </data>
+  <data name="LookUpDetailsEnabled" xml:space="preserve">
+    <value>Buscar en línea los detalles de los cómics nuevos</value>
+  </data>
+  <data name="LookUpDetailsDisabled" xml:space="preserve">
+    <value>No buscar los detalles en línea</value>
+  </data>
+  <data name="LookUpDetailsDescription" xml:space="preserve">
+    <value>Busca en segundo plano el ISBN o UPC de los cómics locales y completa títulos, series, números, autores, editoriales, fechas y resúmenes que faltan. Solo se envía ese número: a bibliotecas nacionales (Alemania, Francia, Países Bajos, EE. UU.), Open Library y, si introduces tu propia clave, Google Books o Metron. Los archivos no se modifican.</value>
+  </data>
+  <data name="MetronToken" xml:space="preserve">
+    <value>Token de la API de Metron (opcional)</value>
+  </data>
+  <data name="MetronTokenDescription" xml:space="preserve">
+    <value>Para cómics estadounidenses con código UPC. Crea una cuenta gratuita en metron.cloud y allí un token. Se guarda cifrado en este dispositivo.</value>
+  </data>
+  <data name="GoogleBooksKey" xml:space="preserve">
+    <value>Clave de la API de Google Books (opcional)</value>
+  </data>
+  <data name="GoogleBooksKeyDescription" xml:space="preserve">
+    <value>Se consulta al final, cuando los demás catálogos dejan algo sin completar. Se guarda cifrada en este dispositivo.</value>
+  </data>
+  <data name="GetKey" xml:space="preserve">
+    <value>Obtener</value>
+  </data>
   <data name="ShowCoversAs3DBooks" xml:space="preserve">
     <value>Portadas como libros 3D</value>
   </data>

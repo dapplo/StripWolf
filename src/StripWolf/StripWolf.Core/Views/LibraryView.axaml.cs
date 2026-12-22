@@ -215,6 +215,12 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
     public ComicBarcodeViewModel? Barcode => (DataContext as LibraryViewModel)?.Barcode;
 
+    public ComicLookupViewModel? Lookup => (DataContext as LibraryViewModel)?.Lookup;
+
+    public System.Windows.Input.ICommand? LookUpDetailsCommand => (DataContext as LibraryViewModel)?.LookUpDetailsCommand;
+
+    public System.Windows.Input.ICommand? OpenCatalogueCommand => (DataContext as LibraryViewModel)?.OpenCatalogueCommand;
+
     public ComicBookCoverViewModel? BookCover => (DataContext as LibraryViewModel)?.BookCover;
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -314,6 +320,9 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
         OnPropertyChanged(nameof(SelectedInfoComic));
         OnPropertyChanged(nameof(Upload));
         OnPropertyChanged(nameof(Barcode));
+        OnPropertyChanged(nameof(Lookup));
+        OnPropertyChanged(nameof(LookUpDetailsCommand));
+        OnPropertyChanged(nameof(OpenCatalogueCommand));
         OnPropertyChanged(nameof(BookCover));
     }
 

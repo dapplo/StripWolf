@@ -33,10 +33,12 @@ public class SettingsService
 {
     private const string SettingsFileName = "settings.json";
     private const string PasswordsFileName = "credentials.dat";
+    private const string CatalogueKeysFileName = "catalogues.dat";
     
     private readonly string _settingsDir;
     private readonly string _settingsPath;
     private readonly string _passwordsPath;
+    private readonly string _catalogueKeysPath;
     private readonly byte[] _encryptionKey;
     private readonly Lock _settingsLock = new();
     private readonly Lock _saveQueueLock = new();
@@ -67,8 +69,10 @@ public class SettingsService
         Directory.CreateDirectory(_settingsDir);
         _settingsPath = Path.Combine(_settingsDir, SettingsFileName);
         _passwordsPath = Path.Combine(_settingsDir, PasswordsFileName);
+        _catalogueKeysPath = Path.Combine(_settingsDir, CatalogueKeysFileName);
         _encryptionKey = CredentialKeyStore.GetOrCreateKey(Path.Combine(_settingsDir, ".key"));
         CredentialKeyStore.RestrictToCurrentUser(_passwordsPath);
+        CredentialKeyStore.RestrictToCurrentUser(_catalogueKeysPath);
     }
 
     /// <summary>
@@ -125,6 +129,36 @@ public class SettingsService
         var json = JsonSerializer.Serialize(sensitiveData, StripWolfJsonContext.Default.DictionaryIntSensitiveServerData);
         var encrypted = Encrypt(json);
         await CredentialKeyStore.WritePrivateFileAsync(_passwordsPath, encrypted);
+    }
+
+    /// <summary>
+    /// Encrypts and saves the user's keys for the online catalogues; without any key there is no file
+    /// </summary>
+    private async Task SaveCatalogueKeysAsync(CatalogueKeys keys)
+    {
+        if (keys.IsEmpty)
+        {
+            File.Delete(_catalogueKeysPath);
+            return;
+        }
+        await CredentialKeyStore.WritePrivateFileAsync(_catalogueKeysPath, Encrypt(JsonSerializer.Serialize(keys, StripWolfJsonContext.Default.CatalogueKeys)));
+    }
+
+    private void LoadCatalogueKeys(AppSettings settings)
+    {
+        if (!File.Exists(_catalogueKeysPath))
+        {
+            return;
+        }
+        try
+        {
+            settings.CatalogueKeys = JsonSerializer.Deserialize(Decrypt(File.ReadAllBytes(_catalogueKeysPath)), StripWolfJsonContext.Default.CatalogueKeys) ?? settings.CatalogueKeys;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or CryptographicException)
+        {
+            // a damaged file or another encryption key must not prevent the settings from loading: the keys need to be entered again
+            Logger.Warning($"The keys of the online catalogues can't be read: {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -304,6 +338,7 @@ public class SettingsService
 
         NormalizeSectionPreferences(loadedSettings);
         LoadPasswords(loadedSettings);
+        LoadCatalogueKeys(loadedSettings);
         _cachedSettings = loadedSettings;
     }
 
@@ -381,5 +416,6 @@ public class SettingsService
         var json = JsonSerializer.Serialize(settingsToSave, StripWolfJsonContext.Default.AppSettings);
         await WriteFileAtomicallyAsync(_settingsPath, Encoding.UTF8.GetBytes(json));
         await SavePasswordsAsync(snapshot);
+        await SaveCatalogueKeysAsync(snapshot.CatalogueKeys);
     }
 }

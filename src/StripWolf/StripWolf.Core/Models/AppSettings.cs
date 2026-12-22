@@ -202,6 +202,19 @@ public class AppSettings
     /// </summary>
     public bool ReadBarcodes { get; set; } = true;
 
+    /// <summary>
+    /// Whether local comics are looked up in online catalogues by the ISBN or UPC of their barcode, to fill their empty details. Off
+    /// by default: it sends the codes to these catalogues.
+    /// </summary>
+    public bool LookUpComicDetails { get; set; }
+
+    /// <summary>
+    /// The user's own keys for the online catalogues. Never in settings.json: <see cref="Services.SettingsService"/> keeps them in
+    /// an encrypted file of their own.
+    /// </summary>
+    [JsonIgnore]
+    public CatalogueKeys CatalogueKeys { get; set; } = new(null, null);
+
     public List<SectionLayoutSettings> LibrarySections { get; set; } = SectionLayoutSettings.CreateDefaultLibrarySections();
 
     public List<SectionLayoutSettings> KomgaSections { get; set; } = SectionLayoutSettings.CreateDefaultKomgaSections();
@@ -316,6 +329,8 @@ public class AppSettings
             UnsupportedFormatHandlingMode = UnsupportedFormatHandlingMode,
             SkipExternalDeleteConfirmation = SkipExternalDeleteConfirmation,
             ReadBarcodes = ReadBarcodes,
+            LookUpComicDetails = LookUpComicDetails,
+            CatalogueKeys = CatalogueKeys,
             LibrarySections = LibrarySections.Select(section => section.Clone()).ToList(),
             KomgaSections = KomgaSections.Select(section => section.Clone()).ToList(),
             KomgaParallelDownloads = KomgaParallelDownloads,

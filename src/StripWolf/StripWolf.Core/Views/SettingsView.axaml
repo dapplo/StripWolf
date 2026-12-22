@@ -537,6 +537,31 @@
                            Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
               </StackPanel>
 
+              <!-- Title, series and authors from online catalogues; the keys are the user's own, StripWolf ships none -->
+              <StackPanel Spacing="8">
+                <ToggleSwitch IsChecked="{Binding LookUpComicDetails}"
+                              OnContent="{Binding LookUpDetailsEnabled, Source={x:Static res:Loc.Instance}}"
+                              OffContent="{Binding LookUpDetailsDisabled, Source={x:Static res:Loc.Instance}}"/>
+                <TextBlock Text="{Binding LookUpDetailsDescription, Source={x:Static res:Loc.Instance}}"
+                           Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding MetronToken, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Grid.Column="0" Text="{Binding MetronApiToken, UpdateSourceTrigger=LostFocus}" PasswordChar="•"/>
+                  <Button Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                          Command="{Binding OpenMetronTokenPageCommand}" Content="{Binding GetKey, Source={x:Static res:Loc.Instance}}"/>
+                </Grid>
+                <TextBlock Text="{Binding MetronTokenDescription, Source={x:Static res:Loc.Instance}}"
+                           Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding GoogleBooksKey, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Grid.Column="0" Text="{Binding GoogleBooksApiKey, UpdateSourceTrigger=LostFocus}" PasswordChar="•"/>
+                  <Button Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                          Command="{Binding OpenGoogleBooksKeyPageCommand}" Content="{Binding GetKey, Source={x:Static res:Loc.Instance}}"/>
+                </Grid>
+                <TextBlock Text="{Binding GoogleBooksKeyDescription, Source={x:Static res:Loc.Instance}}"
+                           Foreground="Gray" FontSize="12" TextWrapping="Wrap"/>
+              </StackPanel>
+
               <StackPanel Spacing="8">
                 <TextBlock Text="{Binding UnsupportedFormatHandling, Source={x:Static res:Loc.Instance}}" FontWeight="SemiBold"/>
                 <ComboBox ItemsSource="{Binding AvailableUnsupportedFormatHandlingModes}"

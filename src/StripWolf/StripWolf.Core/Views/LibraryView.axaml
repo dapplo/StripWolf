@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:services="using:StripWolf.Core.Services"
              xmlns:vm="using:StripWolf.Core.ViewModels"
              xmlns:views="using:StripWolf.Core.Views"
              xmlns:controls="using:StripWolf.Core.Controls"
@@ -571,6 +572,21 @@
                          <TextBlock Text="{Binding Source={x:Static res:Loc.Instance}, Path=Barcode}" FontSize="12" Foreground="Gray"/>
                          <SelectableTextBlock Text="{Binding Display}" FontSize="16" TextWrapping="Wrap"/>
                        </StackPanel>
+                       <!-- The online catalogues that know the comic, each opens the comic's page there -->
+                       <StackPanel x:DataType="vm:ComicLookupViewModel" DataContext="{Binding Lookup, ElementName=Root}"
+                                   IsVisible="{Binding HasCatalogues, FallbackValue=False}">
+                         <TextBlock Text="{Binding LookupCatalogues, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+                         <ItemsControl ItemsSource="{Binding Catalogues}">
+                           <ItemsControl.ItemTemplate>
+                             <DataTemplate x:DataType="services:CatalogueLink">
+                               <HyperlinkButton Padding="0,2" Command="{Binding OpenCatalogueCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                                IsEnabled="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                 <TextBlock Text="{Binding Name}" FontSize="16" TextWrapping="Wrap"/>
+                               </HyperlinkButton>
+                             </DataTemplate>
+                           </ItemsControl.ItemTemplate>
+                         </ItemsControl>
+                       </StackPanel>
                     </StackPanel>
                   </Grid>
                 </StackPanel>
@@ -613,6 +629,15 @@
                        <TextBlock x:DataType="vm:ComicBarcodeViewModel" DataContext="{Binding Barcode, ElementName=Root}"
                                   Text="{Binding Message}" Foreground="Gray" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
                                   IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                       <!-- Fills the empty fields from the online catalogues -->
+                       <StackPanel x:DataType="vm:ComicLookupViewModel" DataContext="{Binding Lookup, ElementName=Root}" Margin="0,8,0,0" Spacing="4">
+                         <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                 Command="{Binding LookUpDetailsCommand, ElementName=Root}">
+                           <TextBlock Text="{Binding LookUpDetails, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap" TextAlignment="Center"/>
+                         </Button>
+                         <TextBlock Text="{Binding Message}" Foreground="Gray" FontSize="12" TextWrapping="Wrap"
+                                    IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                       </StackPanel>
                      </StackPanel>
                   </StackPanel>
                 </StackPanel>

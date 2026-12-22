@@ -88,6 +88,9 @@ public class DatabaseService : IAsyncDisposable
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(ComicBarcode))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(ComicLookup))]
     private async Task<SQLiteAsyncConnection> GetDatabaseAsync()
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
@@ -140,6 +143,7 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<ImportJob>();
             await _database.CreateTableAsync<PanelFix>();
             await _database.CreateTableAsync<ComicBarcode>();
+            await _database.CreateTableAsync<ComicLookup>();
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_FilePath ON Comic(FilePath)");
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_EpubConversionState_Status ON EpubConversionState(Status)");
 
@@ -297,6 +301,7 @@ public class DatabaseService : IAsyncDisposable
         var db = await GetDatabaseAsync();
         await db.ExecuteAsync("DELETE FROM PanelFix WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM ComicBarcode WHERE ComicId = ?", comic.Id);
+        await db.ExecuteAsync("DELETE FROM ComicLookup WHERE ComicId = ?", comic.Id);
         return await db.DeleteAsync(comic);
     }
 
@@ -419,6 +424,48 @@ public class DatabaseService : IAsyncDisposable
     {
         var db = await GetDatabaseAsync();
         await db.InsertOrReplaceAsync(barcode);
+    }
+
+    /// <summary>The barcodes found in local comics, the newest comic first</summary>
+    public async Task<List<ComicBarcode>> GetLocalComicBarcodesAsync()
+    {
+        var db = await GetDatabaseAsync();
+        return await db.QueryAsync<ComicBarcode>(
+            "SELECT b.* FROM ComicBarcode b JOIN Comic c ON c.Id = b.ComicId WHERE c.Source = ? AND b.Code IS NOT NULL ORDER BY b.ComicId DESC",
+            (int)ComicSource.Local);
+    }
+
+    public async Task<ComicLookup?> GetComicLookupAsync(int comicId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.FindAsync<ComicLookup>(comicId);
+    }
+
+    /// <summary>Every catalogue lookup, without the details found (<see cref="ComicLookup.Record"/>)</summary>
+    public async Task<List<ComicLookup>> GetComicLookupsAsync()
+    {
+        var db = await GetDatabaseAsync();
+        return await db.QueryAsync<ComicLookup>("SELECT ComicId, Code, Result, Attempts, LookedUpUtcTicks FROM ComicLookup");
+    }
+
+    public async Task SaveComicLookupAsync(ComicLookup lookup)
+    {
+        var db = await GetDatabaseAsync();
+        await db.InsertOrReplaceAsync(lookup);
+    }
+
+    /// <summary>
+    /// Fills details of a comic, without touching the rest of it (the reader may be saving the progress at the same time) and only
+    /// where they are still as in <paramref name="comic"/>: a value the user entered meanwhile stays
+    /// </summary>
+    public async Task FillComicDetailsAsync(Comic comic, ComicDetailsFill fill)
+    {
+        var db = await GetDatabaseAsync();
+        await db.ExecuteAsync(
+            "UPDATE Comic SET Title = CASE WHEN Title = ? THEN COALESCE(?, Title) ELSE Title END, " +
+            "SeriesName = COALESCE(NULLIF(SeriesName, ''), ?), Number = COALESCE(Number, ?), Summary = COALESCE(NULLIF(Summary, ''), ?), " +
+            "Publisher = COALESCE(NULLIF(Publisher, ''), ?), Authors = COALESCE(NULLIF(Authors, ''), ?), ReleaseDate = COALESCE(ReleaseDate, ?) WHERE Id = ?",
+            comic.Title, fill.Title, fill.SeriesName, fill.Number, fill.Summary, fill.Publisher, fill.Authors, fill.ReleaseDate, comic.Id);
     }
 
     public async Task UpdateServerSkippedPagesAsync(Comic comic)

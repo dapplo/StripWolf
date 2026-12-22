@@ -2301,6 +2301,60 @@
   <data name="ReadBarcodesDescription" xml:space="preserve">
     <value>Liest im Hintergrund den ISBN- oder UPC-Barcode lokaler Comics (Rückseite, Titelseite, Seiten 2 und 3). Die Comic-Dateien werden nicht verändert: Ein gefundener Barcode wird beim Bearbeiten der Details als ISBN/Barcode vorgeschlagen.</value>
   </data>
+  <data name="LookUpDetails" xml:space="preserve">
+    <value>Details online nachschlagen</value>
+  </data>
+  <data name="LookupCatalogues" xml:space="preserve">
+    <value>Bekannt in diesen Katalogen</value>
+  </data>
+  <data name="LookupRunning" xml:space="preserve">
+    <value>Die Kataloge werden gefragt…</value>
+  </data>
+  <data name="LookupFilled" xml:space="preserve">
+    <value>Leere Felder ausgefüllt aus: {0}. Speichern, um sie zu behalten.</value>
+  </data>
+  <data name="LookupNothingNew" xml:space="preserve">
+    <value>Gefunden in {0}, aber es gab kein leeres Feld zum Ausfüllen.</value>
+  </data>
+  <data name="LookupUnknown" xml:space="preserve">
+    <value>Kein Katalog kennt diese Nummer.</value>
+  </data>
+  <data name="LookupUnavailable" xml:space="preserve">
+    <value>Nicht gefunden. Diese Kataloge haben nicht geantwortet, später erneut versuchen: {0}</value>
+  </data>
+  <data name="LookupNeedsCode" xml:space="preserve">
+    <value>Gib eine ISBN ein oder den Barcode eines US-Comics mit seinen fünf Zusatzziffern, oder lies zuerst den Barcode.</value>
+  </data>
+  <data name="LookupNeedsMetron" xml:space="preserve">
+    <value>US-Comics werden bei Metron nachgeschlagen. Gib das Token deines kostenlosen Metron-Kontos in den Einstellungen ein.</value>
+  </data>
+  <data name="LookupFailed" xml:space="preserve">
+    <value>Die Details konnten nicht nachgeschlagen werden.</value>
+  </data>
+  <data name="LookUpDetailsEnabled" xml:space="preserve">
+    <value>Details neuer Comics online nachschlagen</value>
+  </data>
+  <data name="LookUpDetailsDisabled" xml:space="preserve">
+    <value>Details nicht online nachschlagen</value>
+  </data>
+  <data name="LookUpDetailsDescription" xml:space="preserve">
+    <value>Schlägt im Hintergrund die ISBN oder den UPC lokaler Comics nach und ergänzt fehlende Titel, Serien, Nummern, Autoren, Verlage, Daten und Zusammenfassungen. Nur diese Nummer wird gesendet: an Nationalbibliotheken (Deutschland, Frankreich, Niederlande, USA), Open Library und, wenn du deinen eigenen Schlüssel einträgst, Google Books oder Metron. Die Comic-Dateien werden nicht verändert.</value>
+  </data>
+  <data name="MetronToken" xml:space="preserve">
+    <value>Metron-API-Token (optional)</value>
+  </data>
+  <data name="MetronTokenDescription" xml:space="preserve">
+    <value>Für US-Comics mit UPC-Barcode. Erstelle ein kostenloses Konto bei metron.cloud und dort ein Token. Wird verschlüsselt auf diesem Gerät gespeichert.</value>
+  </data>
+  <data name="GoogleBooksKey" xml:space="preserve">
+    <value>Google-Books-API-Schlüssel (optional)</value>
+  </data>
+  <data name="GoogleBooksKeyDescription" xml:space="preserve">
+    <value>Wird zuletzt gefragt, wenn die anderen Kataloge etwas offen lassen. Wird verschlüsselt auf diesem Gerät gespeichert.</value>
+  </data>
+  <data name="GetKey" xml:space="preserve">
+    <value>Holen</value>
+  </data>
   <data name="ShowCoversAs3DBooks" xml:space="preserve">
     <value>Cover als 3D-Bücher</value>
   </data>
