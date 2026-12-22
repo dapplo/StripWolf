@@ -194,6 +194,10 @@ extras:
   server ("StripWolf on <device name>"), where you can revoke it. Pairing again with a server that is already configured
   replaces its API key. StripWolf never connects to the address in a link before you confirm it, and warns about plain
   `http://` addresses (the code and the key would travel unencrypted).
+- **Help the server (desktop)**: a NAS is slow at searching comics for barcodes and printed ISBNs. Under **Settings > Help a
+  server** this computer does that work while StripWolf is open: enter the server's address and a code from its **Helpers** page,
+  and say where the server's comics are on this computer, such as a network share. It helps only inside your private network
+  unless you allow more.
 - **Faster progress sync**: reading progress made offline is sent in one request (last change wins), instead of one request
   per book.
 - **What is new**: "Recently Added Books" and "Recently Added Series" show what was added since you last pressed **Mark as
