@@ -1480,6 +1480,9 @@
   <data name="ChooseReadListFor" xml:space="preserve">
     <value>Kies een leeslijst voor {0}</value>
   </data>
+  <data name="DetailsKeptInApp" xml:space="preserve">
+    <value>Opgeslagen in StripWolf. Een {0}-bestand kan niet worden gewijzigd, dus de gegevens staan niet in het bestand zelf. ‘{1}’ maakt een kopie waar ze in staan.</value>
+  </data>
   <data name="EditorEditComic" xml:space="preserve">
     <value>Bewerken als CBZ…</value>
   </data>

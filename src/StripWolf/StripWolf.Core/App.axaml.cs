@@ -530,6 +530,7 @@ public partial class App : Application
         }
         services.AddSingleton<TextRecognitionService>();
         services.AddSingleton<ComicTextService>();
+        services.AddSingleton<ComicDetailsService>();
         RegisterServerHelper?.Invoke(services);
 
         // Register view models
@@ -538,6 +539,7 @@ public partial class App : Application
         services.AddSingleton<ComicLookupViewModel>();
         // one per place that shows a comic's details (library, reader, server books): each has its own book
         services.AddTransient<ComicBookCoverViewModel>();
+        services.AddTransient<ComicDetailsViewModel>();
         services.AddSingleton<LibraryViewModel>();
         services.AddSingleton<ReaderViewModel>();
         services.AddSingleton<KomgaViewModel>();

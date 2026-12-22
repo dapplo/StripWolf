@@ -553,6 +553,8 @@ public class Loc : INotifyPropertyChanged
     public string ConvertingEpub => GetString();
 
     // Comic editor
+    public string DetailsKeptInApp => GetString();
+    public string ReleaseDate => GetString();
     public string EditorEditComic => GetString();
     public string EditorWindowTitle => GetString();
     public string EditorOpening => GetString();

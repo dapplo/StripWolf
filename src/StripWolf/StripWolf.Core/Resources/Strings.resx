@@ -1480,6 +1480,9 @@
   <data name="ChooseReadListFor" xml:space="preserve">
     <value>Choose a read list for {0}</value>
   </data>
+  <data name="DetailsKeptInApp" xml:space="preserve">
+    <value>Saved in StripWolf. A {0} file cannot be changed, so the details are not in the file itself. “{1}” makes a copy that contains them.</value>
+  </data>
   <data name="EditorEditComic" xml:space="preserve">
     <value>Edit as CBZ…</value>
   </data>

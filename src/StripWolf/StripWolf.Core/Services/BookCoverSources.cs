@@ -158,7 +158,7 @@ public sealed class LocalComicCoverSource(Comic comic, LibraryService librarySer
         if (!_infoRead)
         {
             _infoRead = true;
-            _info = ReadsPages && comic.Format != ComicFormat.Pdf ? await libraryService.GetComicInfoAsync(comic.FilePath) : null;
+            _info = ReadsPages && comic.Format != ComicFormat.Pdf ? await libraryService.GetComicInfoAsync(comic) : null;
         }
         return _info;
     }

@@ -101,13 +101,15 @@ public sealed class ComicEditorService
     private readonly ComicConverterService _comicConverterService;
     private readonly PdfToCbzConverterService _pdfConverterService;
     private readonly EpubToCbzConverterService _epubConverterService;
+    private readonly ComicDetailsService? _detailsService;
 
     public ComicEditorService(
         ComicReaderService comicReaderService,
         ComicConverterService comicConverterService,
         PdfToCbzConverterService pdfConverterService,
-        EpubToCbzConverterService epubConverterService)
-        : this(comicReaderService, comicConverterService, pdfConverterService, epubConverterService, AppPaths.DefaultAppDataDirectory)
+        EpubToCbzConverterService epubConverterService,
+        ComicDetailsService detailsService)
+        : this(comicReaderService, comicConverterService, pdfConverterService, epubConverterService, AppPaths.DefaultAppDataDirectory, detailsService)
     {
     }
 
@@ -116,8 +118,10 @@ public sealed class ComicEditorService
         ComicConverterService comicConverterService,
         PdfToCbzConverterService pdfConverterService,
         EpubToCbzConverterService epubConverterService,
-        string appDataDirectory)
+        string appDataDirectory,
+        ComicDetailsService? detailsService = null)
     {
+        _detailsService = detailsService;
         _comicReaderService = comicReaderService;
         _comicConverterService = comicConverterService;
         _pdfConverterService = pdfConverterService;
@@ -444,6 +448,11 @@ public sealed class ComicEditorService
     {
         try
         {
+            if (_detailsService is not null && await _detailsService.GetInfoAsync(comicPath) is { } details)
+            {
+                // a comic of the library: its details as the app shows them, also what its file does not hold
+                return details;
+            }
             return ComicReaderService.GetComicFormat(comicPath) switch
             {
                 ComicFormat.Pdf => await _pdfConverterService.ExtractComicInfoAsync(comicPath),

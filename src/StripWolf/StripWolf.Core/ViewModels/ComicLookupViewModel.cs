@@ -17,8 +17,6 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-using System.Collections.ObjectModel;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StripWolf.Core.Models;
@@ -29,33 +27,18 @@ using StripWolf.Formats.Catalogues;
 namespace StripWolf.Core.ViewModels;
 
 /// <summary>
-/// The online catalogues in the comic information: which ones know the comic, and "Look up details" in the metadata editor, which
-/// asks them about the ISBN or UPC in the GTIN field and fills the empty fields
+/// "Look up details" in the metadata editor: asks the online catalogues about the ISBN or UPC in the GTIN field and fills the empty
+/// fields
 /// </summary>
 public sealed partial class ComicLookupViewModel : ObservableObject
 {
     private readonly ComicLookupService _lookupService;
     private Comic? _comic;
-    private CatalogueLookup? _stored;
-    private int _prepareVersion;
 
     public ComicLookupViewModel(ComicLookupService lookupService)
     {
         _lookupService = lookupService;
-        _lookupService.LookedUp += (_, comicId) =>
-        {
-            if (_comic?.Id == comicId && !IsLookingUp)
-            {
-                Dispatcher.UIThread.Post(() => _ = PrepareAsync(_comic));
-            }
-        };
     }
-
-    /// <summary>The catalogues that know the comic, with its page there</summary>
-    public ObservableCollection<CatalogueLink> Catalogues { get; } = [];
-
-    [ObservableProperty]
-    private bool _hasCatalogues;
 
     /// <summary>What the last "Look up details" did, shown below the button</summary>
     [ObservableProperty]
@@ -64,56 +47,14 @@ public sealed partial class ComicLookupViewModel : ObservableObject
     [ObservableProperty]
     private bool _isLookingUp;
 
-    /// <summary>Shows the stored lookup of <paramref name="comic"/></summary>
-    public async Task PrepareAsync(Comic? comic)
+    /// <summary>The comic whose details may be edited next</summary>
+    public void Prepare(Comic? comic)
     {
-        var version = ++_prepareVersion;
         if (!ReferenceEquals(_comic, comic))
         {
             Message = null;
-            Show(null);
         }
         _comic = comic;
-        CatalogueLookup? stored = null;
-        if (comic is not null)
-        {
-            try
-            {
-                stored = await _lookupService.GetAsync(comic.Id);
-            }
-            catch (Exception ex)
-            {
-                Logger.Info($"No stored lookup for {comic.FilePath}: {ex.Message}");
-            }
-        }
-        if (version == _prepareVersion)
-        {
-            Show(stored);
-        }
-    }
-
-    private void Show(CatalogueLookup? lookup)
-    {
-        _stored = lookup;
-        Catalogues.Clear();
-        foreach (var link in lookup?.Catalogues ?? [])
-        {
-            Catalogues.Add(link);
-        }
-        HasCatalogues = Catalogues.Count > 0;
-    }
-
-    /// <summary>
-    /// Fills the empty fields of the metadata editor with what the background lookup found, so saving the ComicInfo.xml keeps the
-    /// details the library already shows
-    /// </summary>
-    public async Task FillFromStoredAsync(Comic comic, ComicInfo info)
-    {
-        var stored = ReferenceEquals(_comic, comic) && _stored is not null ? _stored : await _lookupService.GetAsync(comic.Id);
-        if (stored?.Record is { } record && CatalogueDetails.LookupCode(info.GTIN) == stored.Code)
-        {
-            CatalogueDetails.FillInto(info, comic.FilePath, record, Urls(stored));
-        }
     }
 
     /// <summary>"Look up details": asks the catalogues about the GTIN of <paramref name="info"/>; true when a field was filled</summary>
@@ -144,7 +85,6 @@ public sealed partial class ComicLookupViewModel : ObservableObject
                     : Loc.Instance.LookupUnknown;
                 return false;
             }
-            Show(lookup);
             var filled = CatalogueDetails.FillInto(info, comic.FilePath, record, Urls(lookup));
             Message = string.Format(filled ? Loc.Instance.LookupFilled : Loc.Instance.LookupNothingNew, Names(lookup.Catalogues.Select(link => link.Source)));
             return filled;

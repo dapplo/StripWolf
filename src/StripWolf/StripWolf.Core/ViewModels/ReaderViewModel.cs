@@ -67,16 +67,10 @@ public partial class ReaderViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsFirstPage))]
     [NotifyPropertyChangedFor(nameof(IsLastPage))]
     [NotifyPropertyChangedFor(nameof(MaxSliderValue))]
-    [NotifyPropertyChangedFor(nameof(ComicCoverPath))]
-    [NotifyPropertyChangedFor(nameof(ComicTitleDisplay))]
-    [NotifyPropertyChangedFor(nameof(ComicNumberDisplay))]
-    [NotifyPropertyChangedFor(nameof(ComicPageCountDisplay))]
     [NotifyPropertyChangedFor(nameof(HasKomgaSeriesLink))]
     [NotifyPropertyChangedFor(nameof(IsFavorite))]
     [NotifyPropertyChangedFor(nameof(KomgaSyncStatus))]
     [NotifyPropertyChangedFor(nameof(KomgaSyncPromptMessage))]
-    [NotifyPropertyChangedFor(nameof(FormattedFileSize))]
-    [NotifyPropertyChangedFor(nameof(ComicFormatDisplay))]
     private Comic? _comic;
 
     public string? KomgaSyncStatus => Comic is null
@@ -215,23 +209,16 @@ public partial class ReaderViewModel : ViewModelBase
     public bool IsLastPage => Comic is not null && Comic.PageCount > 0 && !HasPendingEpubConversion && CurrentPage == GetReadingEndPageIndex();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(AuthorsDisplay))]
-    [NotifyPropertyChangedFor(nameof(SeriesDisplay))]
-    [NotifyPropertyChangedFor(nameof(ComicInfoPublisher))]
-    [NotifyPropertyChangedFor(nameof(ComicInfoGenre))]
-    [NotifyPropertyChangedFor(nameof(ComicInfoLanguageIso))]
-    [NotifyPropertyChangedFor(nameof(ComicInfoTags))]
-    [NotifyPropertyChangedFor(nameof(ComicInfoSummary))]
     private ComicInfo? _comicInfo;
 
     [ObservableProperty]
     private bool _isInfoPanelVisible;
 
-    /// <summary>The comic information's cover as a 3D book (setting "Covers as 3D books"), as in the library</summary>
-    public ComicBookCoverViewModel BookCover { get; }
+    /// <summary>The comic information, the same as in the library</summary>
+    public ComicDetailsViewModel Details { get; }
 
-    // the 3D book is read while the comic information shows, and let go when it closes
-    partial void OnIsInfoPanelVisibleChanged(bool value) => _ = BookCover.PrepareAsync(value ? Comic : null);
+    // the details and the 3D book are read while the comic information shows, and let go when it closes
+    partial void OnIsInfoPanelVisibleChanged(bool value) => _ = Details.PrepareAsync(value ? Comic : null);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNextSeriesComic))]
@@ -267,15 +254,9 @@ public partial class ReaderViewModel : ViewModelBase
     [ObservableProperty]
     private DateTime? _pendingKomgaSyncLastModified;
 
-    public string FormattedFileSize => Comic is null ? "" : FormatBytes(Comic.FileSize);
-    public string ComicFormatDisplay => Comic?.FormatDisplay ?? string.Empty;
     public string SourceDisplayName => Comic?.Source.ToString() ?? "Unknown";
     public bool IsFromKomga => Comic?.Source == ComicSource.Server;
     public string Location => Comic?.FilePath ?? "";
-    public string? ComicCoverPath => Comic?.CoverPath;
-    public string ComicTitleDisplay => Comic?.Title ?? string.Empty;
-    public string ComicNumberDisplay => Comic?.Number?.ToString() ?? string.Empty;
-    public string ComicPageCountDisplay => Comic?.PageCount.ToString() ?? string.Empty;
     public bool CanAdvanceOrShowEndChoices => Comic is not null && (Comic.PageCount > 0 || HasPendingEpubConversion);
     public bool CanViewSeriesOnKomgaOption => !string.IsNullOrEmpty(Comic?.RemoteSeriesId);
     public bool HasKomgaSeriesLink => !string.IsNullOrEmpty(Comic?.RemoteSeriesId);
@@ -291,23 +272,7 @@ public partial class ReaderViewModel : ViewModelBase
                 : ToDisplayPageNumber(Math.Min(PendingKomgaSyncPage, Comic.PageCount - 1)),
             Comic.PageCount);
 
-    public string AuthorsDisplay => ComicInfo?.GetAuthors() ?? Comic?.Authors ?? "Unknown";
 
-    public string? SeriesDisplay => !string.IsNullOrEmpty(ComicInfo?.Series) ? ComicInfo.Series : Comic?.SeriesName;
-    public string? ComicInfoPublisher => ComicInfo?.Publisher;
-    public string? ComicInfoGenre => ComicInfo?.Genre;
-    public string? ComicInfoLanguageIso => ComicInfo?.LanguageISO;
-    public string? ComicInfoTags => ComicInfo?.Tags;
-    public string? ComicInfoSummary => ComicInfo?.Summary;
-
-    private static string FormatBytes(long bytes)
-    {
-        string[] suffix = { "B", "KB", "MB", "GB", "TB" };
-        if (bytes == 0) return "0 B";
-        int i = (int)Math.Floor(Math.Log(bytes, 1024));
-        if (i >= suffix.Length) i = suffix.Length - 1;
-        return $"{bytes / Math.Pow(1024, i):0.##} {suffix[i]}";
-    }
 
     // Reading mode properties
     [ObservableProperty]
@@ -704,7 +669,7 @@ public partial class ReaderViewModel : ViewModelBase
 
         try
         {
-            ComicInfo ??= await _libraryService.GetComicInfoAsync(Comic.FilePath);
+            ComicInfo ??= await _libraryService.GetComicInfoAsync(Comic);
         }
         catch
         {
@@ -903,7 +868,7 @@ public partial class ReaderViewModel : ViewModelBase
             {
                 try
                 {
-                    ComicInfo = await _libraryService.GetComicInfoAsync(comic.FilePath);
+                    ComicInfo = await _libraryService.GetComicInfoAsync(comic);
                 }
                 catch
                 {
@@ -951,9 +916,9 @@ public partial class ReaderViewModel : ViewModelBase
         TrialService trialService,
         IAppEventsService appEventsService,
         ReaderScreenAwake screenAwake,
-        ComicBookCoverViewModel bookCover)
+        ComicDetailsViewModel details)
     {
-        BookCover = bookCover;
+        Details = details;
         _libraryService = libraryService;
         _comicReaderService = comicReaderService;
         _komgaSyncService = komgaSyncService;
@@ -1999,7 +1964,7 @@ public partial class ReaderViewModel : ViewModelBase
         {
             try
             {
-                ComicInfo = await _libraryService.GetComicInfoAsync(Comic.FilePath);
+                ComicInfo = await _libraryService.GetComicInfoAsync(Comic);
                 if (SelectedReadingDirectionModeOption?.Value == ReadingDirectionMode.Automatic)
                 {
                     await ResolveAutomaticReadingDirectionAsync();

@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StripWolf.Core.ViewModels"
+             xmlns:views="using:StripWolf.Core.Views"
+             xmlns:services="using:StripWolf.Core.Services"
+             xmlns:controls="using:StripWolf.Core.Controls"
+             xmlns:res="using:StripWolf.Core.Resources"
+             x:Class="StripWolf.Core.Views.ComicDetailsView"
+             x:DataType="vm:ComicDetailsViewModel">
+  <!-- The comic information, the same in the library and in the reader. What is not known takes no room. -->
+  <StackPanel Spacing="16">
+    <Grid ColumnDefinitions="150,*">
+      <Panel Grid.Column="0" Height="200" VerticalAlignment="Top">
+        <Border CornerRadius="4" ClipToBounds="True" Background="#111" IsVisible="{Binding !BookCover.ShowsBook}">
+          <Panel>
+            <Image Source="/Assets/Logo.png" Width="72" Height="72" Opacity="0.28" IsHitTestVisible="False"/>
+            <!-- AsyncImage decodes off the UI thread and shares the cover cache with the library -->
+            <controls:AsyncImage SourceUrl="{Binding Comic.CoverPath}" Stretch="Uniform" PlaceholderBrush="Transparent"
+                                 IsVisible="{Binding Comic.CoverPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          </Panel>
+        </Border>
+        <!-- The cover as a 3D book (setting "Covers as 3D books"): drag or tap to turn it and see the back cover -->
+        <views:BookCoverView DataContext="{Binding BookCover}"/>
+      </Panel>
+
+      <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
+        <TextBlock Text="{Binding Details.Title}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
+        <StackPanel IsVisible="{Binding Details.Series, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding Series, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+          <TextBlock Text="{Binding Details.Series}" FontSize="16" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Grid ColumnDefinitions="*,*">
+          <StackPanel Grid.Column="0" IsVisible="{Binding Details.Number, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding Number, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+            <TextBlock Text="{Binding Details.Number}" FontSize="16" TextWrapping="Wrap"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" IsVisible="{Binding Comic.LibraryPageStatusDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding Pages, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+            <TextBlock Text="{Binding Comic.LibraryPageStatusDisplay}" FontSize="16" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,*">
+          <StackPanel Grid.Column="0" IsVisible="{Binding Comic.FormatDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding Format, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+            <TextBlock Text="{Binding Comic.FormatDisplay}" FontSize="16" TextWrapping="Wrap"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" IsVisible="{Binding Comic.FileSizeDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding FileSize, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+            <TextBlock Text="{Binding Comic.FileSizeDisplay}" FontSize="16" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Spacing="8">
+      <StackPanel IsVisible="{Binding Details.Creators, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Creators, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+        <TextBlock Text="{Binding Details.Creators}" FontSize="14" TextWrapping="Wrap"/>
+      </StackPanel>
+      <StackPanel IsVisible="{Binding Details.Publisher, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Publisher, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+        <TextBlock Text="{Binding Details.Publisher}" FontSize="14" TextWrapping="Wrap"/>
+      </StackPanel>
+      <Grid ColumnDefinitions="*,*">
+        <StackPanel Grid.Column="0" IsVisible="{Binding Details.Released, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding ReleaseDate, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+          <TextBlock Text="{Binding Details.Released}" FontSize="14" TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" IsVisible="{Binding Details.Language, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding Language, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+          <TextBlock Text="{Binding Details.Language}" FontSize="14" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Grid>
+      <StackPanel IsVisible="{Binding Details.Genre, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Genre, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+        <TextBlock Text="{Binding Details.Genre}" FontSize="14" TextWrapping="Wrap"/>
+      </StackPanel>
+      <StackPanel IsVisible="{Binding Details.Tags, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Tags, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+        <TextBlock Text="{Binding Details.Tags}" FontSize="14" TextWrapping="Wrap"/>
+      </StackPanel>
+      <StackPanel IsVisible="{Binding Details.Code, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Barcode, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+        <SelectableTextBlock Text="{Binding Details.Code}" FontSize="14" TextWrapping="Wrap"/>
+      </StackPanel>
+      <!-- The online catalogues that know the comic, each opens the comic's page there -->
+      <StackPanel IsVisible="{Binding Details.HasCatalogues}">
+        <TextBlock Text="{Binding LookupCatalogues, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+        <ItemsControl ItemsSource="{Binding Details.Catalogues}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="services:CatalogueLink">
+              <HyperlinkButton Padding="0,2" Command="{Binding $parent[ItemsControl].((vm:ComicDetailsViewModel)DataContext).OpenCatalogueCommand}"
+                               CommandParameter="{Binding}" IsEnabled="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Text="{Binding Name}" FontSize="14" TextWrapping="Wrap"/>
+              </HyperlinkButton>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <StackPanel IsVisible="{Binding Details.Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Summary, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
+        <TextBlock Text="{Binding Details.Summary}" FontSize="14" TextWrapping="Wrap"/>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>
