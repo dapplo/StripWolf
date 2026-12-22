@@ -109,6 +109,13 @@
       </StackPanel>
     </StackPanel>
 
+    <StackPanel Spacing="4" IsVisible="{Binding IsRunning}">
+      <CheckBox IsChecked="{Binding OverInternet}">
+        <TextBlock Text="{Binding HelpServerOverInternet, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap"/>
+      </CheckBox>
+      <TextBlock Classes="hint" Text="{Binding HelpServerOverInternetHint, Source={x:Static res:Loc.Instance}}"/>
+    </StackPanel>
+
     <!-- Where the server's folders are on this computer -->
     <StackPanel Spacing="12" IsVisible="{Binding !IsUnpaired}">
       <Separator IsVisible="{Binding IsRunning}"/>
@@ -128,8 +135,8 @@
                         Content="{Binding HelpServerBrowse, Source={x:Static res:Loc.Instance}}"/>
               </Grid>
               <TextBlock Classes="hint" Text="{Binding Server, StringFormat='→ {0}'}"/>
-              <TextBlock Text="{Binding HelpServerFolderMissing, Source={x:Static res:Loc.Instance}}" Foreground="#C62828" FontSize="12"
-                         IsVisible="{Binding IsMissing}"/>
+              <TextBlock Text="{Binding Problem}" Foreground="#C62828" FontSize="12" TextWrapping="Wrap"
+                         IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             </StackPanel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>

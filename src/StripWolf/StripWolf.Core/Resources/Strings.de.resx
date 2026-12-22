@@ -2581,7 +2581,22 @@
     <value>Diesen Ordner gibt es nicht.</value>
   </data>
   <data name="HelpServerFoldersMissing" xml:space="preserve">
-    <value>Nicht gespeichert: Einen Ordner gibt es nicht.</value>
+    <value>Nicht gespeichert: Ein Ordner ist nicht verwendbar.</value>
+  </data>
+  <data name="HelpServerFolderOther" xml:space="preserve">
+    <value>In diesem Ordner liegt keiner der Comics des Servers. Wähle den Ordner mit denselben Dateien.</value>
+  </data>
+  <data name="HelpServerPhaseAway" xml:space="preserve">
+    <value>Nicht im Heimnetz</value>
+  </data>
+  <data name="HelpServerAwayHint" xml:space="preserve">
+    <value>Der Server wird gerade über das Internet oder ein VPN erreicht. Im Heimnetz geht es von selbst weiter.</value>
+  </data>
+  <data name="HelpServerOverInternet" xml:space="preserve">
+    <value>Auch über das Internet helfen</value>
+  </data>
+  <data name="HelpServerOverInternetHint" xml:space="preserve">
+    <value>Verbraucht viele Daten: etwa 12 MB pro Comic.</value>
   </data>
   <data name="HelpServerFoldersSaved" xml:space="preserve">
     <value>Gespeichert</value>

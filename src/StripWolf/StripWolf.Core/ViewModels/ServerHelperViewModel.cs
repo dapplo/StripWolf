@@ -41,9 +41,9 @@ public sealed partial class ServerHelperFolder(string? library, string server, s
     [ObservableProperty]
     private string _local = local ?? "";
 
-    /// <summary>What was entered is no folder here</summary>
+    /// <summary>Why the folder can't be used, null when it can</summary>
     [ObservableProperty]
-    private bool _isMissing;
+    private string? _problem;
 }
 
 /// <summary>One of the searches running side by side</summary>
@@ -157,6 +157,9 @@ public sealed partial class ServerHelperViewModel : ViewModelBase
     [ObservableProperty]
     private ServerHelperSpeed? _selectedSpeed;
 
+    [ObservableProperty]
+    private bool _overInternet;
+
     // Folders
 
     public ObservableCollection<ServerHelperFolder> Folders { get; } = [];
@@ -195,6 +198,7 @@ public sealed partial class ServerHelperViewModel : ViewModelBase
             {
                 HelperPhase.OtherVersion => Format(state.Fit == HelperFit.ServerOlder ? Text.HelpServerUpdateServer : Text.HelpServerUpdateApp, state.ServerVersion?.Split('+')[0] ?? "?"),
                 HelperPhase.ServerPaused => Text.HelpServerPausedThereHint,
+                HelperPhase.NotAllowedHere => Text.HelpServerAwayHint,
                 _ => null
             };
             PauseLabel = state.Paused ? Text.HelpServerResume : Text.HelpServerPause;
@@ -227,6 +231,7 @@ public sealed partial class ServerHelperViewModel : ViewModelBase
             Last = Same(Last, [.. progress.Last.Select(book => $"{book.File}: {book.Code ?? Text.HelpServerNoCode}")]);
             Minutes = Same(Minutes, [.. state.Minutes.Select(minute => minute.Bytes / 1_000_000.0)]);
             RefreshSpeeds(state.Speed);
+            OverInternet = _helper.HelpsOverInternet;
             OnPropertyChanged(nameof(ReadTextHint));
         }
         finally
@@ -264,6 +269,14 @@ public sealed partial class ServerHelperViewModel : ViewModelBase
         if (!_refreshing && value is not null)
         {
             _ = RunAsync(() => _helper.SetSpeedAsync(value.Value));
+        }
+    }
+
+    partial void OnOverInternetChanged(bool value)
+    {
+        if (!_refreshing)
+        {
+            _ = RunAsync(() => _helper.SetHelpsOverInternetAsync(value));
         }
     }
 
@@ -323,7 +336,10 @@ public sealed partial class ServerHelperViewModel : ViewModelBase
         Folders.Clear();
         foreach (var place in places)
         {
-            Folders.Add(new ServerHelperFolder(place.Library, place.Server, place.Local) { IsMissing = place is { Found: false, Local.Length: > 0 } });
+            Folders.Add(new ServerHelperFolder(place.Library, place.Server, place.Local) 
+            {
+                Problem = place.IsOther ? Text.HelpServerFolderOther : place is { Found: false, Local.Length: > 0 } ? Text.HelpServerFolderMissing : null
+            });
         }
     }
 
@@ -338,7 +354,7 @@ public sealed partial class ServerHelperViewModel : ViewModelBase
         if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path)
         {
             folder.Local = path;
-            folder.IsMissing = false;
+            folder.Problem = null;
         }
     }
 
@@ -402,6 +418,7 @@ public sealed partial class ServerHelperViewModel : ViewModelBase
         HelperPhase.ServerPaused => Text.HelpServerPhaseServerPaused,
         HelperPhase.Unreachable => Text.HelpServerPhaseUnreachable,
         HelperPhase.OtherVersion => Text.HelpServerPhaseOtherVersion,
+        HelperPhase.NotAllowedHere => Text.HelpServerPhaseAway,
         _ => Text.HelpServerPhaseConnecting
     };
 

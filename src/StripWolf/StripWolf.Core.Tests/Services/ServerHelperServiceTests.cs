@@ -43,10 +43,10 @@ public sealed class ServerHelperServiceTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    /// <summary>A server that lends its books once and keeps the results</summary>
+    /// <summary>A server that lends its books, again when a helper that started over does not hold them any more, and keeps the results</summary>
     private sealed class FakeServer : HttpMessageHandler
     {
-        private readonly ConcurrentQueue<HelperBook> _books = new();
+        private readonly ConcurrentDictionary<string, HelperBook> _books = new();
 
         public const string Key = "the-helpers-key";
 
@@ -58,7 +58,7 @@ public sealed class ServerHelperServiceTests
         public HelperFolder[] Folders { get; init; } = [new("Comics", "/comics")];
         public bool Forgotten { get; private set; }
 
-        public void Lend(HelperBook book) => _books.Enqueue(book);
+        public void Lend(HelperBook book) => _books[book.Id] = book;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -85,14 +85,11 @@ public sealed class ServerHelperServiceTests
                 foreach (var result in work.Results ?? [])
                 {
                     Results[result.BookId] = result;
+                    _books.TryRemove(result.BookId, out _);
                 }
                 var refused = work.Versions == Versions ? null : HelperRefusals.Version;
-                var books = new List<HelperBook>();
-                while (refused is null && books.Count < work.Wanted && _books.TryDequeue(out var book))
-                {
-                    books.Add(book);
-                }
-                return Json(new HelperWorkAnswer(refused, Versions, "9.9.9+abc", [.. books], [new HelperLibrary("library", [], [], 3, 960)], [], 1,
+                HelperBook[] books = refused is null ? [.. _books.Values.Where(book => work.Holding?.Contains(book.Id) != true).Take(work.Wanted)] : [];
+                return Json(new HelperWorkAnswer(refused, Versions, "9.9.9+abc", books, [new HelperLibrary("library", [], [], 3, 960)], [], 1,
                     [new HelperWaiting("library", "Comics", _books.Count, 0)]), HelperJsonContext.Default.HelperWorkAnswer);
             }
             Interlocked.Increment(ref PagesSent);
@@ -105,10 +102,18 @@ public sealed class ServerHelperServiceTests
             new() { Content = JsonContent.Create(value, type) };
     }
 
+    private sealed class FakeNetwork : IHomeNetwork
+    {
+        public bool IsHome { get; set; } = true;
+
+        public Task<bool> IsHomeAsync(string server, IEnumerable<string> folders, CancellationToken cancellationToken) => Task.FromResult(IsHome);
+    }
+
     private sealed class Setup : IAsyncDisposable
     {
         public required TestServiceHost Host { get; init; }
         public required FakeServer Server { get; init; }
+        public required FakeNetwork Network { get; init; }
         public required TextRecognitionService Recognition { get; init; }
         public required TextRecognitionServiceTests.FakeRecognizer Recognizer { get; init; }
         public required ComicTextService Text { get; init; }
@@ -121,6 +126,7 @@ public sealed class ServerHelperServiceTests
         {
             var host = await TestServiceHost.CreateAsync();
             server ??= new FakeServer();
+            var network = new FakeNetwork();
             var recognizer = new TextRecognitionServiceTests.FakeRecognizer { Text = text };
             var recognition = TextRecognitionServiceTests.Create(recognizer, new TextRecognitionServiceTests.FakeDownload(), host.Temp.Combine("app-data"));
             var barcodes = new ComicBarcodeService(host.Database, host.Reader, host.Library, host.Settings, host.AppEvents);
@@ -129,10 +135,11 @@ public sealed class ServerHelperServiceTests
             {
                 Host = host,
                 Server = server,
+                Network = network,
                 Recognition = recognition,
                 Recognizer = recognizer,
                 Text = textService,
-                Helper = new ServerHelperService(host.Settings, textService, recognition, new ServerHelperProgram(host.PdfRenderer, recognition), TimeProvider.System, server)
+                Helper = new ServerHelperService(host.Settings, textService, recognition, new ServerHelperProgram(host.PdfRenderer, recognition, host.Settings, network), TimeProvider.System, server)
             };
         }
 
@@ -322,6 +329,29 @@ public sealed class ServerHelperServiceTests
     }
 
     [Fact]
+    public async Task Away_from_home_it_helps_only_when_that_is_allowed()
+    {
+        await using var setup = await Setup.CreateAsync();
+        setup.Network.IsHome = false;
+        await setup.HelpAsync();
+        await UntilAsync(() => setup.Helper.State.Phase == HelperPhase.NotAllowedHere);
+        Assert.Empty(setup.Server.Requests);
+        var view = new ServerHelperViewModel(setup.Helper, setup.Host.Settings, setup.Recognition, TimeProvider.System);
+        view.Refresh();
+        Assert.False(view.OverInternet);
+        Assert.NotNull(view.PhaseHint);
+
+        view.OverInternet = true;
+
+        await UntilAsync(() => !setup.Server.Requests.IsEmpty);
+        view.Refresh();
+        Assert.True(view.OverInternet);
+        // the next server is asked about anew
+        await setup.Helper.LeaveAsync(Ct);
+        Assert.False(setup.Helper.HelpsOverInternet);
+    }
+
+    [Fact]
     public async Task The_settings_lead_through_pairing_folders_and_pause()
     {
         await using var setup = await Setup.CreateAsync();
@@ -343,11 +373,11 @@ public sealed class ServerHelperServiceTests
         await UntilAsync(() => view.Folders.Count == 1);
         view.Folders[0].Local = Path.Combine(setup.Share, "nothing here");
         await view.SaveFoldersCommand.ExecuteAsync(null);
-        Assert.True(view.Folders[0].IsMissing);
+        Assert.NotNull(view.Folders[0].Problem);
         Assert.False(view.IsRunning);
         view.Folders[0].Local = setup.Share;
         await view.SaveFoldersCommand.ExecuteAsync(null);
-        Assert.False(view.Folders[0].IsMissing);
+        Assert.Null(view.Folders[0].Problem);
         Assert.True(view.IsRunning);
 
         await view.PauseOrResumeCommand.ExecuteAsync(null);

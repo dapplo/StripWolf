@@ -32,7 +32,7 @@ namespace StripWolf.Core.Helping;
 /// The app as a helper of a StripWolf Server (dapplo/StripWolf-Server, docs/helpers.md): the shared package does the searches and talks
 /// to the server, this brings the app's archive, PDF, image, barcode and text readers. Nothing of a lent comic enters the library.
 /// </summary>
-public sealed class ServerHelperProgram(IPdfRenderer pdf, TextRecognitionService recognition) : IHelperProgram
+public sealed class ServerHelperProgram(IPdfRenderer pdf, TextRecognitionService recognition, SettingsService settings, IHomeNetwork network) : IHelperProgram
 {
     public string Version { get; } = "StripWolf app " + UpdateService.GetRawCurrentVersion();
 
@@ -48,6 +48,10 @@ public sealed class ServerHelperProgram(IPdfRenderer pdf, TextRecognitionService
             return CanReadText ? Math.Min(books, SearchSpeeds.TextBooksByMemory(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes)) : books;
         }
     }
+
+    /// <summary>Only in the private network, unless the settings allow more: every comic is several MB</summary>
+    public async Task<bool> MayHelpAsync(HelperSettings helper, CancellationToken cancellationToken) =>
+        settings.LoadSettings().HelpServerOverInternet || await network.IsHomeAsync(helper.Server, helper.Folders.Select(folder => folder.Local), cancellationToken);
 
     public int BarcodeVersion => ComicBarcodes.Version;
 

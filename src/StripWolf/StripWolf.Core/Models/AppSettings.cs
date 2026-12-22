@@ -214,6 +214,12 @@ public class AppSettings
     /// </summary>
     public bool ReadImprintPagesForServer { get; set; }
 
+    /// <summary>
+    /// Whether the desktop app also helps a StripWolf Server it reaches over the internet (<see cref="Helping.HomeNetwork"/>). Off by
+    /// default: the pages of every comic it searches go through that connection.
+    /// </summary>
+    public bool HelpServerOverInternet { get; set; }
+
     /// <summary>Something needs the downloaded text recognition</summary>
     [JsonIgnore]
     public bool NeedsTextRecognition => ReadImprintPages || ReadImprintPagesForServer;
@@ -347,6 +353,7 @@ public class AppSettings
             ReadBarcodes = ReadBarcodes,
             ReadImprintPages = ReadImprintPages,
             ReadImprintPagesForServer = ReadImprintPagesForServer,
+            HelpServerOverInternet = HelpServerOverInternet,
             LookUpComicDetails = LookUpComicDetails,
             CatalogueKeys = CatalogueKeys,
             LibrarySections = LibrarySections.Select(section => section.Clone()).ToList(),

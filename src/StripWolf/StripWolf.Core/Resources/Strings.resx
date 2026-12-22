@@ -2591,7 +2591,22 @@
     <value>This folder is not there.</value>
   </data>
   <data name="HelpServerFoldersMissing" xml:space="preserve">
-    <value>Not saved: a folder is not there.</value>
+    <value>Not saved: a folder can't be used.</value>
+  </data>
+  <data name="HelpServerFolderOther" xml:space="preserve">
+    <value>None of the server's comics are in this folder. Choose the folder that holds the same files.</value>
+  </data>
+  <data name="HelpServerPhaseAway" xml:space="preserve">
+    <value>Not in the home network</value>
+  </data>
+  <data name="HelpServerAwayHint" xml:space="preserve">
+    <value>The server is reached over the internet or a VPN now. Helping goes on by itself in the home network.</value>
+  </data>
+  <data name="HelpServerOverInternet" xml:space="preserve">
+    <value>Also help over the internet</value>
+  </data>
+  <data name="HelpServerOverInternetHint" xml:space="preserve">
+    <value>Uses a lot of data: about 12 MB for each comic.</value>
   </data>
   <data name="HelpServerFoldersSaved" xml:space="preserve">
     <value>Saved</value>

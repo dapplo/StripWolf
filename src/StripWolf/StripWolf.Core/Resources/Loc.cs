@@ -876,6 +876,11 @@ public class Loc : INotifyPropertyChanged
     public string HelpServerBrowse => GetString();
     public string HelpServerFolderMissing => GetString();
     public string HelpServerFoldersMissing => GetString();
+    public string HelpServerFolderOther => GetString();
+    public string HelpServerPhaseAway => GetString();
+    public string HelpServerAwayHint => GetString();
+    public string HelpServerOverInternet => GetString();
+    public string HelpServerOverInternetHint => GetString();
     public string HelpServerFoldersSaved => GetString();
     public string HelpServerSaveFolders => GetString();
     public string HelpServerLeave => GetString();

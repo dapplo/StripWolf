@@ -2591,7 +2591,22 @@
     <value>Deze map bestaat niet.</value>
   </data>
   <data name="HelpServerFoldersMissing" xml:space="preserve">
-    <value>Niet opgeslagen: een map bestaat niet.</value>
+    <value>Niet opgeslagen: een map is niet bruikbaar.</value>
+  </data>
+  <data name="HelpServerFolderOther" xml:space="preserve">
+    <value>In deze map staat geen van de strips van de server. Kies de map met dezelfde bestanden.</value>
+  </data>
+  <data name="HelpServerPhaseAway" xml:space="preserve">
+    <value>Niet in het thuisnetwerk</value>
+  </data>
+  <data name="HelpServerAwayHint" xml:space="preserve">
+    <value>De server wordt nu via internet of een VPN bereikt. In het thuisnetwerk gaat het helpen vanzelf verder.</value>
+  </data>
+  <data name="HelpServerOverInternet" xml:space="preserve">
+    <value>Ook via internet helpen</value>
+  </data>
+  <data name="HelpServerOverInternetHint" xml:space="preserve">
+    <value>Verbruikt veel data: ongeveer 12 MB per strip.</value>
   </data>
   <data name="HelpServerFoldersSaved" xml:space="preserve">
     <value>Opgeslagen</value>

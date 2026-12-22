@@ -2581,7 +2581,22 @@
     <value>Esta carpeta no existe.</value>
   </data>
   <data name="HelpServerFoldersMissing" xml:space="preserve">
-    <value>No se ha guardado: una carpeta no existe.</value>
+    <value>No se ha guardado: una carpeta no se puede usar.</value>
+  </data>
+  <data name="HelpServerFolderOther" xml:space="preserve">
+    <value>En esta carpeta no hay ninguno de los cómics del servidor. Elige la carpeta que contiene los mismos archivos.</value>
+  </data>
+  <data name="HelpServerPhaseAway" xml:space="preserve">
+    <value>Fuera de la red doméstica</value>
+  </data>
+  <data name="HelpServerAwayHint" xml:space="preserve">
+    <value>Ahora se llega al servidor por internet o una VPN. La ayuda continúa sola en la red doméstica.</value>
+  </data>
+  <data name="HelpServerOverInternet" xml:space="preserve">
+    <value>Ayudar también por internet</value>
+  </data>
+  <data name="HelpServerOverInternetHint" xml:space="preserve">
+    <value>Consume muchos datos: unos 12 MB por cómic.</value>
   </data>
   <data name="HelpServerFoldersSaved" xml:space="preserve">
     <value>Guardado</value>

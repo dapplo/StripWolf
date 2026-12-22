@@ -44,7 +44,7 @@ public sealed class ServerHelperService
     private bool _couldReadText;
 
     public ServerHelperService(SettingsService settings, ComicTextService text, TextRecognitionService recognition, IPdfRenderer pdf, TimeProvider clock)
-        : this(settings, text, recognition, new ServerHelperProgram(pdf, recognition), clock,
+        : this(settings, text, recognition, new ServerHelperProgram(pdf, recognition, settings, new HomeNetwork()), clock,
             // a redirect is not followed: the key goes to the server it is from only
             new HttpClientHandler { AllowAutoRedirect = false })
     {
@@ -128,6 +128,15 @@ public sealed class ServerHelperService
         _ = _text.ApplySettingAsync();
     }
 
+    /// <summary>Whether it also helps while the server is reached over the internet</summary>
+    public bool HelpsOverInternet => _settings.LoadSettings().HelpServerOverInternet;
+
+    public async Task SetHelpsOverInternetAsync(bool allowed)
+    {
+        await _settings.UpdateSettingsAsync(settings => settings.HelpServerOverInternet = allowed);
+        await RestartAsync();
+    }
+
     public Task<HelperPlace[]> FoldersAsync(CancellationToken cancellationToken = default) => _runner.FoldersAsync(cancellationToken);
 
     public Task<HelperPlace[]> SetFoldersAsync(IReadOnlyList<HelperPlace> folders, CancellationToken cancellationToken = default) => _runner.SetFoldersAsync(folders, cancellationToken);
@@ -142,6 +151,7 @@ public sealed class ServerHelperService
     public async Task LeaveAsync(CancellationToken cancellationToken = default)
     {
         await _runner.LeaveAsync(cancellationToken);
+        await _settings.UpdateSettingsAsync(settings => settings.HelpServerOverInternet = false);
         await SetReadTextAsync(false);
     }
 

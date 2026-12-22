@@ -2581,7 +2581,22 @@
     <value>Ce dossier n'existe pas.</value>
   </data>
   <data name="HelpServerFoldersMissing" xml:space="preserve">
-    <value>Non enregistré : un dossier n'existe pas.</value>
+    <value>Non enregistré : un dossier est inutilisable.</value>
+  </data>
+  <data name="HelpServerFolderOther" xml:space="preserve">
+    <value>Aucune des BD du serveur n'est dans ce dossier. Choisissez le dossier qui contient les mêmes fichiers.</value>
+  </data>
+  <data name="HelpServerPhaseAway" xml:space="preserve">
+    <value>Hors du réseau domestique</value>
+  </data>
+  <data name="HelpServerAwayHint" xml:space="preserve">
+    <value>Le serveur est actuellement joint par Internet ou un VPN. L'aide reprend d'elle-même dans le réseau domestique.</value>
+  </data>
+  <data name="HelpServerOverInternet" xml:space="preserve">
+    <value>Aider aussi par Internet</value>
+  </data>
+  <data name="HelpServerOverInternetHint" xml:space="preserve">
+    <value>Consomme beaucoup de données : environ 12 Mo par BD.</value>
   </data>
   <data name="HelpServerFoldersSaved" xml:space="preserve">
     <value>Enregistré</value>
