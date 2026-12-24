@@ -50,6 +50,9 @@
 			</array>
 		</dict>
 	</array>
+	<!-- iOS asks before an app may reach the home network (the home address of a StripWolf Server) -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>StripWolf connects to your comic server in your home network.</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>CFBundleDocumentTypes</key>

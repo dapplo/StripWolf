@@ -819,6 +819,27 @@
   <data name="BypassSslValidationHint" xml:space="preserve">
     <value>SSL/TLS-Zertifikatsfehler umgehen (nützlich für selbstsignierte Zertifikate oder ältere Geräte, die modernen Zertifizierungsstellen nicht vertrauen).</value>
   </data>
+  <data name="HomeAddressLabel" xml:space="preserve">
+    <value>Adresse zu Hause (optional)</value>
+  </data>
+  <data name="HomeAddressHint" xml:space="preserve">
+    <value>Die Adresse dieses Servers in deinem Heimnetz. StripWolf nutzt sie, solange du zu Hause bist, das ist schneller, und überall sonst die Server-URL. Die Verbindung ist verschlüsselt, und nur dein eigener Server wird akzeptiert.</value>
+  </data>
+  <data name="InvalidHomeAddress" xml:space="preserve">
+    <value>Die Adresse zu Hause ist ungültig. Beispiel: 192.168.1.20:8342</value>
+  </data>
+  <data name="HomeAddressReached" xml:space="preserve">
+    <value>Die Adresse zu Hause funktioniert</value>
+  </data>
+  <data name="HomeAddressNotReached" xml:space="preserve">
+    <value>Die Adresse zu Hause wurde nicht erreicht. Das ist normal, wenn du nicht zu Hause bist.</value>
+  </data>
+  <data name="HomeAddressOtherServer" xml:space="preserve">
+    <value>Unter der Adresse zu Hause antwortet etwas anderes als dieser Server, deshalb wird sie nicht benutzt.</value>
+  </data>
+  <data name="HomeAddressNotSupported" xml:space="preserve">
+    <value>Dieser Server unterstützt keine Adresse zu Hause. Aktualisiere StripWolf Server, um eine zu nutzen.</value>
+  </data>
   <data name="NewerVersionAvailable" xml:space="preserve">
     <value>Neuere Version verfügbar!</value>
   </data>

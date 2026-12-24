@@ -888,6 +888,13 @@
           <TextBox Text="{Binding ServerUrl}" PlaceholderText="https://komga.example.com"/>
         </StackPanel>
 
+        <StackPanel x:Name="HomeAddressPanel" Spacing="4" IsVisible="{Binding IsStripWolfServerType}">
+          <TextBlock Text="{Binding HomeAddressLabel, Source={x:Static res:Loc.Instance}}"/>
+          <TextBox Text="{Binding HomeUrl}" PlaceholderText="192.168.1.20:8342"/>
+          <TextBlock Text="{Binding HomeAddressHint, Source={x:Static res:Loc.Instance}}"
+                     Foreground="Gray" FontSize="10" TextWrapping="Wrap"/>
+        </StackPanel>
+
         <StackPanel Spacing="4">
           <ToggleSwitch IsChecked="{Binding BypassSslValidation}"
                         OnContent="{Binding BypassSslValidation, Source={x:Static res:Loc.Instance}}"
