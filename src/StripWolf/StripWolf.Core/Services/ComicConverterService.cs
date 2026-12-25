@@ -564,11 +564,18 @@ public class ComicConverterService
         return await Task.Run(() =>
         {
             using var archive = ComicArchive.Open(filePath, container: GetContainer(archiveType));
+            static bool IsComicInfo(ComicArchiveEntry entry) =>
+                !PageEntries.IsJunk(entry.Name) && Path.GetFileName(entry.Name).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase);
+            if (!archive.Entries.Any(IsComicInfo))
+            {
+                // Looking for it below decompresses a whole solid archive
+                return null;
+            }
+
             ComicInfo? comicInfo = null;
             // The first ComicInfo.xml in archive order; a solid archive is read only up to it
             archive.ReadEntriesUntil(
-                entry => !PageEntries.IsJunk(entry.Name) &&
-                         Path.GetFileName(entry.Name).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase),
+                IsComicInfo,
                 (_, entryStream) =>
                 {
                     using var memoryStream = new MemoryStream();

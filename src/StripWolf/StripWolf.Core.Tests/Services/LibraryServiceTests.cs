@@ -206,6 +206,93 @@ public sealed class LibraryServiceTests
         Assert.NotNull(comic.CoverPath);
     }
 
+    private static async Task<Comic> WaitForAsync(TestServiceHost host, int comicId, Func<Comic, bool> condition)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            if (await host.Library.GetComicAsync(comicId) is { } comic && condition(comic))
+            {
+                return comic;
+            }
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+        throw new TimeoutException("The background work of the import did not finish");
+    }
+
+    /// <summary>
+    /// "Open with": a comic which needs a conversion is readable as it is, the converted file, cover and details follow
+    /// </summary>
+    [Theory]
+    [InlineData(TestFiles.CbrSolid, ComicFormat.Cbr, 4)]
+    [InlineData(TestFiles.Cb7Solid, ComicFormat.Cb7, 4)]
+    [InlineData(TestFiles.Pdf, ComicFormat.Pdf, 3)]
+    public async Task ImportLocalComicAsync_OpenFirst_ConvertsAfterwards(string fixture, ComicFormat format, int pageCount)
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var source = host.Temp.CopyFixture(fixture, Path.Combine("external", fixture));
+        var replaced = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        host.Library.ComicFileReplaced += (_, id) => replaced.TrySetResult(id);
+
+        var opened = await host.Library.ImportLocalComicAsync(source, openFirst: true);
+
+        Assert.Equal(source, opened.FilePath);
+        Assert.Equal(format, opened.Format);
+        Assert.Equal(pageCount, opened.PageCount);
+        // Read while it is converted, the progress must survive the conversion
+        await host.Library.UpdateReadingProgressAsync(opened, 1);
+
+        Assert.Equal(opened.Id, await replaced.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+        var converted = await WaitForAsync(host, opened.Id, comic => comic.Format == ComicFormat.Cbz);
+        Assert.Equal(Path.Combine(host.Library.ComicsDirectory, Path.GetFileNameWithoutExtension(fixture) + ".cbz"), converted.FilePath);
+        Assert.Equal(source, converted.SourcePath);
+        Assert.Equal(1, converted.CurrentPage);
+        Assert.Equal(pageCount, converted.PageCount);
+        Assert.True(File.Exists(converted.CoverPath));
+        Assert.True(File.Exists(source));
+        if (format != ComicFormat.Pdf)
+        {
+            Assert.Equal(TestFiles.ComicInfoTitle, converted.Title);
+        }
+
+        // The same file again is the same comic
+        var again = await host.Library.ImportLocalComicAsync(source, openFirst: true);
+        Assert.Equal(opened.Id, again.Id);
+        Assert.Equal(converted.FilePath, again.FilePath);
+        Assert.Single(await host.Library.GetAllComicsAsync());
+    }
+
+    [Fact]
+    public async Task ImportLocalComicAsync_OpenFirst_MakesTheCoverAfterwards()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var source = host.Temp.CopyFixture(TestFiles.CbzWithComicInfo, Path.Combine("external", "first.cbz"));
+
+        var opened = await host.Library.ImportLocalComicAsync(source, openFirst: true);
+
+        Assert.Equal(source, opened.FilePath);
+        Assert.Null(opened.SourcePath);
+        Assert.Equal(TestFiles.ComicInfoTitle, opened.Title);
+        Assert.NotNull(opened.CoverPath);
+        await WaitForAsync(host, opened.Id, comic => File.Exists(comic.CoverPath));
+    }
+
+    [Fact]
+    public async Task ReplaceComicFileAsync_KeepsWhatTheUserChanged()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var comic = new Comic { Title = "My title", SeriesName = "From the name", FilePath = "a.pdf", Format = ComicFormat.Pdf };
+        await host.Database.SaveComicAsync(comic);
+
+        Assert.True(await host.Database.ReplaceComicFileAsync(
+            new Comic { Id = comic.Id, Title = "Info title", SeriesName = "Info series", Summary = "Info", FilePath = "a.cbz", Format = ComicFormat.Cbz },
+            new Comic { Title = "From the name", SeriesName = "From the name" }));
+
+        var stored = await host.Library.GetComicAsync(comic.Id);
+        Assert.Equal(("My title", "Info series", "Info", "a.cbz", ComicFormat.Cbz),
+            (stored!.Title, stored.SeriesName, stored.Summary, stored.FilePath, stored.Format));
+        Assert.False(await host.Database.ReplaceComicFileAsync(new Comic { Id = 99 }, new Comic()));
+    }
+
     private static KomgaBook CreateKomgaBook(string mediaType, long sizeBytes) => new()
     {
         Id = "0BOOK1",

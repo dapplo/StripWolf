@@ -342,7 +342,15 @@ public partial class LibraryViewModel : ViewModelBase
         
         // Refresh when library changes. LibraryChanged is also raised from background threads (EPUB conversion,
         // folder scans), the refresh touches observable collections and must run on the UI thread.
-        _libraryService.LibraryChanged += (s, e) => Dispatcher.UIThread.Post(() => _ = RefreshAsync());
+        // Not before the library was shown once: started with a comic ("Open with"), loading the whole library would
+        // compete with its first page.
+        _libraryService.LibraryChanged += (s, e) => Dispatcher.UIThread.Post(() =>
+        {
+            if (_isLoadRequested)
+            {
+                _ = RefreshAsync();
+            }
+        });
     }
 
     private void RefreshLocalization()
@@ -575,9 +583,15 @@ public partial class LibraryViewModel : ViewModelBase
     private static readonly TimeSpan BackgroundMaintenanceInterval = TimeSpan.FromMinutes(5);
     private DateTime _lastBackgroundMaintenance = DateTime.MinValue;
 
+    /// <summary>
+    /// The library is (or was) shown, from then on it follows the changes
+    /// </summary>
+    private bool _isLoadRequested;
+
     [RelayCommand]
     private async Task LoadComicsAsync()
     {
+        _isLoadRequested = true;
         await ExecuteAsync(async () =>
         {
             // Ensure Komga API is configured if possible

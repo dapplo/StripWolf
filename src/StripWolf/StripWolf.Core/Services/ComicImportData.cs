@@ -36,7 +36,23 @@ public sealed class ComicImportData : IDisposable
 
     public long FileSize { get; init; }
 
-    public Stream? CoverImageStream { get; init; }
+    public Stream? CoverImageStream
+    {
+        get => _coverImageStream;
+        init => _coverImageStream = value;
+    }
+
+    private Stream? _coverImageStream;
+
+    /// <summary>
+    /// Hands the cover over to the caller, who disposes it: it is still needed after this import data is disposed
+    /// </summary>
+    public Stream? DetachCoverImageStream()
+    {
+        var stream = _coverImageStream;
+        _coverImageStream = null;
+        return stream;
+    }
 
     public void Dispose()
     {

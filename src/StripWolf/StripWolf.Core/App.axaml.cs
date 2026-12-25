@@ -141,7 +141,7 @@ public partial class App : Application
                     BringMainWindowToFront();
                     try
                     {
-                        await _initializationTask;
+                        // Not after the initialization: it may still be opening the comic of the last time
                         await mainViewModel.OpenFileAsync(path);
                     }
                     catch (Exception ex)
@@ -162,6 +162,7 @@ public partial class App : Application
             activationManager.StartServer();
         }
 
+        string? startupFilePath = null;
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow
@@ -214,7 +215,8 @@ public partial class App : Application
                 }
             };
 
-            // Handle command line arguments for opening files (or a stripwolf: link) at startup
+            // Handle command line arguments for opening files (or a stripwolf: link) at startup, a file is opened by the
+            // initialization below, instead of the comic of the last time
             if (desktop.Args is { Length: > 0 } && PairingLink.IsStripWolfUri(desktop.Args[0]))
             {
                 // A link is never a file: it must not reach OpenFileAsync
@@ -224,26 +226,7 @@ public partial class App : Application
             else if (desktop.Args is { Length: > 0 })
             {
                 // The Linux desktop file passes %u (for the stripwolf: links), files may then arrive as file:// URIs
-                var filePath = string.IsNullOrWhiteSpace(desktop.Args[0]) ? desktop.Args[0] : ActivationArguments.ToLocalPath(desktop.Args[0]);
-                if (!string.IsNullOrWhiteSpace(filePath))
-                {
-                    // Run on the UI thread (OpenFileAsync changes view model state which is bound to the UI,
-                    // from a Task.Run this failed with an invalid thread exception which was swallowed),
-                    // after the main view model finished initializing.
-                    Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
-                    {
-                        try
-                        {
-                            await _initializationTask;
-                            await Task.Delay(500);
-                            await mainViewModel.OpenFileAsync(filePath);
-                        }
-                        catch (Exception ex)
-                        {
-                            System.Diagnostics.Debug.WriteLine($"App: Failed to open '{filePath}': {ex.Message}");
-                        }
-                    });
-                }
+                startupFilePath = string.IsNullOrWhiteSpace(desktop.Args[0]) ? null : ActivationArguments.ToLocalPath(desktop.Args[0]);
             }
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime activityLifetime)
@@ -303,13 +286,13 @@ public partial class App : Application
                         var firstFile = fileArgs.Files.OfType<IStorageFile>().FirstOrDefault();
                         if (firstFile is not null)
                         {
-                            // See above: must run on the UI thread, after initialization
+                            // On the UI thread: this changes view model state which is bound to the UI. Not after the
+                            // initialization: at a cold start (Android, iOS, macOS) that is opening the comic of the
+                            // last time, which this one replaces.
                             Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
                             {
                                 try
                                 {
-                                    await _initializationTask;
-                                    await Task.Delay(500);
                                     await mainViewModel.OpenStorageFileAsync(firstFile);
                                 }
                                 catch (Exception ex)
@@ -324,7 +307,7 @@ public partial class App : Application
             };
         }
 
-        _initializationTask = mainViewModel.InitializeAsync();
+        _initializationTask = mainViewModel.InitializeAsync(startupFilePath);
 
         base.OnFrameworkInitializationCompleted();
     }
