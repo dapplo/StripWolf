@@ -829,6 +829,27 @@
   <data name="BypassSslValidationHint" xml:space="preserve">
     <value>SSL/TLS-certificaatfouten omzeilen (handig voor zelfondertekende certificaten of oude apparaten die moderne certificeringsinstanties niet vertrouwen).</value>
   </data>
+  <data name="HomeAddressLabel" xml:space="preserve">
+    <value>Thuisadres (optioneel)</value>
+  </data>
+  <data name="HomeAddressHint" xml:space="preserve">
+    <value>Het adres van deze server in je thuisnetwerk. StripWolf gebruikt het zolang je thuis bent, dat is sneller, en overal elders de server-URL. De verbinding is versleuteld en alleen je eigen server wordt geaccepteerd.</value>
+  </data>
+  <data name="InvalidHomeAddress" xml:space="preserve">
+    <value>Het thuisadres is ongeldig. Voorbeeld: 192.168.1.20:8342</value>
+  </data>
+  <data name="HomeAddressReached" xml:space="preserve">
+    <value>Het thuisadres werkt</value>
+  </data>
+  <data name="HomeAddressNotReached" xml:space="preserve">
+    <value>Het thuisadres is niet bereikt. Dat is normaal als je niet thuis bent.</value>
+  </data>
+  <data name="HomeAddressOtherServer" xml:space="preserve">
+    <value>Op het thuisadres antwoordt iets anders dan deze server, daarom wordt het niet gebruikt.</value>
+  </data>
+  <data name="HomeAddressNotSupported" xml:space="preserve">
+    <value>Deze server ondersteunt geen thuisadres. Werk StripWolf Server bij om er een te gebruiken.</value>
+  </data>
   <data name="NewerVersionAvailable" xml:space="preserve">
     <value>Nieuwere versie beschikbaar!</value>
   </data>

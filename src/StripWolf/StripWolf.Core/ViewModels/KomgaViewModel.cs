@@ -1607,6 +1607,7 @@ public partial class KomgaViewModel : ViewModelBase
     {
         return string.Equals(current.Name, updated.Name, StringComparison.Ordinal) &&
                string.Equals(current.BaseUrl, updated.BaseUrl, StringComparison.Ordinal) &&
+               string.Equals(current.HomeUrl, updated.HomeUrl, StringComparison.Ordinal) &&
                string.Equals(current.Username, updated.Username, StringComparison.Ordinal) &&
                string.Equals(current.Password, updated.Password, StringComparison.Ordinal) &&
                string.Equals(current.ApiKey, updated.ApiKey, StringComparison.Ordinal) &&
@@ -1921,6 +1922,7 @@ public partial class KomgaViewModel : ViewModelBase
                 // Update existing server properties and replace in list to trigger ComboBox update
                 if (existingServer.Name != newServer.Name ||
                     existingServer.BaseUrl != newServer.BaseUrl ||
+                    existingServer.HomeUrl != newServer.HomeUrl ||
                     existingServer.Username != newServer.Username ||
                     existingServer.Password != newServer.Password ||
                     existingServer.ApiKey != newServer.ApiKey)

@@ -288,7 +288,7 @@ public class AppSettings
     /// Changes when a server is added, removed or edited (not including the secrets)
     /// </summary>
     public string GetServerListKey() => string.Join(";", Servers.Select(s =>
-        $"{s.Id}|{s.Name}|{s.BaseUrl}|{s.Username}|{s.BypassSslValidation}|{s.Type}|{s.CustomHeaders.Count}")) + $"#{ActiveServerId}";
+        $"{s.Id}|{s.Name}|{s.BaseUrl}|{s.HomeUrl}|{s.Username}|{s.BypassSslValidation}|{s.Type}|{s.CustomHeaders.Count}")) + $"#{ActiveServerId}";
 
     /// <summary>
     /// Changes when a setting which the Komga tab shows changes (except the servers, see <see cref="GetServerListKey"/>)
@@ -308,6 +308,8 @@ public class AppSettings
                 Id = s.Id,
                 Name = s.Name,
                 BaseUrl = s.BaseUrl,
+                HomeUrl = s.HomeUrl,
+                HomeKeyHash = s.HomeKeyHash,
                 Username = s.Username,
                 Password = s.Password,
                 ApiKey = s.ApiKey,

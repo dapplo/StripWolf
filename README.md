@@ -194,6 +194,11 @@ extras:
   server ("StripWolf on <device name>"), where you can revoke it. Pairing again with a server that is already configured
   replaces its API key. StripWolf never connects to the address in a link before you confirm it, and warns about plain
   `http://` addresses (the code and the key would travel unencrypted).
+- **A home address**: a server that is reached through the internet can have a second address in your home network, for example
+  `192.168.1.20:8342` (**Home address** in the server's settings). StripWolf uses it while you are at home, so the pages don't take
+  the detour through the internet, and the server URL everywhere else. The connection is encrypted, and the server has to prove that
+  it is yours before the API key is sent, so another device with the same address in another network gets nothing. It needs
+  StripWolf Server of December 2026 or later.
 - **Help the server (desktop)**: a NAS is slow at searching comics for barcodes and printed ISBNs. Under **Settings > Help a
   server** this computer does that work while StripWolf is open: enter the server's address and a code from its **Helpers** page,
   and say where the server's comics are on this computer, such as a network share. It helps only inside your private network

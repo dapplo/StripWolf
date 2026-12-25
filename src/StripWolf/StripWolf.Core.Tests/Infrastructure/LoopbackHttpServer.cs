@@ -19,7 +19,9 @@
 
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace StripWolf.Core.Tests;
@@ -47,12 +49,17 @@ internal sealed class LoopbackHttpServer : IAsyncDisposable
     private readonly ConcurrentQueue<LoopbackRequest> _requests = new();
     private readonly Task _acceptLoop;
 
-    public LoopbackHttpServer(Func<LoopbackRequest, LoopbackResponse> handler)
+    private readonly X509Certificate2? _certificate;
+
+    /// <param name="handler">Answers the requests</param>
+    /// <param name="certificate">Answers https with it instead of http</param>
+    public LoopbackHttpServer(Func<LoopbackRequest, LoopbackResponse> handler, X509Certificate2? certificate = null)
     {
         Handler = handler;
+        _certificate = certificate;
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start();
-        BaseUrl = $"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}/";
+        BaseUrl = $"{(certificate is null ? "http" : "https")}://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}/";
         _acceptLoop = Task.Run(AcceptLoopAsync);
     }
 
@@ -85,7 +92,11 @@ internal sealed class LoopbackHttpServer : IAsyncDisposable
         using var ownedClient = client;
         try
         {
-            var stream = client.GetStream();
+            await using Stream stream = _certificate is null ? client.GetStream() : new SslStream(client.GetStream());
+            if (stream is SslStream tls)
+            {
+                await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = _certificate }, _cancellation.Token);
+            }
             var head = await ReadHeadAsync(stream, _cancellation.Token);
             if (head is null)
             {
@@ -141,7 +152,7 @@ internal sealed class LoopbackHttpServer : IAsyncDisposable
         }
     }
 
-    private static async Task<string?> ReadHeadAsync(NetworkStream stream, CancellationToken cancellationToken)
+    private static async Task<string?> ReadHeadAsync(Stream stream, CancellationToken cancellationToken)
     {
         var bytes = new List<byte>(1024);
         var single = new byte[1];

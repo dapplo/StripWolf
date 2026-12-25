@@ -100,9 +100,28 @@ public partial class KomgaApiService : IDisposable
     /// </summary>
     private const int MaxCapabilitiesBytes = 64 * 1024;
 
+    // Sends the requests to the server's home address while that is reached, null without one
+    private HomeAddressHandler? _homeAddress;
+
     public KomgaApiService()
     {
     }
+
+    /// <summary>
+    /// Told when a new <see cref="KomgaServer.HomeKeyHash"/> was read from the server
+    /// </summary>
+    internal Action<string>? HomeKeyHashChanged { get; init; }
+
+    /// <summary>
+    /// The device joined another network: the home address of the server may be reached now, or no longer
+    /// </summary>
+    internal void OnNetworkChanged() => _homeAddress?.OnNetworkChanged();
+
+    /// <summary>
+    /// Tries the home address of the server now; null when it has none
+    /// </summary>
+    public async Task<HomeAddressStatus?> CheckHomeAddressAsync(CancellationToken cancellationToken = default) =>
+        _homeAddress is { } homeAddress ? await homeAddress.CheckAsync(cancellationToken).ConfigureAwait(false) : null;
 
     /// <summary>
     /// Use a custom HTTP handler instead of the network (used by the tests to mock a Komga server).
@@ -180,8 +199,15 @@ public partial class KomgaApiService : IDisposable
         var baseAddress = new Uri(NormalizeServerBaseUrl(server.BaseUrl).TrimEnd('/') + "/");
 
         // A StripWolf Server gets every Komga request on its own API; Komga (and a server whose type isn't stored yet) stays on the Komga API
+        _homeAddress = null;
         if (server.Type == ServerType.StripWolf)
         {
+            if (!string.IsNullOrEmpty(server.HomeUrl))
+            {
+                messageHandler = _homeAddress = new HomeAddressHandler(baseAddress, server.HomeUrl, server.HomeKeyHash,
+                    headers => AddCredentials(headers, server), HomeKeyHashChanged, messageHandler);
+            }
+
             messageHandler = new StripWolfApiRouter(baseAddress.IsAbsoluteUri ? baseAddress.AbsolutePath : "/", messageHandler);
         }
 
@@ -198,12 +224,20 @@ public partial class KomgaApiService : IDisposable
         _httpClient.DefaultRequestHeaders.Accept.Clear();
         _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
+        AddCredentials(_httpClient.DefaultRequestHeaders, server);
+    }
+
+    /// <summary>
+    /// Adds what the server asks of every request: the custom headers and the API key, or the user name and password
+    /// </summary>
+    private static void AddCredentials(HttpRequestHeaders headers, KomgaServer server)
+    {
         // Add custom headers
         foreach (var header in server.CustomHeaders)
         {
             if (!string.IsNullOrWhiteSpace(header.Name) && !string.IsNullOrWhiteSpace(header.Value))
             {
-                _httpClient.DefaultRequestHeaders.TryAddWithoutValidation(header.Name, header.Value);
+                headers.TryAddWithoutValidation(header.Name, header.Value);
             }
         }
 
@@ -211,16 +245,16 @@ public partial class KomgaApiService : IDisposable
         if (!string.IsNullOrEmpty(server.ApiKey))
         {
             // API Key authentication (preferred)
-            _httpClient.DefaultRequestHeaders.Remove("X-API-Key");
-            _httpClient.DefaultRequestHeaders.Add("X-API-Key", server.ApiKey);
-            _httpClient.DefaultRequestHeaders.Authorization = null;
+            headers.Remove("X-API-Key");
+            headers.Add("X-API-Key", server.ApiKey);
+            headers.Authorization = null;
         }
         else if (!string.IsNullOrEmpty(server.Username))
         {
             // Fallback to Basic authentication
             var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{server.Username}:{server.Password}"));
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", credentials);
-            _httpClient.DefaultRequestHeaders.Remove("X-API-Key");
+            headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
+            headers.Remove("X-API-Key");
         }
     }
 

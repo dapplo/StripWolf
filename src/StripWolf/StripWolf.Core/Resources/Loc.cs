@@ -350,6 +350,13 @@ public class Loc : INotifyPropertyChanged
 
     public string BypassSslValidation => GetString();
     public string BypassSslValidationHint => GetString();
+    public string HomeAddressLabel => GetString();
+    public string HomeAddressHint => GetString();
+    public string InvalidHomeAddress => GetString();
+    public string HomeAddressReached => GetString();
+    public string HomeAddressNotReached => GetString();
+    public string HomeAddressOtherServer => GetString();
+    public string HomeAddressNotSupported => GetString();
 
     // Update Checker
     public string NewerVersionAvailable => GetString();

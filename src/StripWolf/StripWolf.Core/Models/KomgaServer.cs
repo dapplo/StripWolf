@@ -94,6 +94,18 @@ public class KomgaServer
     public string BaseUrl { get; set; } = string.Empty;
 
     /// <summary>
+    /// Address of a StripWolf Server in the home network (https, see <see cref="Services.HomeAddress"/>), used instead of
+    /// <see cref="BaseUrl"/> while it is reached; empty when there is none
+    /// </summary>
+    public string HomeUrl { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The hash of the key with which the server at <see cref="BaseUrl"/> proves at <see cref="HomeUrl"/> that it is that server
+    /// (no secret). Kept, so the home address also works while the internet doesn't.
+    /// </summary>
+    public string? HomeKeyHash { get; set; }
+
+    /// <summary>
     /// Username for authentication
     /// </summary>
     public string Username { get; set; } = string.Empty;

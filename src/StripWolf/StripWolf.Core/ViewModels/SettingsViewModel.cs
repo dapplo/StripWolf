@@ -151,6 +151,12 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _bypassSslValidation;
 
     /// <summary>
+    /// The address of a StripWolf Server in the home network, as typed (see <see cref="HomeAddress"/>)
+    /// </summary>
+    [ObservableProperty]
+    private string _homeUrl = string.Empty;
+
+    /// <summary>
     /// The type chosen in the server form: Komga or StripWolf Server (<see cref="ServerType.Unknown"/> only while editing a
     /// server saved before the type was asked, until its type is found out or chosen)
     /// </summary>
@@ -1185,6 +1191,8 @@ public partial class SettingsViewModel : ViewModelBase
             Id = server.Id,
             Name = server.Name,
             BaseUrl = server.BaseUrl,
+            HomeUrl = server.HomeUrl,
+            HomeKeyHash = server.HomeKeyHash,
             Username = server.Username,
             Password = server.Password,
             ApiKey = server.ApiKey,
@@ -1231,6 +1239,7 @@ public partial class SettingsViewModel : ViewModelBase
         _editingServer = null;
         ServerName = string.Empty;
         ServerUrl = string.Empty;
+        HomeUrl = string.Empty;
         Username = string.Empty;
         Password = string.Empty;
         ApiKey = string.Empty;
@@ -1253,6 +1262,7 @@ public partial class SettingsViewModel : ViewModelBase
         _editingServer = server;
         ServerName = server.Name;
         ServerUrl = server.BaseUrl;
+        HomeUrl = server.HomeUrl;
         Username = server.Username;
         Password = server.Password;
         ApiKey = server.ApiKey;
@@ -1320,6 +1330,12 @@ public partial class SettingsViewModel : ViewModelBase
             return;
         }
 
+        if (!TryGetHomeUrl(out var homeUrl))
+        {
+            ErrorMessage = Loc.Instance.InvalidHomeAddress;
+            return;
+        }
+
         await ExecuteAsync(async () =>
         {
             KomgaServer server;
@@ -1337,6 +1353,7 @@ public partial class SettingsViewModel : ViewModelBase
             
             server.Name = ServerName;
             server.BaseUrl = ServerUrl.TrimEnd('/');
+            server.HomeUrl = homeUrl;
             server.Username = Username;
             server.Password = Password;
             server.ApiKey = ApiKey;
@@ -1350,6 +1367,16 @@ public partial class SettingsViewModel : ViewModelBase
             _editingServer = null;
             CustomHeaders.Clear();
         }, Loc.Instance.SaveServerFailed);
+    }
+
+    /// <summary>
+    /// The home address of the form; empty when none was typed, and for Komga, which has none
+    /// </summary>
+    /// <returns>false: what was typed is no address</returns>
+    private bool TryGetHomeUrl(out string homeUrl)
+    {
+        homeUrl = string.Empty;
+        return !IsStripWolfServerType || string.IsNullOrWhiteSpace(HomeUrl) || HomeAddress.TryNormalize(HomeUrl, out homeUrl);
     }
 
     /// <summary>
@@ -1394,6 +1421,10 @@ public partial class SettingsViewModel : ViewModelBase
 
             var settingsIndex = settings.Servers.FindIndex(s => s.Id == server.Id);
             var serverCopy = CopyServer(server);
+            // The key was maybe read after the form was opened, and it belongs to the server at that address
+            serverCopy.HomeKeyHash = settingsIndex >= 0 && settings.Servers[settingsIndex].BaseUrl == server.BaseUrl
+                ? settings.Servers[settingsIndex].HomeKeyHash
+                : null;
             if (settingsIndex >= 0)
             {
                 settings.Servers[settingsIndex] = serverCopy;
@@ -1738,6 +1769,27 @@ public partial class SettingsViewModel : ViewModelBase
         }, Loc.Instance.SetBrowsingServerFailed);
     }
 
+    /// <summary>
+    /// Tries the home address of the server in the form
+    /// </summary>
+    /// <param name="testServer">The server, which was reached at its public address</param>
+    /// <param name="homeUrl">The home address</param>
+    /// <param name="cancellationToken">Ends the test</param>
+    private static async Task<string> TestHomeAddressAsync(KomgaServer testServer, string homeUrl, CancellationToken cancellationToken)
+    {
+        var homeServer = CopyServer(testServer);
+        homeServer.HomeUrl = homeUrl;
+        using var homeApiService = new KomgaApiService();
+        homeApiService.Configure(homeServer);
+        return await Task.Run(() => homeApiService.CheckHomeAddressAsync(cancellationToken)) switch
+        {
+            HomeAddressStatus.Reached => "✓ " + Loc.Instance.HomeAddressReached,
+            HomeAddressStatus.OtherServer => "⚠ " + Loc.Instance.HomeAddressOtherServer,
+            HomeAddressStatus.NotSupported => "⚠ " + Loc.Instance.HomeAddressNotSupported,
+            _ => Loc.Instance.HomeAddressNotReached
+        };
+    }
+
     [RelayCommand]
     private async Task TestConnectionAsync()
     {
@@ -1753,6 +1805,12 @@ public partial class SettingsViewModel : ViewModelBase
         if (!hasAuth)
         {
             ConnectionStatus = Loc.Instance.ServerCredentialsRequired;
+            return;
+        }
+
+        if (!TryGetHomeUrl(out var homeUrl))
+        {
+            ConnectionStatus = Loc.Instance.InvalidHomeAddress;
             return;
         }
 
@@ -1787,6 +1845,7 @@ public partial class SettingsViewModel : ViewModelBase
             string? updateHint = null;
             string? serverKind = null;
             string? typeWarning = null;
+            string? homeAddressResult = null;
             if (result.Success)
             {
                 try
@@ -1800,6 +1859,10 @@ public partial class SettingsViewModel : ViewModelBase
                         if (capabilities is not null)
                         {
                             serverKind = string.Format(Loc.Instance.StripWolfServerDetected, capabilities.Version);
+                            if (homeUrl.Length > 0)
+                            {
+                                homeAddressResult = await TestHomeAddressAsync(testServer, homeUrl, testConnectionCts.Token);
+                            }
                         }
                         else
                         {
@@ -1820,6 +1883,7 @@ public partial class SettingsViewModel : ViewModelBase
             ConnectionStatus = result.Success
                 ? "✓ " + Loc.Instance.ConnectionSuccessful
                   + (serverKind is null ? string.Empty : Environment.NewLine + serverKind)
+                  + (homeAddressResult is null ? string.Empty : Environment.NewLine + homeAddressResult)
                   + (typeWarning is null ? string.Empty : Environment.NewLine + "⚠ " + typeWarning)
                   + (updateHint is null ? string.Empty : Environment.NewLine + "⚠ " + updateHint)
                 : string.IsNullOrWhiteSpace(result.ErrorMessage)
