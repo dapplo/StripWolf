@@ -50,16 +50,19 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
     private readonly SettingsService _settingsService;
     private readonly LibraryService _libraryService;
     private readonly ComicReaderService _comicReaderService;
+    private readonly PanelFixService _panelFixService;
     private IBookCoverSource? _source;
     private BookPlan? _plan;
     private int _prepareVersion;
     private int _largeVersion;
 
-    public ComicBookCoverViewModel(SettingsService settingsService, LibraryService libraryService, ComicReaderService comicReaderService)
+    public ComicBookCoverViewModel(SettingsService settingsService, LibraryService libraryService, ComicReaderService comicReaderService,
+        PanelFixService panelFixService)
     {
         _settingsService = settingsService;
         _libraryService = libraryService;
         _comicReaderService = comicReaderService;
+        _panelFixService = panelFixService;
         _settingsService.SettingsChanged += (_, settings) =>
         {
             if (settings.ShowCoversAs3DBooks != IsEnabled)
@@ -118,7 +121,7 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
 
     /// <summary>Reads the book of a comic on this device for the dialog (nothing without the setting)</summary>
     public Task PrepareAsync(Comic? comic) =>
-        PrepareAsync(comic is null ? null : new LocalComicCoverSource(comic, _libraryService, _comicReaderService));
+        PrepareAsync(comic is null ? null : new LocalComicCoverSource(comic, _libraryService, _comicReaderService, _panelFixService));
 
     /// <summary>Reads the book of a book on a server for the dialog (nothing without the setting)</summary>
     /// <param name="rightToLeft">Its series reads right to left (manga)</param>
@@ -131,14 +134,15 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
         var version = ++_prepareVersion;
         _source = source;
         _plan = null;
-        IsEnabled = _settingsService.LoadSettings().ShowCoversAs3DBooks;
+        var settings = _settingsService.LoadSettings();
+        IsEnabled = settings.ShowCoversAs3DBooks;
         CloseFullScreen();
         Book = null;
         if (source is null || !IsEnabled)
         {
             return;
         }
-        var plan = await PlanAsync(source);
+        var plan = await PlanAsync(source, settings.SkipAdvertisementPages);
         var book = plan is null ? null : await LoadAsync(source, plan, SmallWidth);
         if (version != _prepareVersion)
         {
@@ -180,7 +184,8 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
     /// What the book from <paramref name="source"/> is made of, decided once from the cover page's full size, so the dialog and
     /// full screen always show the same book whatever size the covers are decoded to; null when it stays flat
     /// </summary>
-    internal static async Task<BookPlan?> PlanAsync(IBookCoverSource source)
+    /// <param name="skipAdvertisements">The reader skips advertisements, so such a page (a scanner's page at the end) is no back cover</param>
+    internal static async Task<BookPlan?> PlanAsync(IBookCoverSource source, bool skipAdvertisements = true)
     {
         try
         {
@@ -200,7 +205,7 @@ public sealed partial class ComicBookCoverViewModel : ObservableObject
                 return new BookPlan(true, parts, null, BookCovers.Depth(pageCount));
             }
             var (types, hidden) = await source.PageFactsAsync();
-            return new BookPlan(false, null, BookCovers.BackCoverPage(types, hidden), BookCovers.Depth(pageCount));
+            return new BookPlan(false, null, BookCovers.BackCoverPage(types, hidden, skipAdvertisements), BookCovers.Depth(pageCount));
         }
         catch (Exception ex)
         {

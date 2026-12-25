@@ -140,7 +140,7 @@ public partial class ReaderView : UserControl
 
         if (vm.IsFixingPanels)
         {
-            // While fixing panels the keys edit the fix, they don't turn pages
+            // While editing the page the keys edit its panels, they don't turn pages
             switch (e.Key)
             {
                 case Key.Escape:
@@ -196,6 +196,11 @@ public partial class ReaderView : UserControl
                 e.Handled = true;
                 break;
                 
+            case Key.E:
+                vm.StartPageEditCommand.Execute(null);
+                e.Handled = true;
+                break;
+
             case Key.F:
                 vm.ToggleFullScreenCommand.Execute(null);
                 e.Handled = true;

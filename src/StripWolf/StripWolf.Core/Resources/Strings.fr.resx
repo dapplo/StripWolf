@@ -2142,11 +2142,59 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Une autre BD est en cours d'envoi.</value>
   </data>
-  <data name="PanelFixAction" xml:space="preserve">
-    <value>Corriger les cases</value>
+  <data name="PageEditAction" xml:space="preserve">
+    <value>Modifier la page</value>
   </data>
-  <data name="PanelFixTitle" xml:space="preserve">
-    <value>Cases de la page {0}</value>
+  <data name="PageEditTitle" xml:space="preserve">
+    <value>Modifier la page {0}</value>
+  </data>
+  <data name="PageEditOnServer" xml:space="preserve">
+    <value>Aussi sur le serveur</value>
+  </data>
+  <data name="PageEditOtherPage" xml:space="preserve">
+    <value>Autre page</value>
+  </data>
+  <data name="PageEditSkipped" xml:space="preserve">
+    <value>Les pages de ce type sont ignorées pendant la lecture.</value>
+  </data>
+  <data name="PageEditOnlyHere" xml:space="preserve">
+    <value>Votre modification est enregistrée uniquement sur cet appareil.</value>
+  </data>
+  <data name="PageTypeNone" xml:space="preserve">
+    <value>Non défini</value>
+  </data>
+  <data name="PageTypeAdvertisement" xml:space="preserve">
+    <value>Publicité ou page du scanneur</value>
+  </data>
+  <data name="PageTypeStory" xml:space="preserve">
+    <value>Histoire</value>
+  </data>
+  <data name="PageTypeFrontCover" xml:space="preserve">
+    <value>Couverture</value>
+  </data>
+  <data name="PageTypeInnerCover" xml:space="preserve">
+    <value>Couverture intérieure</value>
+  </data>
+  <data name="PageTypeBackCover" xml:space="preserve">
+    <value>Quatrième de couverture</value>
+  </data>
+  <data name="PageTypeEditorial" xml:space="preserve">
+    <value>Éditorial</value>
+  </data>
+  <data name="PageTypeLetters" xml:space="preserve">
+    <value>Courrier des lecteurs</value>
+  </data>
+  <data name="PageTypeRoundup" xml:space="preserve">
+    <value>Résumé</value>
+  </data>
+  <data name="PageTypePreview" xml:space="preserve">
+    <value>Aperçu</value>
+  </data>
+  <data name="PageTypeOther" xml:space="preserve">
+    <value>Autre</value>
+  </data>
+  <data name="PageTypeDeleted" xml:space="preserve">
+    <value>Supprimée</value>
   </data>
   <data name="PanelFixHint" xml:space="preserve">
     <value>Touchez une case pour la sélectionner, faites-la glisser pour la déplacer, tirez un coin pour la redimensionner. Faites glisser sur la page pour dessiner une nouvelle case. Les numéros indiquent l'ordre de lecture.</value>

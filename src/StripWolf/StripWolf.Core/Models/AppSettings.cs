@@ -145,6 +145,12 @@ public class AppSettings
     public bool SkipAdvertisementPages { get; set; } = true;
 
     /// <summary>
+    /// Whether a page changed while reading (its type, its panels) is also changed on the StripWolf Server the comic came from; the
+    /// last choice in the reader's page editor
+    /// </summary>
+    public bool SendPageEditsToServer { get; set; } = true;
+
+    /// <summary>
     /// Whether page turning skips the pages a StripWolf Server marks as repeated (<c>skip</c>: a scanner's credit page that an
     /// admin chose to leave out). Only books from a StripWolf Server carry such marks; the files themselves are unchanged.
     /// </summary>
@@ -344,6 +350,7 @@ public class AppSettings
             DimOutsidePanel = DimOutsidePanel,
             GuidedReadingForPanelData = GuidedReadingForPanelData,
             SkipAdvertisementPages = SkipAdvertisementPages,
+            SendPageEditsToServer = SendPageEditsToServer,
             SkipServerMarkedPages = SkipServerMarkedPages,
             ShowCoversAs3DBooks = ShowCoversAs3DBooks,
             EpubConversionTheme = EpubConversionTheme,

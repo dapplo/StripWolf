@@ -66,8 +66,8 @@ internal static class BookCoverPages
         new[] { 1, 2, pageCount / 2 }.Where(index => index > 0 && index < pageCount).Distinct();
 }
 
-/// <summary>A comic on this device: its stored cover (page 0, whole), its pages from the file and its ComicInfo</summary>
-public sealed class LocalComicCoverSource(Comic comic, LibraryService libraryService, ComicReaderService comicReaderService) : IBookCoverSource
+/// <summary>A comic on this device: its stored cover (page 0, whole), its pages from the file, its ComicInfo and the page types set in the app</summary>
+public sealed class LocalComicCoverSource(Comic comic, LibraryService libraryService, ComicReaderService comicReaderService, PanelFixService panelFixService) : IBookCoverSource
 {
     private ComicInfo? _info;
     private bool _infoRead;
@@ -119,6 +119,13 @@ public sealed class LocalComicCoverSource(Comic comic, LibraryService librarySer
             if (page.Type is { } type && page.Image >= 0 && page.Image < types.Length)
             {
                 types[page.Image] = type.ToString();
+            }
+        }
+        foreach (var (index, type) in await panelFixService.GetPageTypesAsync(comic.Id))
+        {
+            if (index < types.Length)
+            {
+                types[index] = type?.ToString();
             }
         }
         // the pages a StripWolf Server marks as skipped, 1-based

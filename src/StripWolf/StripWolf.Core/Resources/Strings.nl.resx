@@ -2152,11 +2152,59 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Er wordt al een andere strip geüpload.</value>
   </data>
-  <data name="PanelFixAction" xml:space="preserve">
-    <value>Panelen corrigeren</value>
+  <data name="PageEditAction" xml:space="preserve">
+    <value>Pagina bewerken</value>
   </data>
-  <data name="PanelFixTitle" xml:space="preserve">
-    <value>Panelen van pagina {0}</value>
+  <data name="PageEditTitle" xml:space="preserve">
+    <value>Pagina {0} bewerken</value>
+  </data>
+  <data name="PageEditOnServer" xml:space="preserve">
+    <value>Ook op de server</value>
+  </data>
+  <data name="PageEditOtherPage" xml:space="preserve">
+    <value>Andere pagina</value>
+  </data>
+  <data name="PageEditSkipped" xml:space="preserve">
+    <value>Pagina's van dit type worden bij het lezen overgeslagen.</value>
+  </data>
+  <data name="PageEditOnlyHere" xml:space="preserve">
+    <value>Je wijziging is alleen op dit apparaat opgeslagen.</value>
+  </data>
+  <data name="PageTypeNone" xml:space="preserve">
+    <value>Niet ingesteld</value>
+  </data>
+  <data name="PageTypeAdvertisement" xml:space="preserve">
+    <value>Advertentie of scannerpagina</value>
+  </data>
+  <data name="PageTypeStory" xml:space="preserve">
+    <value>Verhaal</value>
+  </data>
+  <data name="PageTypeFrontCover" xml:space="preserve">
+    <value>Omslag</value>
+  </data>
+  <data name="PageTypeInnerCover" xml:space="preserve">
+    <value>Binnenomslag</value>
+  </data>
+  <data name="PageTypeBackCover" xml:space="preserve">
+    <value>Achterkant</value>
+  </data>
+  <data name="PageTypeEditorial" xml:space="preserve">
+    <value>Redactioneel</value>
+  </data>
+  <data name="PageTypeLetters" xml:space="preserve">
+    <value>Lezersbrieven</value>
+  </data>
+  <data name="PageTypeRoundup" xml:space="preserve">
+    <value>Samenvatting</value>
+  </data>
+  <data name="PageTypePreview" xml:space="preserve">
+    <value>Voorproefje</value>
+  </data>
+  <data name="PageTypeOther" xml:space="preserve">
+    <value>Overig</value>
+  </data>
+  <data name="PageTypeDeleted" xml:space="preserve">
+    <value>Verwijderd</value>
   </data>
   <data name="PanelFixHint" xml:space="preserve">
     <value>Tik op een paneel om het te kiezen, sleep het om het te verplaatsen en sleep een hoek om het groter of kleiner te maken. Sleep op de pagina om een nieuw paneel te tekenen. De nummers zijn de leesvolgorde.</value>

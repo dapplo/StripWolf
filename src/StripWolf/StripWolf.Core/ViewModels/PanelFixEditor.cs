@@ -76,6 +76,22 @@ public sealed partial class PanelFixEditor : ObservableObject
     /// <summary>Raised when a box changed, was added, removed or reordered (the canvas redraws)</summary>
     public event EventHandler? Changed;
 
+    /// <summary>
+    /// Sets the page's own boxes, found after the editor opened. Not a change by the user, and nothing happens once there is one.
+    /// </summary>
+    public void Load(IEnumerable<PanelFixBox> boxes)
+    {
+        if (IsChanged)
+        {
+            return;
+        }
+
+        _boxes.Clear();
+        _boxes.AddRange(boxes.Select(box => box.Clone()));
+        SelectedIndex = _boxes.Count > 0 ? 0 : -1;
+        RaiseChanged();
+    }
+
     /// <summary>Adds a box (at the end of the reading order) and selects it</summary>
     public void Add(double x, double y, double width, double height)
     {
@@ -173,6 +189,11 @@ public sealed partial class PanelFixEditor : ObservableObject
     private void OnChanged()
     {
         IsChanged = true;
+        RaiseChanged();
+    }
+
+    private void RaiseChanged()
+    {
         OnPropertyChanged(nameof(CanMoveEarlier));
         OnPropertyChanged(nameof(CanMoveLater));
         OnPropertyChanged(nameof(HasSelection));

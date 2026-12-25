@@ -27,6 +27,7 @@ A cross-platform comic book reader built with Avalonia UI that supports offline 
   - **Normal**: Standard full-page reading
   - **Zoomed**: Split view with page overview and magnified area
   - **Guided**: Automatic panel detection (or the ACBF frames of the comic) for scene-by-scene navigation (available on limited platforms and still in development)
+- **Edit the page while reading**: The pencil in the reader (or the E key) opens the page shown now to set its type (an ad, a scanner page, a cover) or fix its panels, and Save goes back to the same page. A comic from a StripWolf Server can be changed there too, with the "Edit panels" right
 - **Handedness Options**: Choose between left-handed and right-handed layouts for Zoomed and Guided modes
 - **Offline Reading**: Download comics from your server for offline access
 - **Reading Progress**: Automatically tracks your reading progress
