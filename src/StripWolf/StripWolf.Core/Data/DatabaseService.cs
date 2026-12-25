@@ -153,6 +153,7 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<ComicLookup>();
             await _database.CreateTableAsync<StoredComicInfo>();
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_FilePath ON Comic(FilePath)");
+            await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_Comic_SourcePath ON Comic(SourcePath)");
             await _database.ExecuteAsync("CREATE INDEX IF NOT EXISTS IX_EpubConversionState_Status ON EpubConversionState(Status)");
 
             if (schemaVersion < NeutralSchemaVersion)
@@ -273,6 +274,38 @@ public class DatabaseService : IAsyncDisposable
         return await db.Table<Comic>().FirstOrDefaultAsync(c => c.FilePath == filePath);
     }
 
+    /// <summary>
+    /// The comic which was converted from this file
+    /// </summary>
+    public async Task<Comic?> GetComicBySourcePathAsync(string filePath)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<Comic>().FirstOrDefaultAsync(c => c.SourcePath == filePath);
+    }
+
+    /// <summary>
+    /// Stores the converted file of a comic with the details which were read from it. Only these columns: the comic is being
+    /// read, its progress is saved at the same time.
+    /// </summary>
+    /// <param name="converted">The converted comic</param>
+    /// <param name="unconverted">The details it was added with, those which were changed since (by the user, or a lookup) stay</param>
+    /// <returns>False when the comic is not in the library anymore</returns>
+    public async Task<bool> ReplaceComicFileAsync(Comic converted, Comic unconverted)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.ExecuteAsync(
+            "UPDATE Comic SET FilePath = ?, SourcePath = ?, Format = ?, PageCount = ?, FileSize = ?, CoverPath = ?, " +
+            "Title = CASE WHEN Title IS ? THEN ? ELSE Title END, SeriesName = CASE WHEN SeriesName IS ? THEN ? ELSE SeriesName END, " +
+            "Number = CASE WHEN Number IS ? THEN ? ELSE Number END, Summary = CASE WHEN Summary IS ? THEN ? ELSE Summary END, " +
+            "Publisher = CASE WHEN Publisher IS ? THEN ? ELSE Publisher END, Authors = CASE WHEN Authors IS ? THEN ? ELSE Authors END, " +
+            "ReleaseDate = CASE WHEN ReleaseDate IS ? THEN ? ELSE ReleaseDate END WHERE Id = ?",
+            converted.FilePath, converted.SourcePath, (int)converted.Format, converted.PageCount, converted.FileSize, converted.CoverPath,
+            unconverted.Title, converted.Title, unconverted.SeriesName, converted.SeriesName,
+            unconverted.Number, converted.Number, unconverted.Summary, converted.Summary,
+            unconverted.Publisher, converted.Publisher, unconverted.Authors, converted.Authors,
+            unconverted.ReleaseDate, converted.ReleaseDate, converted.Id) > 0;
+    }
+
     public async Task<List<Comic>> SearchComicsAsync(string searchText)
     {
         if (string.IsNullOrWhiteSpace(searchText))
@@ -359,7 +392,12 @@ public class DatabaseService : IAsyncDisposable
                 comic.LastReadDate = lastModified ?? DateTime.UtcNow;
             }
 
-            await SaveComicAsync(comic);
+            // Only the progress: saving the whole comic would undo what was stored since it was read above, e.g. by
+            // ReplaceComicFileAsync
+            var db = await GetDatabaseAsync();
+            await db.ExecuteAsync(
+                "UPDATE Comic SET CurrentPage = ?, IsCompleted = ?, ReadProgressLastModified = ?, LastReadDate = ? WHERE Id = ?",
+                comic.CurrentPage, comic.IsCompleted, comic.ReadProgressLastModified, comic.LastReadDate, comic.Id);
         }
     }
 
@@ -510,6 +548,12 @@ public class DatabaseService : IAsyncDisposable
             "SeriesName = COALESCE(NULLIF(SeriesName, ''), ?), Number = COALESCE(Number, ?), Summary = COALESCE(NULLIF(Summary, ''), ?), " +
             "Publisher = COALESCE(NULLIF(Publisher, ''), ?), Authors = COALESCE(NULLIF(Authors, ''), ?), ReleaseDate = COALESCE(ReleaseDate, ?) WHERE Id = ?",
             comic.Title, fill.Title, fill.SeriesName, fill.Number, fill.Summary, fill.Publisher, fill.Authors, fill.ReleaseDate, comic.Id);
+    }
+
+    public async Task ClearCoverPathAsync(int comicId)
+    {
+        var db = await GetDatabaseAsync();
+        await db.ExecuteAsync("UPDATE Comic SET CoverPath = NULL WHERE Id = ?", comicId);
     }
 
     public async Task UpdateServerSkippedPagesAsync(Comic comic)

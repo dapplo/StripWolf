@@ -144,6 +144,12 @@ public partial class Comic : ObservableObject
     private string _filePath = string.Empty;
 
     /// <summary>
+    /// The user's own file when <see cref="FilePath"/> is a converted copy of it (PDF, EPUB, solid CBR/CB7), null otherwise.
+    /// Opening that file again finds this comic instead of converting and adding it once more.
+    /// </summary>
+    public string? SourcePath { get; set; }
+
+    /// <summary>
     /// Total number of pages in the comic
     /// </summary>
     [ObservableProperty]

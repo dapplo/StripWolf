@@ -63,6 +63,16 @@ public class LibraryService
     /// </summary>
     public event EventHandler? LibraryChanged;
 
+    /// <summary>
+    /// A comic which was opened before its conversion is converted now, its file is another one. Raised on any thread.
+    /// </summary>
+    public event EventHandler<int>? ComicFileReplaced;
+
+    /// <summary>
+    /// The ids of the comics which are converted in the background, see <see cref="ConvertInBackgroundAsync"/>
+    /// </summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> _convertingComics = new();
+
     private readonly TrialService _trialService;
     private readonly IAppEventsService _appEventsService;
 
@@ -411,12 +421,21 @@ public class LibraryService
     /// <param name="seriesNameFallback">The series when the comic has no ComicInfo series</param>
     /// <param name="titleSuffix">Added to the title as " (suffix)", e.g. "edited" for a copy made with the editor: it
     /// has the same metadata and cover as the original, without it both look the same in the library</param>
-    public async Task<Comic> ImportLocalComicAsync(string filePath, IProgress<double>? progress = null, string? seriesNameFallback = null, string? titleSuffix = null)
+    /// <param name="openFirst">The comic is opened right away ("Open with"): only do what the reader needs, the cover and a
+    /// conversion (PDF, solid CBR/CB7) follow in the background. <see cref="ComicFileReplaced"/> tells when the comic
+    /// was converted. A text EPUB is rendered while reading, whatever the settings say about imports.</param>
+    public async Task<Comic> ImportLocalComicAsync(string filePath, IProgress<double>? progress = null, string? seriesNameFallback = null, string? titleSuffix = null, bool openFirst = false)
     {
         // Check if already imported
-        var existing = await _databaseService.GetComicByFilePathAsync(filePath);
-        if (existing is not null)
+        var existing = await _databaseService.GetComicByFilePathAsync(filePath) ??
+                       await _databaseService.GetComicBySourcePathAsync(filePath);
+        if (existing is not null && (existing.FilePath == filePath || File.Exists(existing.FilePath)))
         {
+            if (openFirst && existing.FilePath == filePath)
+            {
+                // Its conversion was cut off when the app was closed
+                await StartConversionIfNeededAsync(existing, seriesNameFallback, titleSuffix);
+            }
             return existing;
         }
 
@@ -433,10 +452,16 @@ public class LibraryService
             throw new NotSupportedException("Unsupported comic format.");
         }
 
-        using var importData = await PrepareLocalImportAsync(filePath, format, progress);
+        if (openFirst && await ImportBeforeConversionAsync(filePath, format, seriesNameFallback, titleSuffix) is { } unconverted)
+        {
+            return unconverted;
+        }
+
+        var renderWhileReading = ShouldRenderUnsupportedFormatWhileReading(format) || (openFirst && format == ComicFormat.Epub);
+        using var importData = await PrepareLocalImportAsync(filePath, format, progress, renderWhileReading);
         var actualFilePath = importData.FilePath;
         // A picture-book EPUB comes back as a CBZ (PictureEpubConverter): only a text EPUB is rendered while reading
-        var isLazyEpubImport = format == ComicFormat.Epub && importData.Format == ComicFormat.Epub && ShouldRenderUnsupportedFormatWhileReading(format);
+        var isLazyEpubImport = format == ComicFormat.Epub && importData.Format == ComicFormat.Epub && renderWhileReading;
         if (isLazyEpubImport)
         {
             progress?.Report(0.75);
@@ -444,6 +469,7 @@ public class LibraryService
             progress?.Report(0.9);
         }
 
+        var sourcePath = GetSourcePathToRemember(filePath, actualFilePath);
         if (!string.Equals(actualFilePath, filePath, StringComparison.OrdinalIgnoreCase) &&
             File.Exists(filePath) &&
             IsAppOwnedSourcePath(filePath))
@@ -451,16 +477,18 @@ public class LibraryService
             await DeleteManagedSourceFileAsync(filePath);
         }
 
-        var comicInfo = importData.ComicInfo;
-        var pageCount = importData.PageCount;
-        var fileSize = importData.FileSize;
-
         // Generate a unique ID for the cover filename
         var coverId = Guid.NewGuid().ToString();
 
         // Extract cover to the unified covers directory with unique filename
         string? coverPath = null;
-        if (importData.CoverImageStream is not null)
+        // The original image of an EPUB cover is kept, its file name is only known once it was looked at
+        var makeCoverLater = openFirst && !isLazyEpubImport && importData.CoverImageStream is not null;
+        if (makeCoverLater)
+        {
+            coverPath = GetCoverThumbnailPath(coverId);
+        }
+        else if (importData.CoverImageStream is not null)
         {
             try
             {
@@ -474,7 +502,143 @@ public class LibraryService
             }
         }
 
-        // Build comic metadata: ComicInfo.xml wins, the file name (read like StripWolf Server does) fills what it leaves empty
+        var comic = await BuildLocalComicAsync(filePath, importData, seriesNameFallback, titleSuffix);
+        comic.FilePath = actualFilePath;
+        comic.SourcePath = sourcePath;
+        comic.CoverPath = coverPath;
+
+        await _databaseService.SaveComicAsync(comic);
+
+        if (isLazyEpubImport)
+        {
+            await _epubShadowConversionService.InitializePendingConversionAsync(comic, importData.ComicInfo);
+            progress?.Report(1);
+        }
+
+        if (makeCoverLater && importData.DetachCoverImageStream() is { } coverStream)
+        {
+            // Tells about the import when it is done: what then starts (the barcode search) reads the comic as well
+            _ = CreateCoverInBackgroundAsync(coverStream, comic.Id, coverId, filePath);
+        }
+        else
+        {
+            _appEventsService.RaiseLocalComicImported(filePath);
+        }
+
+        OnLibraryChanged();
+        return comic;
+    }
+
+    /// <summary>
+    /// The file the user knows, when the library reads a converted copy of it: opening it again then finds the comic. Not for
+    /// the app's own copies, those are deleted and another file can get the same path.
+    /// </summary>
+    private string? GetSourcePathToRemember(string filePath, string actualFilePath) =>
+        string.Equals(actualFilePath, filePath, StringComparison.OrdinalIgnoreCase) || IsAppOwnedSourcePath(filePath) ? null : filePath;
+
+    /// <summary>
+    /// Adds a comic which has to be converted (<see cref="PrepareLocalImportAsync"/>) as it is, so it can be read at once,
+    /// and converts it in the background.
+    /// </summary>
+    /// <returns>null when the format needs no conversion, or can't be read before it</returns>
+    private async Task<Comic?> ImportBeforeConversionAsync(string filePath, ComicFormat format, string? seriesNameFallback, string? titleSuffix)
+    {
+        if (!await IsConvertedAfterOpeningAsync(filePath, format))
+        {
+            return null;
+        }
+
+        // The reader opens the file next, it finds what was read here in the cache
+        var (pageCount, fileSize) = await _comicReaderService.GetComicInfoAsync(filePath);
+        if (pageCount <= 0)
+        {
+            return null;
+        }
+
+        using var importData = new ComicImportData { FilePath = filePath, Format = format, PageCount = pageCount, FileSize = fileSize };
+        var comic = await BuildLocalComicAsync(filePath, importData, seriesNameFallback, titleSuffix);
+        await _databaseService.SaveComicAsync(comic);
+        await StartConversionIfNeededAsync(comic, seriesNameFallback, titleSuffix);
+
+        OnLibraryChanged();
+        return comic;
+    }
+
+    private async Task<bool> IsConvertedAfterOpeningAsync(string filePath, ComicFormat format) => format switch
+    {
+        ComicFormat.Pdf => !ShouldRenderUnsupportedFormatWhileReading(format),
+        ComicFormat.Cbr or ComicFormat.Cb7 => await Task.Run(() => ComicConverterService.NeedsConversion(filePath)),
+        _ => false
+    };
+
+    private async Task StartConversionIfNeededAsync(Comic comic, string? seriesNameFallback, string? titleSuffix)
+    {
+        if (await IsConvertedAfterOpeningAsync(comic.FilePath, comic.Format) && _convertingComics.TryAdd(comic.Id, 0))
+        {
+            _ = ConvertInBackgroundAsync(comic.Id, comic.FilePath, comic.Format, seriesNameFallback, titleSuffix);
+        }
+    }
+
+    /// <summary>
+    /// Converts a comic which was added by <see cref="ImportBeforeConversionAsync"/>, and adds the cover and the details of its
+    /// ComicInfo.xml. When this fails (or the app is closed before it is done) the comic stays readable as it is.
+    /// </summary>
+    private async Task ConvertInBackgroundAsync(int comicId, string filePath, ComicFormat format, string? seriesNameFallback, string? titleSuffix)
+    {
+        try
+        {
+            using var importData = await Task.Run(() => PrepareLocalImportAsync(filePath, format, progress: null, renderWhileReading: false));
+            using var withoutDetails = new ComicImportData { FilePath = filePath, Format = format };
+            var unconverted = await BuildLocalComicAsync(filePath, withoutDetails, seriesNameFallback, titleSuffix);
+            var converted = await BuildLocalComicAsync(filePath, importData, seriesNameFallback, titleSuffix);
+            converted.Id = comicId;
+            converted.SourcePath = GetSourcePathToRemember(filePath, converted.FilePath);
+            if (importData.CoverImageStream is { } coverStream)
+            {
+                try
+                {
+                    converted.CoverPath = await CreateCoverThumbnailAsync(coverStream, Guid.NewGuid().ToString());
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warning($"No cover made for {filePath}: {ex.Message}");
+                }
+            }
+
+            if (!await _databaseService.ReplaceComicFileAsync(converted, unconverted))
+            {
+                // The comic was removed meanwhile
+                CleanupPartialFile(converted.FilePath);
+                CleanupPartialFile(converted.CoverPath);
+                return;
+            }
+
+            ComicFileReplaced?.Invoke(this, comicId);
+            if (IsAppOwnedSourcePath(filePath))
+            {
+                await DeleteManagedSourceFileAsync(filePath);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"Converting {filePath} in the background failed, it is read as it is", ex);
+        }
+        finally
+        {
+            _convertingComics.TryRemove(comicId, out _);
+        }
+
+        _appEventsService.RaiseLocalComicImported(filePath);
+        OnLibraryChanged();
+    }
+
+    /// <summary>
+    /// The library entry of a local comic: ComicInfo.xml wins, the file name (read like StripWolf Server does) fills what it
+    /// leaves empty
+    /// </summary>
+    private async Task<Comic> BuildLocalComicAsync(string filePath, ComicImportData importData, string? seriesNameFallback, string? titleSuffix)
+    {
+        var comicInfo = importData.ComicInfo;
         var fileName = LocalComicNames.Parse(filePath);
         var title = !string.IsNullOrWhiteSpace(comicInfo?.Title)
             ? comicInfo.Title
@@ -494,7 +658,7 @@ public class LibraryService
             number = parsedNumber;
         }
 
-        var comic = new Comic
+        return new Comic
         {
             Title = title,
             SeriesName = seriesName,
@@ -503,27 +667,13 @@ public class LibraryService
             Publisher = !string.IsNullOrWhiteSpace(comicInfo?.Publisher) ? comicInfo.Publisher : fileName.Publisher,
             Authors = comicInfo?.GetSimpleAuthors(),
             ReleaseDate = comicInfo?.GetReleaseDate() ?? LocalComicNames.ReleaseDate(fileName),
-            FilePath = actualFilePath,
-            PageCount = pageCount,
-            FileSize = fileSize,
-            CoverPath = coverPath,
+            FilePath = importData.FilePath,
+            PageCount = importData.PageCount,
+            FileSize = importData.FileSize,
             Format = importData.Format,
             Source = ComicSource.Local,
             AddedDate = DateTime.UtcNow
         };
-
-        await _databaseService.SaveComicAsync(comic);
-
-        if (isLazyEpubImport)
-        {
-            await _epubShadowConversionService.InitializePendingConversionAsync(comic, comicInfo);
-            progress?.Report(1);
-        }
-
-        _appEventsService.RaiseLocalComicImported(filePath);
-
-        OnLibraryChanged();
-        return comic;
     }
 
     /// <summary>
@@ -1354,7 +1504,7 @@ public class LibraryService
     /// <summary>
     /// Extracts a cover to the unified covers directory with the specified ID as filename
     /// </summary>
-    private async Task<ComicImportData> PrepareLocalImportAsync(string filePath, ComicFormat format, IProgress<double>? progress)
+    private async Task<ComicImportData> PrepareLocalImportAsync(string filePath, ComicFormat format, IProgress<double>? progress, bool renderWhileReading)
     {
         // Solid CBR/CB7 archives are converted (ComicConverterService.NeedsConversion): reading a page from a solid archive
         // means decompressing everything before it. Non-solid archives and CBT are read as they are.
@@ -1366,7 +1516,7 @@ public class LibraryService
         {
             if (format == ComicFormat.Pdf)
             {
-                if (ShouldRenderUnsupportedFormatWhileReading(format))
+                if (renderWhileReading)
                 {
                     return await _pdfConverter.AnalyzePdfForImportAsync(filePath);
                 }
@@ -1376,7 +1526,7 @@ public class LibraryService
 
             if (format == ComicFormat.Epub)
             {
-                if (ShouldRenderUnsupportedFormatWhileReading(format))
+                if (renderWhileReading)
                 {
                     return await _epubConverter.AnalyzeEpubForImportAsync(filePath, progress: progress, pictureBookDirectory: _comicsDirectory);
                 }
@@ -1416,9 +1566,41 @@ public class LibraryService
         return await CreateCoverThumbnailAsync(imageStream, coverId);
     }
 
+    private string GetCoverThumbnailPath(string coverId) => Path.Combine(_coversDirectory, $"{coverId}.jpg");
+
+    /// <summary>
+    /// Makes the cover of a comic which was saved with its path already (<see cref="GetCoverThumbnailPath"/>)
+    /// </summary>
+    private async Task CreateCoverInBackgroundAsync(Stream imageStream, int comicId, string coverId, string filePath)
+    {
+        await using (imageStream)
+        {
+            try
+            {
+                await CreateCoverThumbnailAsync(imageStream, coverId);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"No cover made for comic {comicId}: {ex.Message}");
+                try
+                {
+                    await _databaseService.ClearCoverPathAsync(comicId);
+                }
+                catch (Exception clearException)
+                {
+                    // Nobody waits for this task
+                    Logger.Warning($"Cover of comic {comicId} not cleared: {clearException.Message}");
+                }
+            }
+        }
+
+        _appEventsService.RaiseLocalComicImported(filePath);
+        OnLibraryChanged();
+    }
+
     private async Task<string> CreateCoverThumbnailAsync(Stream imageStream, string coverId)
     {
-        var coverPath = Path.Combine(_coversDirectory, $"{coverId}.jpg");
+        var coverPath = GetCoverThumbnailPath(coverId);
 
         if (imageStream.CanSeek)
         {

@@ -139,7 +139,11 @@ public class MainContentHost : Panel
         if (nextView is not null)
         {
             nextView.IsVisible = true;
-            FadeIn(nextView);
+            // The first view is there at once, there is nothing to fade from
+            if (previousView is not null)
+            {
+                FadeIn(nextView);
+            }
         }
     }
 

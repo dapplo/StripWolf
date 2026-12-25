@@ -399,6 +399,11 @@ public partial class ReaderViewModel : ViewModelBase
     /// </summary>
     private bool _isComicOpen;
 
+    /// <summary>
+    /// The comic is loaded up to its first page, <see cref="CurrentPage"/> is a page of it (while it is loading, it is not)
+    /// </summary>
+    public bool IsComicShown { get; private set; }
+
     private void OnViewportSizeChanged()
     {
         ClearBitmapPrefetchCache();
@@ -961,6 +966,7 @@ public partial class ReaderViewModel : ViewModelBase
         _appEventsService = appEventsService;
         _screenAwake = screenAwake;
         _epubShadowConversionService.ConversionStateChanged += OnEpubConversionStateChanged;
+        _libraryService.ComicFileReplaced += OnComicFileReplaced;
         // ReaderViewModel is a singleton, so subscribing to the static Loc instance doesn't leak
         Loc.Instance.PropertyChanged += OnLocalizationChanged;
 
@@ -1032,6 +1038,7 @@ public partial class ReaderViewModel : ViewModelBase
     private void ReleaseReaderResources()
     {
         _isComicOpen = false;
+        IsComicShown = false;
         _komgaSyncService.ReaderComicId = null;
         _screenAwake.StopReading();
         _periodicSyncTimer.Stop();
@@ -1094,6 +1101,54 @@ public partial class ReaderViewModel : ViewModelBase
     private string GetActiveReadPath()
     {
         return _readerFilePath ?? Comic?.FilePath ?? string.Empty;
+    }
+
+    /// <summary>
+    /// The comic was opened before its conversion, which is done now
+    /// </summary>
+    private async void OnComicFileReplaced(object? sender, int comicId)
+    {
+        try
+        {
+            await SwitchToConvertedFileAsync(comicId);
+        }
+        catch (Exception ex)
+        {
+            // async void: never let an exception escape, it would crash the application
+            Logger.Warning($"Reader: could not switch to the converted comic {comicId}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Reads the converted file from here on, if there is one. Its pages are the same, what is shown and prefetched stays.
+    /// </summary>
+    private async Task SwitchToConvertedFileAsync(int comicId)
+    {
+        var converted = await _libraryService.GetComicAsync(comicId);
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            // While the comic is still loading nothing may change under it, LoadComicAsync comes back here afterwards
+            if (converted is null || !IsComicShown || Comic is not { } comic || comic.Id != comicId || comic.FilePath == converted.FilePath)
+            {
+                return;
+            }
+
+            comic.FilePath = converted.FilePath;
+            comic.SourcePath = converted.SourcePath;
+            comic.Format = converted.Format;
+            comic.FileSize = converted.FileSize;
+            comic.CoverPath = converted.CoverPath;
+            comic.Title = converted.Title;
+            Title = converted.Title;
+            _readerFilePath = converted.FilePath;
+            // Closes the session of a PDF
+            _comicReaderService.ClearCache();
+            if (_pageLoadError is not null)
+            {
+                _lastLoadedPageIndex = -1;
+                _ = LoadPageAsync();
+            }
+        });
     }
 
     private async void OnEpubConversionStateChanged(object? sender, int comicId)
@@ -1238,17 +1293,44 @@ public partial class ReaderViewModel : ViewModelBase
         return Path.Combine(AppPaths.DefaultAppDataDirectory, "SavedPages");
     }
 
-    public async Task LoadComicAsync(int comicId)
+    /// <summary>
+    /// Shows that a comic is being opened, before it is known to the library (a file from outside is imported first)
+    /// </summary>
+    public void ShowOpening(string title)
+    {
+        ErrorMessage = null;
+        Title = title;
+        IsBusy = true;
+    }
+
+    /// <summary>
+    /// The comic announced with <see cref="ShowOpening"/> could not be opened
+    /// </summary>
+    public void CancelOpening()
+    {
+        IsFullScreen = false;
+        ReleaseReaderResources();
+        IsBusy = false;
+    }
+
+    /// <summary>
+    /// Opens a comic
+    /// </summary>
+    /// <param name="comicId">The comic in the library</param>
+    /// <param name="cancellationToken">Cancelled when another comic is opened, or the reader is left, before this one is
+    /// shown. From then on the state of the reader belongs to that one, nothing may be changed here anymore.</param>
+    public async Task LoadComicAsync(int comicId, CancellationToken cancellationToken = default)
     {
         // Another comic is opened while reading (next in series, a file opened from outside): finish the one we are
         // leaving like GoBackAsync does. ReleaseReaderResources below cancels the pending (debounced) save, the last
         // page turn was lost, and the progress was never pushed to Komga.
         // Only while a comic is open: after GoBackAsync, Comic still holds the closed comic and saving it again would
         // move its "last read" date.
-        if (_isComicOpen && Comic is not null && !_isInitializingComic && Comic.Id != comicId)
+        if (IsComicShown && Comic is not null && Comic.Id != comicId)
         {
             await SaveProgressAsync(forceImmediate: true);
             _ = SyncProgressWithKomgaAsync();
+            if (cancellationToken.IsCancellationRequested) return;
         }
 
         ComicId = comicId;
@@ -1291,7 +1373,9 @@ public partial class ReaderViewModel : ViewModelBase
             ZoomRegion = new ZoomRegion { Size = settings.DefaultZoomRegionSize };
             IsFullScreen = settings.UseFullScreenWhenReading;
 
-            Comic = await _libraryService.GetComicAsync(ComicId);
+            var comic = await _libraryService.GetComicAsync(comicId);
+            if (cancellationToken.IsCancellationRequested) return;
+            Comic = comic;
             if (Comic is not null)
             {
                 // Enforce permanent view limits in trial
@@ -1307,6 +1391,7 @@ public partial class ReaderViewModel : ViewModelBase
                 {
                     allowed = await _trialService.CanOpenLocalAsync(Comic.FilePath);
                 }
+                if (cancellationToken.IsCancellationRequested) return;
 
                 if (!allowed)
                 {
@@ -1351,6 +1436,11 @@ public partial class ReaderViewModel : ViewModelBase
                 {
                     _epubShadowConversionService.StartReadingSession(Comic.Id);
                     var (readPath, state) = await _epubShadowConversionService.EnsurePagesAvailableAsync(Comic, Math.Max(0, Comic.CurrentPage));
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        _ = _epubShadowConversionService.StopReadingSessionAsync(comicId);
+                        return;
+                    }
                     _readerFilePath = readPath;
                     ApplyEpubConversionState(state);
                 }
@@ -1358,6 +1448,7 @@ public partial class ReaderViewModel : ViewModelBase
                 if (Comic.Format == ComicFormat.Pdf)
                 {
                     var (pageCount, fileSize) = await _comicReaderService.GetComicInfoAsync(Comic.FilePath);
+                    if (cancellationToken.IsCancellationRequested) return;
                     Comic.PageCount = pageCount;
                     Comic.FileSize = fileSize;
                 }
@@ -1368,9 +1459,11 @@ public partial class ReaderViewModel : ViewModelBase
 
                 Title = Comic.Title;
                 await ApplyComicPanelDataAsync(settings);
-                await RefreshSeriesNavigationTargetsAsync();
+                if (cancellationToken.IsCancellationRequested) return;
                 await ResolveAutomaticReadingDirectionAsync();
+                if (cancellationToken.IsCancellationRequested) return;
                 await LoadPageTypesAsync(settings.SkipAdvertisementPages, settings.SkipServerMarkedPages);
+                if (cancellationToken.IsCancellationRequested) return;
 
                 if (Comic.PageCount <= 0)
                 {
@@ -1403,7 +1496,9 @@ public partial class ReaderViewModel : ViewModelBase
                 OnPropertyChanged(nameof(PageDisplay));
                 OnPropertyChanged(nameof(IsFirstPage));
                 OnPropertyChanged(nameof(IsLastPage));
-                await LoadPageAsync();
+                IsComicShown = true;
+                await LoadPageAsync(debounce: false);
+                if (cancellationToken.IsCancellationRequested) return;
 
                 // The first page is visible: from here on navigation must work. Before, _isInitializingComic stayed
                 // true until the progress was saved (which also refreshed the library), and every page change in that
@@ -1417,20 +1512,35 @@ public partial class ReaderViewModel : ViewModelBase
                     _ = RunInitialKomgaSyncAsync();
                 }
 
+                // Converted while it was loading
+                await SwitchToConvertedFileAsync(comicId);
+                if (cancellationToken.IsCancellationRequested) return;
+
+                // Not needed for the first page (it reads the whole series)
+                await RefreshSeriesNavigationTargetsAsync();
+                if (cancellationToken.IsCancellationRequested) return;
+
                 // Mark as started reading
                 await SaveProgressAsync(forceImmediate: true);
+                if (cancellationToken.IsCancellationRequested) return;
 
                 _periodicSyncTimer.Start();
             }
         }
         catch (Exception ex)
         {
-            ErrorMessage = string.Format(Resources.Loc.Instance.ReaderErrorLoadComic, ex.Message);
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                ErrorMessage = string.Format(Resources.Loc.Instance.ReaderErrorLoadComic, ex.Message);
+            }
         }
         finally
         {
-            _isInitializingComic = false;
-            IsBusy = false;
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                _isInitializingComic = false;
+                IsBusy = false;
+            }
         }
     }
 
@@ -1508,7 +1618,8 @@ public partial class ReaderViewModel : ViewModelBase
         OnPropertyChanged(nameof(KomgaSyncStatus));
     }
 
-    private async Task LoadPageAsync()
+    /// <param name="debounce">False for the first page of a comic, there is nothing to skip</param>
+    private async Task LoadPageAsync(bool debounce = true)
     {
         if (Comic is null)
         {
@@ -1522,7 +1633,10 @@ public partial class ReaderViewModel : ViewModelBase
 
         // Small debounce to skip intermediate pages during very rapid scrolling (e.g. scroll wheel)
         // This prevents the semaphore from being flooded with requests that will be immediately cancelled
-        try { await Task.Delay(50, ct); } catch (OperationCanceledException) { return; }
+        if (debounce)
+        {
+            try { await Task.Delay(50, ct); } catch (OperationCanceledException) { return; }
+        }
 
         _isLoadingPage = true;
         try
@@ -2365,16 +2479,27 @@ public partial class ReaderViewModel : ViewModelBase
     /// </summary>
     private async Task ApplyComicPanelDataAsync(AppSettings settings)
     {
+        var comic = Comic;
+        var hasPanelData = false;
+        var hasPanelFixes = false;
         try
         {
-            _comicHasPanelData = !HasPendingEpubConversion && await _comicPanelDataService.HasPanelDataAsync(GetActiveReadPath());
-            _comicHasPanelFixes = Comic is { } comic && await _panelFixService.HasFixesAsync(comic.Id);
+            hasPanelData = !HasPendingEpubConversion && await _comicPanelDataService.HasPanelDataAsync(GetActiveReadPath());
+            hasPanelFixes = comic is not null && await _panelFixService.HasFixesAsync(comic.Id);
         }
         catch (Exception ex)
         {
             Logger.Warning($"Reader: could not check the panel data of the comic: {ex.Message}");
-            _comicHasPanelData = false;
+            hasPanelData = false;
         }
+
+        if (!ReferenceEquals(Comic, comic))
+        {
+            // Another comic was opened meanwhile
+            return;
+        }
+        _comicHasPanelData = hasPanelData;
+        _comicHasPanelFixes = hasPanelFixes;
 
         OnPropertyChanged(nameof(IsGuidedReadingAvailable));
         if ((_comicHasPanelData || _comicHasPanelFixes) && settings.GuidedReadingForPanelData && ReadingMode != ReadingMode.Guided)
@@ -3236,7 +3361,7 @@ public partial class ReaderViewModel : ViewModelBase
         IsFullScreen = false;
 
         // A comic which was blocked (trial limit) or failed to load has no progress: saving it marked it as started
-        if (_isComicOpen)
+        if (IsComicShown)
         {
             // Await the (fast, local) progress save: the reader saves without raising LibraryChanged, the library
             // refresh that follows must see the final position. It also has to finish before the push to Komga,
@@ -3251,9 +3376,12 @@ public partial class ReaderViewModel : ViewModelBase
 
     private async Task RefreshSeriesNavigationTargetsAsync()
     {
-        NextSeriesComic = Comic is null
-            ? null
-            : await _libraryService.GetNextComicInSeriesAsync(Comic.Id);
+        var comic = Comic;
+        var next = comic is null ? null : await _libraryService.GetNextComicInSeriesAsync(comic.Id);
+        if (ReferenceEquals(Comic, comic))
+        {
+            NextSeriesComic = next;
+        }
     }
 
     private async Task ShowEndOfComicOptionsAsync()

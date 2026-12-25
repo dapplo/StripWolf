@@ -65,6 +65,17 @@ public partial class MainViewModel : ViewModelBase
     internal static readonly TimeSpan ReconnectSyncDelay = TimeSpan.FromSeconds(5);
     private readonly DispatcherTimer _reconnectSyncTimer;
     private bool _isInitializing = true;
+
+    /// <summary>
+    /// The comic which is being opened, or was opened last: opening another one (or closing the reader) cancels it, so
+    /// the last request always wins, whatever is slower
+    /// </summary>
+    private CancellationTokenSource? _openRequest;
+
+    /// <summary>
+    /// The file <see cref="OpenFileAsync"/> is importing or loading at the moment
+    /// </summary>
+    private string? _openingFilePath;
     private bool _isApplyingWelcomePreferences;
     private bool _shouldStartWelcomeAfterInitialization;
     private bool _hasWelcomeStartState;
@@ -260,21 +271,26 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    public async Task InitializeAsync()
+    /// <summary>
+    /// Shows what the app starts with: the file it was started with, or else the comic or tab of the last time
+    /// </summary>
+    /// <param name="filePath">The file the app was started with ("Open with")</param>
+    public async Task InitializeAsync(string? filePath = null)
     {
         var settings = _settingsService.LoadSettings();
 
         try
         {
-            if (settings.StartupBehavior == StartupBehavior.ContinueWhereLeftOff)
+            if (!string.IsNullOrWhiteSpace(filePath))
+            {
+                await OpenFileAsync(filePath);
+            }
+            else if (settings.StartupBehavior == StartupBehavior.ContinueWhereLeftOff)
             {
                 if (settings.WasInReader && settings.LastOpenedComicId.HasValue)
                 {
-                    // Try to load the last opened comic
+                    // Try to load the last opened comic, the reader itself syncs it with its server once it is shown
                     await OpenReaderAsync(settings.LastOpenedComicId.Value);
-
-                    // After opening, sync with Komga to jump to newer page if needed
-                    await _readerViewModel.SyncAndRefreshProgressAsync();
                 }
                 else
                 {
@@ -558,11 +574,28 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task OpenReaderAsync(int comicId)
+    private Task OpenReaderAsync(int comicId) => OpenReaderAsync(comicId, StartOpenRequest());
+
+    private async Task OpenReaderAsync(int comicId, CancellationToken openRequest)
+    {
+        ShowReader();
+        await _readerViewModel.LoadComicAsync(comicId, openRequest);
+    }
+
+    private void ShowReader()
     {
         IsInReader = true;
         CurrentView = _readerViewModel;
-        await _readerViewModel.LoadComicAsync(comicId);
+    }
+
+    /// <summary>
+    /// Starts opening a comic, whatever was still being opened stops
+    /// </summary>
+    private CancellationToken StartOpenRequest()
+    {
+        _openRequest?.Cancel();
+        _openRequest = new CancellationTokenSource();
+        return _openRequest.Token;
     }
 
     /// <summary>
@@ -613,6 +646,8 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void CloseReader()
     {
+        // Left while a comic was still being opened: it must not come back
+        _openRequest?.Cancel();
         IsInReader = false;
         ActivateTab(0);
         // Refresh the library to show updated progress
@@ -943,6 +978,7 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     public async Task OpenFileAsync(string filePath)
     {
+        CancellationToken openRequest = default;
         try
         {
             if (string.IsNullOrWhiteSpace(filePath))
@@ -957,24 +993,67 @@ public partial class MainViewModel : ViewModelBase
                 return;
             }
 
-            // If already open in the reader, do nothing
-            if (IsInReader && _readerViewModel.Comic?.FilePath != null && 
-                string.Equals(_readerViewModel.Comic.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
+            // The file is being opened already (an impatient second double-click), importing it twice would add it twice
+            if (string.Equals(_openingFilePath, filePath, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
 
-            var comic = await _libraryService.ImportLocalComicAsync(filePath);
-            await OpenReaderAsync(comic.Id);
+            // If already open in the reader, do nothing (but another file which is still being opened)
+            if (IsInReader && _readerViewModel.Comic is { } shownComic &&
+                (string.Equals(shownComic.FilePath, filePath, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(shownComic.SourcePath, filePath, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (_openingFilePath is not null)
+                {
+                    _openRequest?.Cancel();
+                }
+                return;
+            }
+
+            openRequest = StartOpenRequest();
+            _openingFilePath = filePath;
+            if (!_readerViewModel.IsComicShown)
+            {
+                // The reader at once, not the library first. A comic which is being read stays until the new one is ready.
+                _readerViewModel.ShowOpening(Path.GetFileNameWithoutExtension(filePath));
+                ShowReader();
+            }
+
+            var comic = await _libraryService.ImportLocalComicAsync(filePath, openFirst: true);
+            if (openRequest.IsCancellationRequested)
+            {
+                return;
+            }
+            await OpenReaderAsync(comic.Id, openRequest);
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"Failed to open file: {ex.Message}");
+            if (openRequest.IsCancellationRequested)
+            {
+                // Something else is shown by now
+                return;
+            }
+            if (IsInReader && !_readerViewModel.IsComicShown)
+            {
+                _readerViewModel.CancelOpening();
+                IsInReader = false;
+                ActivateTab(0);
+            }
             // Opened by a double-click or "open with": without a message nothing happened at all.
             // The trial limit already shows the premium dialog.
             if (ex.Message != "TRIAL_LIMIT_REACHED")
             {
                 _libraryViewModel.ErrorMessage = string.Format(Resources.Loc.Instance.ImportFailed, ex.Message);
+            }
+        }
+        finally
+        {
+            // Otherwise a newer request set it
+            if (string.Equals(_openingFilePath, filePath, StringComparison.OrdinalIgnoreCase))
+            {
+                _openingFilePath = null;
             }
         }
     }
