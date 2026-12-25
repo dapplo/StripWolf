@@ -109,7 +109,8 @@ public sealed class KomgaViewModelRecentTests
             settings.KomgaSmartListSize = 10;
         });
         var viewModel = new KomgaViewModel(host.KomgaApiServiceFactory, host.Library, new ImportQueueService(), host.Settings, host.Database,
-            new ExternalLinkService(), new StripWolfCatalogueService(host.Database), new ComicBookCoverViewModel(host.Settings, host.Library, host.Reader));
+            new ExternalLinkService(), new StripWolfCatalogueService(host.Database), new ComicBookCoverViewModel(host.Settings, host.Library, host.Reader,
+                new PanelFixService(host.Database, host.Reader, new ComicPanelDataService(host.Reader), host.KomgaApiServiceFactory, host.Settings)));
         await viewModel.EnsureInitializedAsync();
         await test(viewModel);
     }

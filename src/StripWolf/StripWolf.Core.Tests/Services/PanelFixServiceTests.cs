@@ -175,7 +175,7 @@ public sealed class PanelFixServiceTests
         await service.SaveFixAsync(comic.Id, 2, null, [new Panel(0.5, 0, 0.5, 1), new Panel(0, 0, 0.5, 1)]);
         var (api, fake) = CreateApi(request => request.Method == HttpMethod.Get ? Book(4) : FakeKomgaServer.Json("""{"number": 3}"""));
 
-        var result = await service.SendAsync(api, comic, Ct);
+        var result = await service.SendAsync(api, comic, null, Ct);
 
         Assert.Equal(new PanelSendResult(PanelSendOutcome.Sent, 1), result);
         var put = Assert.Single(fake.Requests, request => request.Method == HttpMethod.Put);
@@ -184,7 +184,7 @@ public sealed class PanelFixServiceTests
         Assert.Contains("\"x\":0.5", put.Body);
 
         // Sent already: nothing more to send
-        Assert.Equal(new PanelSendResult(PanelSendOutcome.Sent, 0), await service.SendAsync(api, comic, Ct));
+        Assert.Equal(new PanelSendResult(PanelSendOutcome.Sent, 0), await service.SendAsync(api, comic, null, Ct));
         Assert.Single(fake.Requests, request => request.Method == HttpMethod.Put);
     }
 
@@ -197,7 +197,7 @@ public sealed class PanelFixServiceTests
         await service.SaveFixAsync(comic.Id, 0, null, [new Panel(0, 0, 1, 1)]);
         var (api, _) = CreateApi(request => request.Method == HttpMethod.Get ? Book(4) : FakeKomgaServer.Status(HttpStatusCode.Forbidden));
 
-        Assert.Equal(PanelSendOutcome.NotAllowed, (await service.SendAsync(api, comic, Ct)).Outcome);
+        Assert.Equal(PanelSendOutcome.NotAllowed, (await service.SendAsync(api, comic, null, Ct)).Outcome);
         Assert.False((await service.GetFixesAsync(comic.Id))[0].SentToServer);
     }
 
@@ -210,11 +210,175 @@ public sealed class PanelFixServiceTests
         await service.SaveFixAsync(comic.Id, 0, null, [new Panel(0, 0, 1, 1)]);
         var (api, fake) = CreateApi(_ => Book(5));
 
-        Assert.Equal(PanelSendOutcome.OtherFile, (await service.SendAsync(api, comic, Ct)).Outcome);
+        Assert.Equal(PanelSendOutcome.OtherFile, (await service.SendAsync(api, comic, null, Ct)).Outcome);
         Assert.DoesNotContain(fake.Requests, request => request.Method == HttpMethod.Put);
 
         comic.RemoteFileReplaced = true;
-        Assert.Equal(PanelSendOutcome.OtherFile, (await service.SendAsync(api, comic, Ct)).Outcome);
+        Assert.Equal(PanelSendOutcome.OtherFile, (await service.SendAsync(api, comic, null, Ct)).Outcome);
+    }
+
+    private const string InfoXml = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <ComicInfo><Title>Kept</Title><Pages><Page Image="1" DoublePage="true" Bookmark="Here" /><Page Image="3" Type="Story" /></Pages></ComicInfo>
+        """;
+
+    private static string CreateCbzWithInfo(TestServiceHost host)
+    {
+        var path = host.Temp.Combine("info.cbz");
+        TestFiles.CreateZip(path, [.. TestFiles.ExpectedPageNames.Select(page => (page, TestFiles.PageBytes(page))), ("ComicInfo.xml", Encoding.UTF8.GetBytes(InfoXml))]);
+        return path;
+    }
+
+    [Fact]
+    public async Task PageType_IsStored_ReadBack_AndForgotten()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var comic = await AddComicAsync(host, CreateCbz(host));
+        var service = CreateService(host);
+
+        await service.SavePageTypeAsync(comic.Id, 3, "page4.png", ComicPageType.Advertisement);
+        await service.SavePageTypeAsync(comic.Id, 0, null, null);
+
+        // A new service reads them from the database; a type is no panel fix, so the comic doesn't open in guided reading for it
+        var types = await CreateService(host).GetPageTypesAsync(comic.Id);
+        Assert.Equal(ComicPageType.Advertisement, types[3]);
+        Assert.Null(types[0]);
+        Assert.Equal(2, types.Count);
+        Assert.False(await service.HasFixesAsync(comic.Id));
+
+        await service.RemoveFixAsync(comic.Id, 3);
+        Assert.False((await service.GetPageTypesAsync(comic.Id)).ContainsKey(3));
+        await host.Database.DeleteComicAsync(comic);
+        Assert.Empty(await host.Database.GetPageTypeFixesAsync(comic.Id));
+    }
+
+    [Fact]
+    public async Task SaveIntoFile_WritesPageTypes_IntoTheComicInfo_AndKeepsTheRest()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var path = CreateCbzWithInfo(host);
+        var comic = await AddComicAsync(host, path);
+        var service = CreateService(host);
+        await service.SavePageTypeAsync(comic.Id, 1, null, ComicPageType.Advertisement);
+        await service.SavePageTypeAsync(comic.Id, 3, null, null);
+        Assert.Equal(new PanelFixSummary(2, 2, 0, true, false), await service.GetSummaryAsync(comic));
+
+        Assert.Equal(2, await service.SaveIntoFileAsync(comic, Ct));
+
+        var info = await host.Library.GetComicInfoAsync(path);
+        Assert.Equal("Kept", info?.Title);
+        var page = Assert.Single(info!.Pages!, page => page.Image == 1);
+        Assert.Equal((ComicPageType.Advertisement, true, "Here"), (page.Type, page.DoublePage, page.Bookmark));
+        Assert.Null(Assert.Single(info.Pages!, page => page.Image == 3).Type);
+        Assert.DoesNotContain("book.acbf", TestFiles.ZipEntryNames(path));
+        Assert.Equal(new PanelFixSummary(2, 0, 0, true, false), await service.GetSummaryAsync(comic));
+    }
+
+    [Fact]
+    public async Task SaveIntoFile_WithoutAComicInfo_KeepsTheTypeInTheApp()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var path = CreateCbz(host);
+        var comic = await AddComicAsync(host, path);
+        var service = CreateService(host);
+        await service.SavePageTypeAsync(comic.Id, 3, null, ComicPageType.Advertisement);
+
+        Assert.Equal(new PanelFixSummary(1, 0, 0, true, false), await service.GetSummaryAsync(comic));
+        Assert.Equal(0, await service.SaveIntoFileAsync(comic, Ct));
+
+        // With panels to write the type still waits
+        await service.SaveFixAsync(comic.Id, 1, null, [new Panel(0, 0, 1, 0.5)]);
+        Assert.Equal(1, await service.SaveIntoFileAsync(comic, Ct));
+        Assert.False(Assert.Single(await host.Database.GetPageTypeFixesAsync(comic.Id)).SavedInFile);
+    }
+
+    [Fact]
+    public async Task Send_OfOnePage_SendsItsType_WithTheServersDoublePageFlag()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var comic = await AddComicAsync(host, CreateCbz(host), remoteBookId: "B1");
+        var service = CreateService(host);
+        await service.SavePageTypeAsync(comic.Id, 3, null, ComicPageType.Advertisement);
+        await service.SaveFixAsync(comic.Id, 0, null, [new Panel(0, 0, 1, 1)]);
+        var (api, fake) = CreateApi(request => request.Method == HttpMethod.Put ? FakeKomgaServer.Status(HttpStatusCode.NoContent)
+            : request.Path.EndsWith("/pages", StringComparison.Ordinal) ? FakeKomgaServer.Json("""[{"number": 3}, {"number": 4, "doublePage": true}]""")
+            : Book(4));
+
+        Assert.Equal(new PanelSendResult(PanelSendOutcome.Sent, 1), await service.SendAsync(api, comic, 3, Ct));
+
+        var put = Assert.Single(fake.Requests, request => request.Method == HttpMethod.Put);
+        Assert.Equal("/api/stripwolf/v1/books/B1/pages/4/type", put.Path);
+        Assert.Contains("\"type\":\"Advertisement\"", put.Body);
+        Assert.Contains("\"doublePage\":true", put.Body);
+        // The other page's fix waits until it is sent on request
+        Assert.False((await service.GetFixesAsync(comic.Id))[0].SentToServer);
+        Assert.True(Assert.Single(await host.Database.GetPageTypeFixesAsync(comic.Id)).SentToServer);
+    }
+
+    [Fact]
+    public async Task Send_OfAPageChangedMeanwhile_KeepsTheNewChangePending()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var comic = await AddComicAsync(host, CreateCbz(host), remoteBookId: "B1");
+        var service = CreateService(host);
+        await service.SaveFixAsync(comic.Id, 0, null, [new Panel(0, 0, 1, 0.5)]);
+        var (api, _) = CreateApi(request =>
+        {
+            if (request.Method == HttpMethod.Get)
+            {
+                return Book(4);
+            }
+
+            // The user changes the page again while the first change is on its way
+            Task.Run(() => service.SaveFixAsync(comic.Id, 0, null, [new Panel(0, 0, 1, 1)]), Ct).GetAwaiter().GetResult();
+            return FakeKomgaServer.Status(HttpStatusCode.NoContent);
+        });
+
+        Assert.Equal(PanelSendOutcome.Sent, (await service.SendAsync(api, comic, null, Ct)).Outcome);
+
+        var stored = Assert.Single(await host.Database.GetPanelFixesAsync(comic.Id));
+        Assert.False(stored.SentToServer);
+        Assert.Equal(1, Assert.Single(PanelCodec.Decode(stored.Panels)).Height);
+    }
+
+    [Theory]
+    [InlineData("""["USER", "PANEL_EDIT"]""", true)]
+    [InlineData("""["ADMIN"]""", true)]
+    [InlineData("""["USER"]""", false)]
+    public async Task CanEditPages_IsTheUsersRight(string roles, bool expected)
+    {
+        var (api, fake) = CreateApi(_ => FakeKomgaServer.Json("""{"id": "U1", "roles": """ + roles + "}"));
+
+        Assert.Equal(expected, await api.CanEditPagesAsync(Ct));
+        Assert.Equal("/api/stripwolf/v1/users/me", Assert.Single(fake.Requests).Path);
+    }
+
+    [Fact]
+    public async Task BackCover_IsNotAPageMarkedAsAdvertisementInTheApp()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var comic = await AddComicAsync(host, CreateCbz(host));
+        comic.Format = ComicFormat.Cbz;
+        var service = CreateService(host);
+        await service.SavePageTypeAsync(comic.Id, 3, null, ComicPageType.Advertisement);
+
+        var (types, hidden) = await new LocalComicCoverSource(comic, host.Library, host.Reader, service).PageFactsAsync();
+
+        Assert.Equal(3, StripWolf.Formats.Images.BookCovers.BackCoverPage(types, hidden, skipAdvertisements: true));
+    }
+
+    [Fact]
+    public void Editor_Load_IsNoChange_AndNeverReplacesTheUsersBoxes()
+    {
+        var editor = new PanelFixEditor(0, []);
+        editor.Load([new PanelFixBox { Width = 1, Height = 0.5 }]);
+        Assert.False(editor.IsChanged);
+        Assert.Equal(0, editor.SelectedIndex);
+
+        editor.Clear();
+        editor.Load([new PanelFixBox { Width = 1, Height = 1 }]);
+        Assert.Empty(editor.Boxes);
+        Assert.True(editor.IsChanged);
     }
 
     [Fact]

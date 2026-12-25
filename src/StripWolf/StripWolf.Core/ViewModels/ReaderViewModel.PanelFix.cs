@@ -17,7 +17,9 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.ComponentModel;
 using System.Globalization;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StripWolf.Core.Models;
@@ -27,18 +29,22 @@ using StripWolf.Core.Services;
 namespace StripWolf.Core.ViewModels;
 
 /// <summary>
-/// The quick panel fix while reading in guided mode, and the panel part of the comic info: where the panels come from, and saving the
-/// fixes into the file or sending them to the StripWolf Server the comic came from (<see cref="PanelFixService"/>).
+/// Editing the page while reading, in every reading mode: its type (an advertisement, a scanner's page) and its panels, and back to the
+/// same page. Also the panel part of the comic info: where the panels come from, and saving the fixes into the file or sending them to
+/// the StripWolf Server the comic came from (<see cref="PanelFixService"/>).
 /// </summary>
 public partial class ReaderViewModel
 {
     /// <summary>The open comic has a panel fix for at least one page</summary>
     private bool _comicHasPanelFixes;
 
-    /// <summary>The panels of the current page being fixed, null when not fixing</summary>
+    /// <summary>The page being edited, with its panels; null when not editing</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsFixingPanels))]
     [NotifyPropertyChangedFor(nameof(PanelFixTitle))]
+    [NotifyPropertyChangedFor(nameof(PageEditImage))]
+    [NotifyPropertyChangedFor(nameof(CanSwitchEditedPage))]
+    [NotifyPropertyChangedFor(nameof(IsEditingRightPage))]
     private PanelFixEditor? _panelFix;
 
     /// <summary>The page being fixed already had a fix before (it can be undone)</summary>
@@ -49,7 +55,46 @@ public partial class ReaderViewModel
 
     public string PanelFixTitle => PanelFix is null
         ? string.Empty
-        : string.Format(CultureInfo.CurrentCulture, Loc.Instance.PanelFixTitle, PanelFix.PageIndex + 1);
+        : string.Format(CultureInfo.CurrentCulture, Loc.Instance.PageEditTitle, ToDisplayPageNumber(PanelFix.PageIndex));
+
+    /// <summary>The picture of the page being edited: in two-page mode the left or the right one</summary>
+    public Bitmap? PageEditImage => PanelFix is null ? null : IsEditingRightPage ? RightPageImage : CurrentPageImage;
+
+    /// <summary>The panels of the page being edited are still searched</summary>
+    [ObservableProperty]
+    private bool _isLoadingPageEdit;
+
+    /// <summary>The types a page can have, with "not set" first</summary>
+    [ObservableProperty]
+    private IReadOnlyList<PageTypeOption> _pageTypeOptions = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSwitchEditedPage))]
+    [NotifyPropertyChangedFor(nameof(IsEditedPageSkipped))]
+    private PageTypeOption? _selectedPageType;
+
+    /// <summary>The type the page had when its editor opened</summary>
+    private ComicPageType? _editedPageOriginalType;
+
+    /// <summary>Page turning skips pages of the selected type</summary>
+    public bool IsEditedPageSkipped => SelectedPageType?.Value is { } type && IsSkippedType(type);
+
+    /// <summary>Two pages show side by side and nothing was changed yet: the other one can be edited instead</summary>
+    public bool CanSwitchEditedPage => PanelFix is { IsChanged: false } && IsTwoPageMode && RightPageImage is not null && !IsPageTypeChanged;
+
+    public bool IsEditingTwoPages => IsTwoPageMode && RightPageImage is not null;
+
+    public bool IsEditingRightPage => PanelFix is { } fix && fix.PageIndex != CurrentPage;
+
+    private bool IsPageTypeChanged => SelectedPageType is { } selected && selected.Value != _editedPageOriginalType;
+
+    /// <summary>The page can also be changed on the StripWolf Server the comic came from</summary>
+    [ObservableProperty]
+    private bool _canEditPageOnServer;
+
+    /// <summary>Save also changes the page on the server; the last choice is remembered</summary>
+    [ObservableProperty]
+    private bool _editPageOnServer;
 
     /// <summary>Where the panels of the comic come from (ACBF in the file, detected), null when guided reading has none</summary>
     [ObservableProperty]
@@ -78,27 +123,107 @@ public partial class ReaderViewModel
 
     public bool HasPanelInfo => PanelSourceDisplay is not null || PanelFixDisplay is not null;
 
-    #region Quick fix
+    #region Page editor
 
-    /// <summary>Starts fixing the panels of the current page, with the panels the reader shows now</summary>
+    /// <summary>Opens the editor of the page shown now (of two pages: the left one)</summary>
     [RelayCommand]
-    private async Task StartPanelFixAsync()
+    private Task StartPageEditAsync() => EditPageAsync(CurrentPage);
+
+    /// <summary>In two-page mode: the other page</summary>
+    [RelayCommand]
+    private Task SwitchEditedPageAsync() =>
+        CanSwitchEditedPage ? EditPageAsync(IsEditingRightPage ? CurrentPage : CurrentPage + 1) : Task.CompletedTask;
+
+    private async Task EditPageAsync(int page)
     {
-        if (!IsGuidedMode || Comic is not { } comic || IsTwoPageMode)
+        if (Comic is not { } comic || !_isComicOpen || page < 0 || page >= comic.PageCount || CurrentPageImage is null)
         {
             return;
         }
 
-        int page = CurrentPage;
-        var panels = CurrentPagePanels is { } current && current.PageIndex == page ? current.Panels : [];
-        // A page shown whole (no panels found, a cover) starts without boxes
-        bool wholePage = panels.Count == 1 && panels[0] is { X: <= 0.001, Y: <= 0.001, Width: >= 0.999, Height: >= 0.999 };
-        PanelFix = new PanelFixEditor(page, wholePage
-            ? []
-            : panels.Select(panel => new PanelFixBox { X = panel.X, Y = panel.Y, Width = panel.Width, Height = panel.Height }));
-        PanelFixPageHadFix = (await _panelFixService.GetFixesAsync(comic.Id)).ContainsKey(page);
+        _editedPageOriginalType = _pageTypes.TryGetValue(page, out var type) ? type : null;
+        PageTypeOptions = PageTypeOption.CreateAll();
+        SelectedPageType = PageTypeOptions.First(option => option.Value == _editedPageOriginalType);
+        CanEditPageOnServer = _panelFixService.HasEditableServerBook(comic);
+        EditPageOnServer = _settingsService.LoadSettings().SendPageEditsToServer;
+        PanelFixPageHadFix = false;
         IsControlsVisible = false;
+        var editor = new PanelFixEditor(page, []);
+        PanelFix = editor;
+        OnPropertyChanged(nameof(IsEditingTwoPages));
+        if (CanEditPageOnServer)
+        {
+            _ = HideServerEditWithoutRightAsync(comic, editor);
+        }
+
+        IsLoadingPageEdit = true;
+        try
+        {
+            bool hadFix = (await _panelFixService.GetFixesAsync(comic.Id)).ContainsKey(page)
+                || (await _panelFixService.GetPageTypesAsync(comic.Id)).ContainsKey(page);
+            var panels = CurrentPagePanels is { } current && current.PageIndex == page
+                ? current.Panels
+                : (await GetPagePanelsAsync(GetActiveReadPath(), page, await _comicReaderService.GetPageAsync(GetActiveReadPath(), page))).Panels;
+            if (!ReferenceEquals(PanelFix, editor))
+            {
+                return;
+            }
+
+            PanelFixPageHadFix = hadFix;
+            // A page shown whole (no panels found, a cover) starts without boxes
+            bool wholePage = panels.Count == 1 && panels[0] is { X: <= 0.001, Y: <= 0.001, Width: >= 0.999, Height: >= 0.999 };
+            editor.Load(wholePage
+                ? []
+                : panels.Select(panel => new PanelFixBox { X = panel.X, Y = panel.Y, Width = panel.Width, Height = panel.Height }));
+        }
+        catch (Exception ex)
+        {
+            // The page can still be edited, starting without panels
+            Logger.Warning($"Reader: no panels for the page editor: {ex.Message}");
+        }
+        finally
+        {
+            if (PanelFix is null || ReferenceEquals(PanelFix, editor))
+            {
+                IsLoadingPageEdit = false;
+            }
+        }
     }
+
+    /// <summary>The choice to change the server goes when the server says that the user may not</summary>
+    private async Task HideServerEditWithoutRightAsync(Comic comic, PanelFixEditor editor)
+    {
+        if (!await _panelFixService.MayEditOnServerAsync(comic) && ReferenceEquals(PanelFix, editor))
+        {
+            CanEditPageOnServer = false;
+        }
+    }
+
+    partial void OnPanelFixChanged(PanelFixEditor? oldValue, PanelFixEditor? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.PropertyChanged -= OnPageEditorPropertyChanged;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.PropertyChanged += OnPageEditorPropertyChanged;
+        }
+    }
+
+    private void OnPageEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PanelFixEditor.IsChanged))
+        {
+            OnPropertyChanged(nameof(CanSwitchEditedPage));
+        }
+    }
+
+    // The page picture can be replaced by a sharper one while it is edited, the old one is disposed then
+    partial void OnCurrentPageImageChanged(Bitmap? value) => OnPropertyChanged(nameof(PageEditImage));
+
+    partial void OnRightPageImageChanged(Bitmap? value) => OnPropertyChanged(nameof(PageEditImage));
 
     [RelayCommand]
     private void CancelPanelFix() => PanelFix = null;
@@ -118,12 +243,31 @@ public partial class ReaderViewModel
     [RelayCommand]
     private void PanelFixWholePage() => PanelFix?.Clear();
 
-    /// <summary>Stores the fix (in the app; the file and the server only on request) and reads the page with it</summary>
+    /// <summary>
+    /// Stores what was changed in the app (the file only on request), sends it to the server when that is chosen, and goes back to
+    /// reading the same page
+    /// </summary>
     [RelayCommand]
     private async Task SavePanelFixAsync()
     {
         if (PanelFix is not { } fix || Comic is not { } comic)
         {
+            return;
+        }
+
+        // Only what the user changed: panels the detection found are not the user's
+        bool panelsChanged = fix.IsChanged, typeChanged = IsPageTypeChanged;
+        var type = SelectedPageType?.Value;
+        bool sendToServer = CanEditPageOnServer && EditPageOnServer;
+        if (CanEditPageOnServer && _settingsService.LoadSettings().SendPageEditsToServer != EditPageOnServer)
+        {
+            bool choice = EditPageOnServer;
+            _ = _settingsService.UpdateSettingsAsync(settings => settings.SendPageEditsToServer = choice);
+        }
+
+        if (!panelsChanged && !typeChanged)
+        {
+            PanelFix = null;
             return;
         }
 
@@ -136,22 +280,77 @@ public partial class ReaderViewModel
                 pageName = pageNames[fix.PageIndex];
             }
 
-            await _panelFixService.SaveFixAsync(comic.Id, fix.PageIndex, pageName, fix.ToPanels());
-            _comicHasPanelFixes = true;
-            OnPropertyChanged(nameof(IsGuidedReadingAvailable));
+            if (panelsChanged)
+            {
+                await _panelFixService.SaveFixAsync(comic.Id, fix.PageIndex, pageName, fix.ToPanels());
+                _comicHasPanelFixes = true;
+                OnPropertyChanged(nameof(IsGuidedReadingAvailable));
+            }
+
+            if (typeChanged)
+            {
+                await _panelFixService.SavePageTypeAsync(comic.Id, fix.PageIndex, pageName, type);
+                await ReloadPageTypeFixesAsync(comic);
+            }
         }
         catch (Exception ex)
         {
-            Logger.Error("Reader: could not store the panel fix", ex);
+            Logger.Error("Reader: could not store the page's changes", ex);
             ErrorMessage = ex.Message;
             return;
         }
 
         PanelFix = null;
+        if (sendToServer)
+        {
+            _ = SendPageEditAsync(comic, fix.PageIndex);
+        }
+
         await ReloadCurrentPagePanelsAsync();
     }
 
-    /// <summary>Forgets the stored fix of the page: its panels come from the file or the detection again</summary>
+    /// <summary>Sends the page's changes while the user reads on; only a failure is told</summary>
+    private async Task SendPageEditAsync(Comic comic, int pageIndex)
+    {
+        PanelSendOutcome outcome;
+        try
+        {
+            outcome = (await _panelFixService.SendToServerAsync(comic, pageIndex)).Outcome;
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Reader: could not send the page's changes to the server", ex);
+            outcome = PanelSendOutcome.Failed;
+        }
+
+        if (outcome == PanelSendOutcome.Sent || !ReferenceEquals(Comic, comic) || !_isComicOpen)
+        {
+            return;
+        }
+
+        // The change stays in the app; the comic information offers to send it later
+        var message = $"{Loc.Instance.PageEditOnlyHere} {DescribeFailure(outcome)}";
+        PageEditNotice = message;
+        await Task.Delay(TimeSpan.FromSeconds(8));
+        if (PageEditNotice == message)
+        {
+            PageEditNotice = null;
+        }
+    }
+
+    /// <summary>Told over the page for a few seconds: the server did not take the page's changes</summary>
+    [ObservableProperty]
+    private string? _pageEditNotice;
+
+    private static string DescribeFailure(PanelSendOutcome outcome) => outcome switch
+    {
+        PanelSendOutcome.NotAllowed => Loc.Instance.PanelsSendNotAllowed,
+        PanelSendOutcome.OtherFile => Loc.Instance.PanelsSendOtherFile,
+        PanelSendOutcome.NotFound or PanelSendOutcome.NoServer => Loc.Instance.PanelsSendNotFound,
+        _ => Loc.Instance.PanelsSendFailed
+    };
+
+    /// <summary>Forgets the stored changes of the page: its type and panels come from the file or the detection again</summary>
     [RelayCommand]
     private async Task ResetPanelFixAsync()
     {
@@ -162,6 +361,7 @@ public partial class ReaderViewModel
 
         await _panelFixService.RemoveFixAsync(comic.Id, fix.PageIndex);
         _comicHasPanelFixes = await _panelFixService.HasFixesAsync(comic.Id);
+        await ReloadPageTypeFixesAsync(comic);
         OnPropertyChanged(nameof(IsGuidedReadingAvailable));
         PanelFix = null;
         await ReloadCurrentPagePanelsAsync();
@@ -260,7 +460,7 @@ public partial class ReaderViewModel
         try
         {
             int pages = await _panelFixService.SaveIntoFileAsync(comic);
-            _comicHasPanelData = true;
+            _comicHasPanelData = await _comicPanelDataService.HasPanelDataAsync(GetActiveReadPath());
             OnPropertyChanged(nameof(IsGuidedReadingAvailable));
             PanelActionMessage = string.Format(CultureInfo.CurrentCulture, Loc.Instance.PanelsSaved, pages);
         }
@@ -291,14 +491,9 @@ public partial class ReaderViewModel
         try
         {
             var result = await _panelFixService.SendToServerAsync(comic);
-            PanelActionMessage = result.Outcome switch
-            {
-                PanelSendOutcome.Sent => string.Format(CultureInfo.CurrentCulture, Loc.Instance.PanelsSent, result.Pages),
-                PanelSendOutcome.NotAllowed => Loc.Instance.PanelsSendNotAllowed,
-                PanelSendOutcome.OtherFile => Loc.Instance.PanelsSendOtherFile,
-                PanelSendOutcome.NotFound or PanelSendOutcome.NoServer => Loc.Instance.PanelsSendNotFound,
-                _ => Loc.Instance.PanelsSendFailed
-            };
+            PanelActionMessage = result.Outcome == PanelSendOutcome.Sent
+                ? string.Format(CultureInfo.CurrentCulture, Loc.Instance.PanelsSent, result.Pages)
+                : DescribeFailure(result.Outcome);
         }
         finally
         {
@@ -309,4 +504,26 @@ public partial class ReaderViewModel
     }
 
     #endregion
+}
+
+/// <summary>A page type to choose in the reader's page editor</summary>
+/// <param name="Value">The type, null for a page without one</param>
+public sealed record PageTypeOption(ComicPageType? Value, string DisplayName)
+{
+    /// <summary>"Not set" and every type, those a reader sets most first, in the app's language</summary>
+    public static IReadOnlyList<PageTypeOption> CreateAll() =>
+    [
+        new(null, Loc.Instance.PageTypeNone),
+        new(ComicPageType.Advertisement, Loc.Instance.PageTypeAdvertisement),
+        new(ComicPageType.Story, Loc.Instance.PageTypeStory),
+        new(ComicPageType.FrontCover, Loc.Instance.PageTypeFrontCover),
+        new(ComicPageType.InnerCover, Loc.Instance.PageTypeInnerCover),
+        new(ComicPageType.BackCover, Loc.Instance.PageTypeBackCover),
+        new(ComicPageType.Editorial, Loc.Instance.PageTypeEditorial),
+        new(ComicPageType.Letters, Loc.Instance.PageTypeLetters),
+        new(ComicPageType.Roundup, Loc.Instance.PageTypeRoundup),
+        new(ComicPageType.Preview, Loc.Instance.PageTypePreview),
+        new(ComicPageType.Other, Loc.Instance.PageTypeOther),
+        new(ComicPageType.Deleted, Loc.Instance.PageTypeDeleted)
+    ];
 }

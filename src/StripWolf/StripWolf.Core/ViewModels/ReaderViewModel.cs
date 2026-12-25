@@ -194,10 +194,12 @@ public partial class ReaderViewModel : ViewModelBase
     // Image quality setting, read when a comic is opened
     private ReaderImageQuality _imageQuality = ReaderImageQuality.High;
 
-    // The page types from ComicInfo.xml (by page index) and the pages page turning skips, set when a comic is opened.
-    // _skippedPages joins the pages ComicInfo.xml hides and the pages a StripWolf Server marks to skip.
+    // The page types (by page index) and the pages page turning skips, set when a comic is opened. _pageTypes are the types in
+    // ComicInfo.xml with those the user set in the app over them; _skippedPages joins the pages their type hides and the pages a
+    // StripWolf Server marks to skip.
+    private Dictionary<int, ComicPageType> _comicInfoPageTypes = [];
     private Dictionary<int, ComicPageType> _pageTypes = [];
-    private HashSet<int> _comicInfoSkippedPages = [];
+    private bool _skipAdvertisementPages;
     private HashSet<int> _serverSkippedPages = [];
     private HashSet<int> _skippedPages = [];
 
@@ -651,63 +653,95 @@ public partial class ReaderViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Reads the page types of ComicInfo.xml: deleted pages (and ads/previews when the setting says so) are skipped
+    /// Reads the page types of ComicInfo.xml and those the user set in the app: deleted pages (and ads/previews when the setting says so) are skipped
     /// by page turning, covers and other pages outside the story are one panel in guided mode
     /// </summary>
     private async Task LoadPageTypesAsync(bool skipAdvertisements, bool skipServerMarkedPages)
     {
-        _pageTypes = [];
-        _comicInfoSkippedPages = [];
+        _comicInfoPageTypes = [];
+        _skipAdvertisementPages = skipAdvertisements;
         _serverSkippedPages = skipServerMarkedPages && Comic is { Source: ComicSource.Server }
             ? ServerSkippedPageList.Parse(Comic.ServerSkippedPages)
             : [];
-        UpdateSkippedPages();
-        if (Comic is null || Comic.Format is ComicFormat.Pdf or ComicFormat.Epub)
+        if (Comic is not { } comic)
         {
+            _pageTypes = [];
+            UpdateSkippedPages();
             return;
         }
 
-        try
+        if (comic.Format is not (ComicFormat.Pdf or ComicFormat.Epub))
         {
-            ComicInfo ??= await _libraryService.GetComicInfoAsync(Comic);
-        }
-        catch
-        {
-            // Metadata is optional
-            return;
-        }
-
-        var types = new Dictionary<int, ComicPageType>();
-        var skipped = new HashSet<int>();
-        foreach (var page in ComicInfo?.Pages ?? [])
-        {
-            if (page.Type is not { } type || page.Image < 0 || page.Image >= Comic.PageCount)
+            try
             {
-                continue;
+                ComicInfo ??= await _libraryService.GetComicInfoAsync(comic);
+                foreach (var page in ComicInfo?.Pages ?? [])
+                {
+                    if (page.Type is { } type && page.Image >= 0 && page.Image < comic.PageCount)
+                    {
+                        _comicInfoPageTypes[page.Image] = type;
+                    }
+                }
             }
-
-            types[page.Image] = type;
-            if (type == ComicPageType.Deleted || (skipAdvertisements && type is ComicPageType.Advertisement or ComicPageType.Preview))
+            catch
             {
-                skipped.Add(page.Image);
+                // Metadata is optional
+            }
+        }
+
+        await ReloadPageTypeFixesAsync(comic);
+    }
+
+    /// <summary>
+    /// Puts the page types the user set in the app over those of ComicInfo.xml and skips pages by the result. The page shown now stays,
+    /// also when it is skipped from now on.
+    /// </summary>
+    private async Task ReloadPageTypeFixesAsync(Comic comic)
+    {
+        var fixes = await _panelFixService.GetPageTypesAsync(comic.Id);
+        if (!ReferenceEquals(Comic, comic))
+        {
+            return;
+        }
+
+        var types = new Dictionary<int, ComicPageType>(_comicInfoPageTypes);
+        foreach (var (page, fixedType) in fixes)
+        {
+            if (fixedType is { } type)
+            {
+                types[page] = type;
+            }
+            else
+            {
+                types.Remove(page);
             }
         }
 
         _pageTypes = types;
-        _comicInfoSkippedPages = skipped;
         UpdateSkippedPages();
     }
 
     /// <summary>
-    /// Joins the pages ComicInfo.xml hides and the pages the server marks into the pages page turning skips
+    /// Page turning skips deleted pages, and advertisements and previews when the setting says so
+    /// </summary>
+    private bool IsSkippedType(ComicPageType type) => type == ComicPageType.Deleted
+        || (_skipAdvertisementPages && type is ComicPageType.Advertisement or ComicPageType.Preview);
+
+    /// <summary>
+    /// Joins the pages their type hides and the pages the server marks into the pages page turning skips
     /// </summary>
     private void UpdateSkippedPages()
     {
         var pageCount = Comic?.PageCount ?? 0;
-        var skipped = new HashSet<int>(_comicInfoSkippedPages);
+        var skipped = _pageTypes.Where(page => page.Key < pageCount && IsSkippedType(page.Value)).Select(page => page.Key).ToHashSet();
         skipped.UnionWith(_serverSkippedPages.Where(index => index < pageCount));
         // Never skip everything
         _skippedPages = skipped.Count < pageCount ? skipped : [];
+        OnPropertyChanged(nameof(HasPreviousPage));
+        OnPropertyChanged(nameof(HasNextPage));
+        OnPropertyChanged(nameof(IsFirstPage));
+        OnPropertyChanged(nameof(IsLastPage));
+        OnPropertyChanged(nameof(CanAdvanceOrShowEndChoices));
     }
 
     /// <summary>
@@ -747,11 +781,6 @@ public partial class ReaderViewModel : ViewModelBase
 
             _serverSkippedPages = ServerSkippedPageList.Parse(value);
             UpdateSkippedPages();
-            OnPropertyChanged(nameof(HasPreviousPage));
-            OnPropertyChanged(nameof(HasNextPage));
-            OnPropertyChanged(nameof(IsFirstPage));
-            OnPropertyChanged(nameof(IsLastPage));
-            OnPropertyChanged(nameof(CanAdvanceOrShowEndChoices));
         });
     }
 
@@ -1232,8 +1261,8 @@ public partial class ReaderViewModel : ViewModelBase
             IsEndOfComicOptionsVisible = false;
             NextSeriesComic = null;
             ComicInfo = null;
+            _comicInfoPageTypes = [];
             _pageTypes = [];
-            _comicInfoSkippedPages = [];
             _serverSkippedPages = [];
             _skippedPages = [];
             Title = "Reader";
@@ -1251,6 +1280,7 @@ public partial class ReaderViewModel : ViewModelBase
             _comicHasPanelData = false;
             _comicHasPanelFixes = false;
             PanelFix = null;
+            PageEditNotice = null;
             ResetPanelInfo();
             OnPropertyChanged(nameof(IsGuidedReadingAvailable));
             ReadingMode = NormalizeReadingMode(settings.PreferredReadingMode);
@@ -1684,11 +1714,8 @@ public partial class ReaderViewModel : ViewModelBase
     private void OnCurrentPageChanged(int value)
     {
         _screenAwake.OnReadingActivity();
-        if (PanelFix is { } fix && fix.PageIndex != value)
-        {
-            // A fix belongs to its page
-            PanelFix = null;
-        }
+        // The page editor belongs to the page that was shown
+        PanelFix = null;
 
         if (ReadingMode == ReadingMode.Guided && CurrentPagePanels is not null && CurrentPagePanels.PageIndex != value)
         {

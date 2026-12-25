@@ -87,6 +87,9 @@ public class DatabaseService : IAsyncDisposable
         typeof(PanelFix))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(PageTypeFix))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(ComicBarcode))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
@@ -145,6 +148,7 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<BookmarkedFileImport>();
             await _database.CreateTableAsync<ImportJob>();
             await _database.CreateTableAsync<PanelFix>();
+            await _database.CreateTableAsync<PageTypeFix>();
             await _database.CreateTableAsync<ComicBarcode>();
             await _database.CreateTableAsync<ComicLookup>();
             await _database.CreateTableAsync<StoredComicInfo>();
@@ -304,6 +308,7 @@ public class DatabaseService : IAsyncDisposable
     {
         var db = await GetDatabaseAsync();
         await db.ExecuteAsync("DELETE FROM PanelFix WHERE ComicId = ?", comic.Id);
+        await db.ExecuteAsync("DELETE FROM PageTypeFix WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM ComicBarcode WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM ComicLookup WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM StoredComicInfo WHERE ComicId = ?", comic.Id);
@@ -1209,6 +1214,44 @@ public class DatabaseService : IAsyncDisposable
     {
         var db = await GetDatabaseAsync();
         await db.DeleteAsync<PanelFix>(PanelFix.CreateKey(comicId, pageIndex));
+    }
+
+    /// <summary>
+    /// The page types a person set for a comic
+    /// </summary>
+    public async Task<List<PageTypeFix>> GetPageTypeFixesAsync(int comicId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<PageTypeFix>().Where(fix => fix.ComicId == comicId).ToListAsync();
+    }
+
+    public Task SavePageTypeFixAsync(PageTypeFix fix) => SavePageTypeFixesAsync([fix]);
+
+    /// <summary>
+    /// Stores several page types in one transaction (marking them saved or sent)
+    /// </summary>
+    public async Task SavePageTypeFixesAsync(IReadOnlyCollection<PageTypeFix> fixes)
+    {
+        if (fixes.Count == 0)
+        {
+            return;
+        }
+
+        var db = await GetDatabaseAsync();
+        await db.RunInTransactionAsync(connection =>
+        {
+            foreach (var fix in fixes)
+            {
+                fix.Key = PanelFix.CreateKey(fix.ComicId, fix.PageIndex);
+                connection.InsertOrReplace(fix);
+            }
+        });
+    }
+
+    public async Task DeletePageTypeFixAsync(int comicId, int pageIndex)
+    {
+        var db = await GetDatabaseAsync();
+        await db.DeleteAsync<PageTypeFix>(PanelFix.CreateKey(comicId, pageIndex));
     }
 
     #endregion

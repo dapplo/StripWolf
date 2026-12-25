@@ -69,92 +69,97 @@
       <TextBlock Text="{Binding ErrorMessage}" Foreground="#FF8A80" TextWrapping="Wrap" TextAlignment="Center"/>
     </Border>
 
+    <!-- The server did not take the changes of a page -->
+    <Border Background="#E0000000" CornerRadius="6" Padding="16,10" MaxWidth="520" Margin="24,0,24,96"
+            HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"
+            IsVisible="{Binding PageEditNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <TextBlock Text="{Binding PageEditNotice}" Foreground="White" TextWrapping="Wrap" TextAlignment="Center"/>
+    </Border>
+
     <!-- Top Controls -->
     <Border VerticalAlignment="Top" Background="#E0000000" Padding="16"
             IsVisible="{Binding IsControlsVisible}">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-        <Button Grid.Column="0" Command="{Binding GoBackCommand}"
+      <DockPanel>
+        <Button DockPanel.Dock="Left" VerticalAlignment="Top" Command="{Binding GoBackCommand}"
                 Background="Transparent" Foreground="White">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Image Source="{StaticResource Icon.Back}" Width="18" Height="18" VerticalAlignment="Center"/>
             <TextBlock Text="{Binding Back, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
           </StackPanel>
         </Button>
-        <TextBlock Grid.Column="1" Text="{Binding Title}" Foreground="White" FontSize="18"
+
+        <!-- Wraps on a phone, where the buttons do not fit beside "Back" -->
+        <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal" ItemsAlignment="End">
+          <!-- Save Page Button (Debug Only) -->
+          <Button Classes="reader-icon" Command="{Binding SaveCurrentPageCommand}"
+                  IsVisible="{Binding IsDebug}"
+                  ToolTip.Tip="{Binding SaveOriginalPage, Source={x:Static res:Loc.Instance}}">
+            <Image Source="{StaticResource Icon.Save}" Width="24" Height="24"/>
+          </Button>
+
+          <Button Classes="reader-icon" Command="{Binding ToggleInfoPanelCommand}"
+                  ToolTip.Tip="{Binding ShowComicInfo, Source={x:Static res:Loc.Instance}}">
+            <Image Source="{StaticResource Icon.Info}" Width="24" Height="24"/>
+          </Button>
+
+          <!-- Reading Modes -->
+          <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
+            <Button Classes="reading-mode"
+                    Classes.active="{Binding IsNormalMode}"
+                    Command="{Binding SetNormalModeCommand}"
+                    ToolTip.Tip="{Binding ReadingModeNormalTitle, Source={x:Static res:Loc.Instance}}">
+              <Image Source="{StaticResource Icon.ModeNormal}" Width="24" Height="24"/>
+            </Button>
+            <Button Classes="reading-mode"
+                    Classes.active="{Binding IsZoomedMode}"
+                    Command="{Binding SetZoomedModeCommand}"
+                    ToolTip.Tip="{Binding ReadingModeZoomedTitle, Source={x:Static res:Loc.Instance}}">
+              <Image Source="{StaticResource Icon.ModeZoom}" Width="24" Height="24"/>
+            </Button>
+            <Button Classes="reading-mode"
+                    Classes.active="{Binding IsGuidedMode}"
+                    Command="{Binding SetGuidedModeCommand}"
+                    IsVisible="{Binding IsGuidedReadingAvailable}"
+                    ToolTip.Tip="{Binding ReadingModeGuidedTitle, Source={x:Static res:Loc.Instance}}">
+              <Image Source="{StaticResource Icon.ModeGuided}" Width="24" Height="24"/>
+            </Button>
+            <!-- Edits the page shown now: its type and its panels -->
+            <Button Classes="reader-icon" Margin="8,0,0,0"
+                    Command="{Binding StartPageEditCommand}"
+                    ToolTip.Tip="{Binding PageEditAction, Source={x:Static res:Loc.Instance}}">
+              <Image Source="{StaticResource Icon.Edit}" Width="24" Height="24"/>
+            </Button>
+          </StackPanel>
+
+          <Button Classes="reader-icon" Command="{Binding ToggleHandednessCommand}"
+                  ToolTip.Tip="{Binding HandednessAction, Source={x:Static res:Loc.Instance}}"
+                  IsEnabled="{Binding !IsNormalMode}">
+            <Image Source="{StaticResource Icon.Handedness}" Width="24" Height="24"/>
+          </Button>
+
+          <Button Classes="reader-icon" Command="{Binding ToggleTwoPageModeCommand}"
+                  Classes.active="{Binding IsTwoPageMode}"
+                  ToolTip.Tip="{Binding TwoPageMode, Source={x:Static res:Loc.Instance}}"
+                  IsEnabled="{Binding CanUseTwoPageMode}">
+            <Image Source="{StaticResource Icon.TwoPage}" Width="24" Height="24"/>
+          </Button>
+
+          <Button Classes="reader-icon" Command="{Binding CycleStretchModeCommand}"
+                  ToolTip.Tip="{Binding FitMode, Source={x:Static res:Loc.Instance}}"
+                  IsEnabled="{Binding IsNormalMode}">
+            <Image Source="{Binding StretchModeIconKey, Converter={x:Static converters:IconConverters.ResourceKeyToImage}}" Width="24" Height="24"/>
+          </Button>
+
+          <Button Classes="reader-icon" Command="{Binding ToggleFullScreenCommand}"
+                  ToolTip.Tip="{Binding FullScreen, Source={x:Static res:Loc.Instance}}">
+            <Image Source="{StaticResource Icon.Fullscreen}" Width="24" Height="24"/>
+          </Button>
+        </WrapPanel>
+
+        <TextBlock Text="{Binding Title}" Foreground="White" FontSize="18"
                    VerticalAlignment="Center" HorizontalAlignment="Center"
                    TextTrimming="CharacterEllipsis" Margin="16,0"/>
-
-        <!-- Save Page Button (Debug Only) -->
-        <Button Grid.Column="2" Classes="reader-icon" Command="{Binding SaveCurrentPageCommand}"
-                IsVisible="{Binding IsDebug}"
-                ToolTip.Tip="{Binding SaveOriginalPage, Source={x:Static res:Loc.Instance}}">
-          <Image Source="{StaticResource Icon.Save}" Width="24" Height="24"/>
-        </Button>
-
-        <Button Grid.Column="3" Classes="reader-icon" Command="{Binding ToggleInfoPanelCommand}"
-                ToolTip.Tip="{Binding ShowComicInfo, Source={x:Static res:Loc.Instance}}">
-          <Image Source="{StaticResource Icon.Info}" Width="24" Height="24"/>
-        </Button>
-
-        <!-- Reading Modes -->
-        <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
-          <Button Classes="reading-mode"
-                  Classes.active="{Binding IsNormalMode}"
-                  Command="{Binding SetNormalModeCommand}"
-                  ToolTip.Tip="{Binding ReadingModeNormalTitle, Source={x:Static res:Loc.Instance}}">
-            <Image Source="{StaticResource Icon.ModeNormal}" Width="24" Height="24"/>
-          </Button>
-          <Button Classes="reading-mode"
-                  Classes.active="{Binding IsZoomedMode}"
-                  Command="{Binding SetZoomedModeCommand}"
-                  ToolTip.Tip="{Binding ReadingModeZoomedTitle, Source={x:Static res:Loc.Instance}}">
-            <Image Source="{StaticResource Icon.ModeZoom}" Width="24" Height="24"/>
-          </Button>
-          <Button Classes="reading-mode"
-                  Classes.active="{Binding IsGuidedMode}"
-                  Command="{Binding SetGuidedModeCommand}"
-                  IsVisible="{Binding IsGuidedReadingAvailable}"
-                  ToolTip.Tip="{Binding ReadingModeGuidedTitle, Source={x:Static res:Loc.Instance}}">
-            <Image Source="{StaticResource Icon.ModeGuided}" Width="24" Height="24"/>
-          </Button>
-          <!-- Quick panel fix of the current page (guided mode) -->
-          <Button Classes="reader-icon" Margin="8,0,0,0"
-                  Command="{Binding StartPanelFixCommand}"
-                  ToolTip.Tip="{Binding PanelFixAction, Source={x:Static res:Loc.Instance}}">
-            <Button.IsVisible>
-              <MultiBinding Converter="{x:Static BoolConverters.And}">
-                <Binding Path="IsGuidedMode"/>
-                <Binding Path="!IsTwoPageMode"/>
-              </MultiBinding>
-            </Button.IsVisible>
-            <Image Source="{StaticResource Icon.Edit}" Width="24" Height="24"/>
-          </Button>
-        </StackPanel>
-
-        <Button Grid.Column="5" Classes="reader-icon" Command="{Binding ToggleHandednessCommand}"
-                ToolTip.Tip="{Binding HandednessAction, Source={x:Static res:Loc.Instance}}"
-                IsEnabled="{Binding !IsNormalMode}">
-          <Image Source="{StaticResource Icon.Handedness}" Width="24" Height="24"/>
-        </Button>
-
-        <Button Grid.Column="6" Classes="reader-icon" Command="{Binding ToggleTwoPageModeCommand}"
-                Classes.active="{Binding IsTwoPageMode}"
-                ToolTip.Tip="{Binding TwoPageMode, Source={x:Static res:Loc.Instance}}"
-                IsEnabled="{Binding CanUseTwoPageMode}">
-          <Image Source="{StaticResource Icon.TwoPage}" Width="24" Height="24"/>
-        </Button>
-
-        <Button Grid.Column="7" Classes="reader-icon" Command="{Binding CycleStretchModeCommand}"
-                ToolTip.Tip="{Binding FitMode, Source={x:Static res:Loc.Instance}}"
-                IsEnabled="{Binding IsNormalMode}">
-          <Image Source="{Binding StretchModeIconKey, Converter={x:Static converters:IconConverters.ResourceKeyToImage}}" Width="24" Height="24"/>
-        </Button>
-
-        <Button Grid.Column="8" Classes="reader-icon" Command="{Binding ToggleFullScreenCommand}"
-                ToolTip.Tip="{Binding FullScreen, Source={x:Static res:Loc.Instance}}">
-          <Image Source="{StaticResource Icon.Fullscreen}" Width="24" Height="24"/>
-        </Button>
-      </Grid>
+      </DockPanel>
     </Border>
 
     <!-- Bottom Controls -->
@@ -300,45 +305,68 @@
       </Border>
     </Panel>
 
-    <!-- Quick panel fix: the page with its panel boxes, editing tools below -->
-    <Grid IsVisible="{Binding IsFixingPanels}" ZIndex="120" RowDefinitions="Auto,*,Auto" Background="#101010">
-      <StackPanel Grid.Row="0" Margin="16,12,16,8" Spacing="4">
-        <TextBlock Text="{Binding PanelFixTitle}" FontSize="20" FontWeight="Bold" Foreground="White"/>
-        <TextBlock Text="{Binding PanelFixHint, Source={x:Static res:Loc.Instance}}" Foreground="#BBB" FontSize="13" TextWrapping="Wrap"/>
-      </StackPanel>
-      <controls:PanelFixCanvas Grid.Row="1" Source="{Binding CurrentPageImage}" Editor="{Binding PanelFix}"/>
-      <Border Grid.Row="2" Background="#E0000000" Padding="8">
-        <Grid ColumnDefinitions="*,Auto">
-          <WrapPanel Grid.Column="0" Orientation="Horizontal">
-            <WrapPanel.Styles>
-              <Style Selector="Button">
-                <Setter Property="Background" Value="#444"/>
-                <Setter Property="Foreground" Value="White"/>
-                <Setter Property="Margin" Value="4"/>
-                <Setter Property="Padding" Value="12,8"/>
-                <Setter Property="MinHeight" Value="40"/>
-              </Style>
-            </WrapPanel.Styles>
-            <Button Command="{Binding PanelFixAddCommand}" Content="{Binding PanelFixAdd, Source={x:Static res:Loc.Instance}}"/>
-            <Button Command="{Binding PanelFixDeleteCommand}" Content="{Binding Delete, Source={x:Static res:Loc.Instance}}"
-                    IsEnabled="{Binding PanelFix.HasSelection, FallbackValue=False}"/>
-            <Button Command="{Binding PanelFixEarlierCommand}" Content="{Binding PanelFixEarlier, Source={x:Static res:Loc.Instance}}"
-                    IsEnabled="{Binding PanelFix.CanMoveEarlier, FallbackValue=False}"/>
-            <Button Command="{Binding PanelFixLaterCommand}" Content="{Binding PanelFixLater, Source={x:Static res:Loc.Instance}}"
-                    IsEnabled="{Binding PanelFix.CanMoveLater, FallbackValue=False}"/>
-            <Button Command="{Binding PanelFixWholePageCommand}" Content="{Binding PanelFixWholePage, Source={x:Static res:Loc.Instance}}"/>
-            <Button Command="{Binding ResetPanelFixCommand}" Content="{Binding PanelFixReset, Source={x:Static res:Loc.Instance}}"
-                    IsVisible="{Binding PanelFixPageHadFix}"/>
+    <!-- Page editor: the page's type above, the page with its panel boxes, editing tools below -->
+    <!-- Always dark like the reader, whatever the app's theme is -->
+    <ThemeVariantScope RequestedThemeVariant="Dark" IsVisible="{Binding IsFixingPanels}" ZIndex="120">
+      <Grid RowDefinitions="Auto,*,Auto" Background="#101010">
+        <StackPanel Grid.Row="0" Margin="16,12,16,8" Spacing="4">
+          <TextBlock Text="{Binding PanelFixTitle}" FontSize="20" FontWeight="Bold" Foreground="White"/>
+          <WrapPanel Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,16,4">
+              <TextBlock Text="{Binding EditorPageType, Source={x:Static res:Loc.Instance}}" Foreground="White" VerticalAlignment="Center"/>
+              <ComboBox ItemsSource="{Binding PageTypeOptions}" SelectedItem="{Binding SelectedPageType}" MinWidth="200">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PageTypeOption">
+                    <TextBlock Text="{Binding DisplayName}"/>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <Button Command="{Binding SwitchEditedPageCommand}" IsVisible="{Binding IsEditingTwoPages}" IsEnabled="{Binding CanSwitchEditedPage}"
+                    Content="{Binding PageEditOtherPage, Source={x:Static res:Loc.Instance}}"
+                    Background="#444" Foreground="White" Margin="0,4,16,4" Padding="12,8" MinHeight="32"/>
+            <CheckBox IsVisible="{Binding CanEditPageOnServer}" IsChecked="{Binding EditPageOnServer}"
+                      Content="{Binding PageEditOnServer, Source={x:Static res:Loc.Instance}}"/>
           </WrapPanel>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
-            <Button Command="{Binding CancelPanelFixCommand}" Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}"
-                    Background="#444" Foreground="White" Margin="4" Padding="12,8" MinHeight="40"/>
-            <Button Command="{Binding SavePanelFixCommand}" Content="{Binding Save, Source={x:Static res:Loc.Instance}}"
-                    Background="{DynamicResource SystemAccentColor}" Foreground="White" Margin="4" Padding="16,8" MinHeight="40"/>
-          </StackPanel>
-        </Grid>
-      </Border>
-    </Grid>
+          <TextBlock Text="{Binding PageEditSkipped, Source={x:Static res:Loc.Instance}}" Foreground="#FFD180" FontSize="13" TextWrapping="Wrap"
+                     IsVisible="{Binding IsEditedPageSkipped}"/>
+          <TextBlock Text="{Binding PanelFixHint, Source={x:Static res:Loc.Instance}}" Foreground="#BBB" FontSize="13" TextWrapping="Wrap"/>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoadingPageEdit}" Height="4"/>
+        </StackPanel>
+        <controls:PanelFixCanvas Grid.Row="1" Source="{Binding PageEditImage}" Editor="{Binding PanelFix}"/>
+        <Border Grid.Row="2" Background="#E0000000" Padding="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <WrapPanel Grid.Column="0" Orientation="Horizontal">
+              <WrapPanel.Styles>
+                <Style Selector="Button">
+                  <Setter Property="Background" Value="#444"/>
+                  <Setter Property="Foreground" Value="White"/>
+                  <Setter Property="Margin" Value="4"/>
+                  <Setter Property="Padding" Value="12,8"/>
+                  <Setter Property="MinHeight" Value="40"/>
+                </Style>
+              </WrapPanel.Styles>
+              <Button Command="{Binding PanelFixAddCommand}" Content="{Binding PanelFixAdd, Source={x:Static res:Loc.Instance}}"/>
+              <Button Command="{Binding PanelFixDeleteCommand}" Content="{Binding Delete, Source={x:Static res:Loc.Instance}}"
+                      IsEnabled="{Binding PanelFix.HasSelection, FallbackValue=False}"/>
+              <Button Command="{Binding PanelFixEarlierCommand}" Content="{Binding PanelFixEarlier, Source={x:Static res:Loc.Instance}}"
+                      IsEnabled="{Binding PanelFix.CanMoveEarlier, FallbackValue=False}"/>
+              <Button Command="{Binding PanelFixLaterCommand}" Content="{Binding PanelFixLater, Source={x:Static res:Loc.Instance}}"
+                      IsEnabled="{Binding PanelFix.CanMoveLater, FallbackValue=False}"/>
+              <Button Command="{Binding PanelFixWholePageCommand}" Content="{Binding PanelFixWholePage, Source={x:Static res:Loc.Instance}}"/>
+              <Button Command="{Binding ResetPanelFixCommand}" Content="{Binding PanelFixReset, Source={x:Static res:Loc.Instance}}"
+                      IsVisible="{Binding PanelFixPageHadFix}"/>
+            </WrapPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+              <Button Command="{Binding CancelPanelFixCommand}" Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}"
+                      Background="#444" Foreground="White" Margin="4" Padding="12,8" MinHeight="40"/>
+              <Button Command="{Binding SavePanelFixCommand}" Content="{Binding Save, Source={x:Static res:Loc.Instance}}"
+                      Background="{DynamicResource SystemAccentColor}" Foreground="White" Margin="4" Padding="16,8" MinHeight="40"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+    </ThemeVariantScope>
 
     <!-- Info Panel Overlay -->
     <Panel IsVisible="{Binding IsInfoPanelVisible}" ZIndex="100">

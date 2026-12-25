@@ -2142,11 +2142,59 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Ein anderer Comic wird gerade hochgeladen.</value>
   </data>
-  <data name="PanelFixAction" xml:space="preserve">
-    <value>Panels korrigieren</value>
+  <data name="PageEditAction" xml:space="preserve">
+    <value>Seite bearbeiten</value>
   </data>
-  <data name="PanelFixTitle" xml:space="preserve">
-    <value>Panels von Seite {0}</value>
+  <data name="PageEditTitle" xml:space="preserve">
+    <value>Seite {0} bearbeiten</value>
+  </data>
+  <data name="PageEditOnServer" xml:space="preserve">
+    <value>Auch auf dem Server</value>
+  </data>
+  <data name="PageEditOtherPage" xml:space="preserve">
+    <value>Andere Seite</value>
+  </data>
+  <data name="PageEditSkipped" xml:space="preserve">
+    <value>Seiten dieses Typs werden beim Lesen übersprungen.</value>
+  </data>
+  <data name="PageEditOnlyHere" xml:space="preserve">
+    <value>Deine Änderung ist nur auf diesem Gerät gespeichert.</value>
+  </data>
+  <data name="PageTypeNone" xml:space="preserve">
+    <value>Nicht festgelegt</value>
+  </data>
+  <data name="PageTypeAdvertisement" xml:space="preserve">
+    <value>Werbung oder Scannerseite</value>
+  </data>
+  <data name="PageTypeStory" xml:space="preserve">
+    <value>Geschichte</value>
+  </data>
+  <data name="PageTypeFrontCover" xml:space="preserve">
+    <value>Titelbild</value>
+  </data>
+  <data name="PageTypeInnerCover" xml:space="preserve">
+    <value>Innencover</value>
+  </data>
+  <data name="PageTypeBackCover" xml:space="preserve">
+    <value>Rückseite</value>
+  </data>
+  <data name="PageTypeEditorial" xml:space="preserve">
+    <value>Editorial</value>
+  </data>
+  <data name="PageTypeLetters" xml:space="preserve">
+    <value>Leserbriefe</value>
+  </data>
+  <data name="PageTypeRoundup" xml:space="preserve">
+    <value>Rückblick</value>
+  </data>
+  <data name="PageTypePreview" xml:space="preserve">
+    <value>Vorschau</value>
+  </data>
+  <data name="PageTypeOther" xml:space="preserve">
+    <value>Sonstiges</value>
+  </data>
+  <data name="PageTypeDeleted" xml:space="preserve">
+    <value>Gelöscht</value>
   </data>
   <data name="PanelFixHint" xml:space="preserve">
     <value>Tippe ein Panel an, um es auszuwählen, ziehe es, um es zu verschieben, und ziehe an einer Ecke, um die Größe zu ändern. Ziehe auf der Seite, um ein neues Panel zu zeichnen. Die Zahlen sind die Lesereihenfolge.</value>
