@@ -826,6 +826,30 @@
   <data name="SkipExternalDeleteConfirmationDisabled" xml:space="preserve">
     <value>Ask before deleting external comics</value>
   </data>
+  <data name="NextBooks" xml:space="preserve">
+    <value>Download the next books automatically</value>
+  </data>
+  <data name="NextBooksOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="NextBooksOne" xml:space="preserve">
+    <value>The next unread book</value>
+  </data>
+  <data name="NextBooksOption" xml:space="preserve">
+    <value>The next {0} unread books</value>
+  </data>
+  <data name="NextBooksDescription" xml:space="preserve">
+    <value>While you read a downloaded book from a server, the unread books after it in the series are downloaded too. A download you cancel, or a book you delete unread, is not downloaded again by itself.</value>
+  </data>
+  <data name="RemoveReadDownloadsEnabled" xml:space="preserve">
+    <value>Read downloads are removed</value>
+  </data>
+  <data name="RemoveReadDownloadsDisabled" xml:space="preserve">
+    <value>Read downloads are kept</value>
+  </data>
+  <data name="RemoveReadDownloadsDescription" xml:space="preserve">
+    <value>Removes a downloaded book from this device when you have finished it and the server knows that. Only books you finish from now on, never your own comics, favorites or books you changed on this device.</value>
+  </data>
   <data name="AllowMeteredKomgaDownloadsEnabled" xml:space="preserve">
     <value>Metered downloads allowed</value>
   </data>

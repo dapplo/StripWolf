@@ -2881,7 +2881,8 @@ public partial class KomgaViewModel : ViewModelBase
         {
             BookDisplay = bookDisplay,
             ServerId = serverId ?? _activeServer?.Id,
-            ServerName = serverId.HasValue ? ConfiguredServers.FirstOrDefault(server => server.Id == serverId.Value)?.Name : _activeServer?.Name,
+            // Not from ConfiguredServers: that list is filled when the servers tab is first shown, the next books are queued before
+            ServerName = serverId.HasValue ? _settingsService.LoadSettings().Servers.FirstOrDefault(server => server.Id == serverId.Value)?.Name : _activeServer?.Name,
             IsQueued = true,
             Progress = 0,
             IsFailed = false,
@@ -2912,6 +2913,35 @@ public partial class KomgaViewModel : ViewModelBase
         }
 
         _ = PersistPendingDownloadAddedAsync(bookDisplay.Id, queueItem.ServerId);
+    }
+
+    /// <summary>
+    /// Queues the next books of a series being read (see <see cref="NextBooksService"/>). On the UI thread.
+    /// </summary>
+    public void QueueNextBooks(NextBooksRequest request)
+    {
+        foreach (var book in request.Books)
+        {
+            if (_downloadItemsByBookId.TryGetValue(book.Id, out var queueItem) && queueItem.IsFailed)
+            {
+                // E.g. refused on a metered connection, which was left meanwhile
+                RetryDownload(queueItem);
+                continue;
+            }
+
+            QueueBookDownload(GetTrackedBookDisplays(book.Id).FirstOrDefault() ?? CreateBookDisplay(book, null, isDownloaded: false), request.ServerId);
+        }
+    }
+
+    /// <summary>
+    /// The user cancelled a download: it doesn't come back as one of the next books
+    /// </summary>
+    private void DismissDownload(KomgaDownloadQueueItem queueItem)
+    {
+        if (queueItem.ServerId is { } serverId)
+        {
+            _ = _databaseService.SaveDismissedDownloadAsync(serverId, queueItem.Id);
+        }
     }
 
     private void ResetDownloadState(string bookId)
@@ -3512,6 +3542,7 @@ public partial class KomgaViewModel : ViewModelBase
             return;
         }
 
+        DismissDownload(queueItem);
         var hasToken = _downloadCancellationTokens.TryGetValue(queueItem.Id, out var activeCts);
         if (queueItem.IsDownloading || hasToken)
         {
@@ -3548,6 +3579,7 @@ public partial class KomgaViewModel : ViewModelBase
         var itemsToCancel = DownloadQueueItems.ToList();
         foreach (var queueItem in itemsToCancel)
         {
+            DismissDownload(queueItem);
             var hasToken = _downloadCancellationTokens.TryGetValue(queueItem.Id, out var activeCts);
             if (queueItem.IsDownloading || hasToken)
             {

@@ -252,6 +252,17 @@ public class AppSettings
     public bool AllowMeteredKomgaDownloads { get; set; }
 
     /// <summary>
+    /// How many unread books after the one being read are kept downloaded, for every series read from a server; 0 is off
+    /// </summary>
+    public int NextBooksToDownload { get; set; }
+
+    /// <summary>
+    /// Since when (UTC) downloaded server books are removed from the device once they were read, null is off. The time keeps the
+    /// comics that were already read when the option was switched on.
+    /// </summary>
+    public DateTime? RemoveReadDownloadsSince { get; set; }
+
+    /// <summary>
     /// Number of books to load per page when browsing a Komga series
     /// </summary>
     public int KomgaSeriesPageSize { get; set; } = 20;
@@ -369,6 +380,8 @@ public class AppSettings
             KomgaSections = KomgaSections.Select(section => section.Clone()).ToList(),
             KomgaParallelDownloads = KomgaParallelDownloads,
             AllowMeteredKomgaDownloads = AllowMeteredKomgaDownloads,
+            NextBooksToDownload = NextBooksToDownload,
+            RemoveReadDownloadsSince = RemoveReadDownloadsSince,
             KomgaSeriesPageSize = KomgaSeriesPageSize,
             KomgaSearchLimit = KomgaSearchLimit,
             KomgaSmartListSize = KomgaSmartListSize,

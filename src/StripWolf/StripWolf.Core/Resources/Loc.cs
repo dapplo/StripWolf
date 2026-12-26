@@ -179,6 +179,14 @@ public class Loc : INotifyPropertyChanged
     public string KomgaSearchLimitDescription => GetString();
     public string KomgaSmartListSizeDescription => GetString();
     public string AllowMeteredKomgaDownloadsDescription => GetString();
+    public string NextBooks => GetString();
+    public string NextBooksOff => GetString();
+    public string NextBooksOne => GetString();
+    public string NextBooksOption => GetString();
+    public string NextBooksDescription => GetString();
+    public string RemoveReadDownloadsEnabled => GetString();
+    public string RemoveReadDownloadsDisabled => GetString();
+    public string RemoveReadDownloadsDescription => GetString();
     public string SkipExternalDeleteConfirmationDescription => GetString();
     public string SectionLayoutDescription => GetString();
     public string AppDescription => GetString();

@@ -180,6 +180,9 @@ Configure your server URL and credentials in the Settings page to:
 - Browse libraries and series
 - Download books for offline reading
 - Sync reading progress
+- Have the next unread books of a series downloaded while you read it, and read downloads removed again (**Settings > Server
+  Settings**, both off by default). A comic is only removed when you finished it after switching this on, the server has the book
+  and knows that you read it. Your own comics, favorites, and downloads you changed on the device always stay
 
 ## StripWolf Server
 

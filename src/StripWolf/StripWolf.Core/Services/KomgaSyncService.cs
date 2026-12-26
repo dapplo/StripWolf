@@ -24,6 +24,11 @@ using StripWolf.Core.Models.Komga;
 namespace StripWolf.Core.Services;
 
 /// <summary>
+/// What the reader shows changed: the ids of the comics before and after (null: the reader was, or is now, closed)
+/// </summary>
+public sealed record ReaderComicChange(int? PreviousComicId, int? ComicId);
+
+/// <summary>
 /// Service for synchronizing reading progress with Komga
 /// </summary>
 public class KomgaSyncService
@@ -61,8 +66,25 @@ public class KomgaSyncService
             var id = Volatile.Read(ref _readerComicId);
             return id == 0 ? null : id;
         }
-        set => Volatile.Write(ref _readerComicId, value ?? 0);
+        set
+        {
+            var previous = Interlocked.Exchange(ref _readerComicId, value ?? 0);
+            if (previous != (value ?? 0))
+            {
+                ReaderComicChanged?.Invoke(this, new ReaderComicChange(previous == 0 ? null : previous, value));
+            }
+        }
     }
+
+    /// <summary>
+    /// Another comic was opened in the reader, or the reader was closed
+    /// </summary>
+    public event EventHandler<ReaderComicChange>? ReaderComicChanged;
+
+    /// <summary>
+    /// A full sync ran (not raised for the skipped ones, see <see cref="SyncAllMinimumInterval"/>)
+    /// </summary>
+    public event EventHandler? SyncAllFinished;
 
     public KomgaSyncService(
         LibraryService libraryService,
@@ -246,6 +268,7 @@ public class KomgaSyncService
             return;
         }
 
+        var hasRun = false;
         try
         {
             if (!force && DateTime.UtcNow - _lastSyncAllUtc < SyncAllMinimumInterval)
@@ -253,6 +276,7 @@ public class KomgaSyncService
                 return;
             }
             _lastSyncAllUtc = DateTime.UtcNow;
+            hasRun = true;
 
             var komgaComics = (await _libraryService.GetAllComicsAsync())
                 .Where(c => c.Source == ComicSource.Server && !string.IsNullOrEmpty(c.RemoteBookId) && c.ServerId.HasValue)
@@ -297,6 +321,11 @@ public class KomgaSyncService
         finally
         {
             _syncAllSemaphore.Release();
+        }
+
+        if (hasRun)
+        {
+            SyncAllFinished?.Invoke(this, EventArgs.Empty);
         }
     }
 
