@@ -20,6 +20,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,6 +62,7 @@ public partial class ReaderView : UserControl
         if (_subscribedViewModel is not null)
         {
             _subscribedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _subscribedViewModel.BookmarkNoteOpened -= OnBookmarkNoteOpened;
             _subscribedViewModel = null;
         }
 
@@ -68,8 +70,19 @@ public partial class ReaderView : UserControl
         {
             _subscribedViewModel = vm;
             vm.PropertyChanged += OnViewModelPropertyChanged;
+            vm.BookmarkNoteOpened += OnBookmarkNoteOpened;
         }
     }
+
+    // After the layout: the box is not there before
+    private void OnBookmarkNoteOpened(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
+    {
+        if (this.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(box => box.IsEffectivelyVisible) is { } note)
+        {
+            note.Focus();
+            note.CaretIndex = note.Text?.Length ?? 0;
+        }
+    }, DispatcherPriority.Loaded);
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -159,8 +172,35 @@ public partial class ReaderView : UserControl
             return;
         }
 
+        if (e.Source is TextBox)
+        {
+            // Writing the note of a bookmark
+            if (e.Key == Key.Enter)
+            {
+                vm.SaveBookmarkNoteCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                vm.HandleBack();
+                e.Handled = true;
+            }
+            return;
+        }
+
         switch (e.Key)
         {
+            case Key.B:
+                if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) vm.ToggleBookmarkByKeyCommand.Execute(null);
+                else vm.ToggleBookmarksPanelCommand.Execute(null);
+                e.Handled = true;
+                break;
+
+            case Key.Escape when vm.IsBookmarksPanelVisible:
+                vm.HandleBack();
+                e.Handled = true;
+                break;
+
             case Key.Left:
             case Key.PageUp:
                 if (vm.IsRightToLeftNavigation) ExecuteForward(vm);

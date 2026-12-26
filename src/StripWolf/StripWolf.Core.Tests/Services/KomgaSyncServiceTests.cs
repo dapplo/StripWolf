@@ -129,7 +129,8 @@ public sealed class KomgaSyncServiceTests
                     });
                 }
             });
-            context = new Context(host, server, new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database));
+            context = new Context(host, server, new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database,
+                new PageBookmarkService(host.Database, host.KomgaApiServiceFactory, host.Settings)));
             return context;
         }
 

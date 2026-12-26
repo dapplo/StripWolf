@@ -951,6 +951,7 @@ public partial class ReaderViewModel : ViewModelBase
         PanelDetectionService panelDetectionService,
         ComicPanelDataService comicPanelDataService,
         PanelFixService panelFixService,
+        PageBookmarkService pageBookmarkService,
         SettingsService settingsService,
         EpubShadowConversionService epubShadowConversionService,
         TrialService trialService,
@@ -966,6 +967,7 @@ public partial class ReaderViewModel : ViewModelBase
         _panelDetectionService = panelDetectionService;
         _comicPanelDataService = comicPanelDataService;
         _panelFixService = panelFixService;
+        _pageBookmarkService = pageBookmarkService;
         _settingsService = settingsService;
         _epubShadowConversionService = epubShadowConversionService;
         _trialService = trialService;
@@ -973,6 +975,7 @@ public partial class ReaderViewModel : ViewModelBase
         _screenAwake = screenAwake;
         _epubShadowConversionService.ConversionStateChanged += OnEpubConversionStateChanged;
         _libraryService.ComicFileReplaced += OnComicFileReplaced;
+        _pageBookmarkService.BookmarksChanged += OnBookmarksChanged;
         // ReaderViewModel is a singleton, so subscribing to the static Loc instance doesn't leak
         Loc.Instance.PropertyChanged += OnLocalizationChanged;
 
@@ -1347,6 +1350,7 @@ public partial class ReaderViewModel : ViewModelBase
             _isInitializingComic = true;
             ErrorMessage = null;
             IsInfoPanelVisible = false;
+            ResetBookmarks();
             IsEndOfComicOptionsVisible = false;
             NextSeriesComic = null;
             ComicInfo = null;
@@ -1475,6 +1479,7 @@ public partial class ReaderViewModel : ViewModelBase
                 await ResolveAutomaticReadingDirectionAsync();
                 if (cancellationToken.IsCancellationRequested) return;
                 await LoadPageTypesAsync(settings.SkipAdvertisementPages, settings.SkipServerMarkedPages);
+                await LoadBookmarksAsync();
                 if (cancellationToken.IsCancellationRequested) return;
 
                 if (Comic.PageCount <= 0)
@@ -1617,6 +1622,8 @@ public partial class ReaderViewModel : ViewModelBase
         {
             System.Diagnostics.Debug.WriteLine($"ReaderViewModel: Reading the server's skipped pages failed: {ex.Message}");
         }
+
+        await _pageBookmarkService.SyncComicAsync(comic);
     }
 
     private async Task SyncProgressWithKomgaAsync()
@@ -1842,6 +1849,7 @@ public partial class ReaderViewModel : ViewModelBase
         _screenAwake.OnReadingActivity();
         // The page editor belongs to the page that was shown
         PanelFix = null;
+        RefreshBookmarkState();
 
         if (ReadingMode == ReadingMode.Guided && CurrentPagePanels is not null && CurrentPagePanels.PageIndex != value)
         {
@@ -3346,6 +3354,15 @@ public partial class ReaderViewModel : ViewModelBase
         if (PanelFix is not null)
         {
             PanelFix = null;
+            return;
+        }
+
+        if (IsBookmarksPanelVisible)
+        {
+            if (!CancelBookmarkNote())
+            {
+                IsBookmarksPanelVisible = false;
+            }
             return;
         }
 

@@ -7,6 +7,7 @@
              xmlns:res="using:StripWolf.Core.Resources"
              x:Class="StripWolf.Core.Views.ReaderView"
              x:DataType="vm:ReaderViewModel"
+             x:Name="Root"
              Background="Black"
              Focusable="True">
 
@@ -69,7 +70,7 @@
       <TextBlock Text="{Binding ErrorMessage}" Foreground="#FF8A80" TextWrapping="Wrap" TextAlignment="Center"/>
     </Border>
 
-    <!-- The server did not take the changes of a page -->
+    <!-- The server did not take the changes of a page, or a bookmark was set by key -->
     <Border Background="#E0000000" CornerRadius="6" Padding="16,10" MaxWidth="520" Margin="24,0,24,96"
             HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"
             IsVisible="{Binding PageEditNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -100,6 +101,11 @@
           <Button Classes="reader-icon" Command="{Binding ToggleInfoPanelCommand}"
                   ToolTip.Tip="{Binding ShowComicInfo, Source={x:Static res:Loc.Instance}}">
             <Image Source="{StaticResource Icon.Info}" Width="24" Height="24"/>
+          </Button>
+
+          <Button Classes="reader-icon" Command="{Binding ToggleBookmarksPanelCommand}"
+                  ToolTip.Tip="{Binding Bookmarks, Source={x:Static res:Loc.Instance}}">
+            <Image Source="{Binding BookmarkIconKey, Converter={x:Static converters:IconConverters.ResourceKeyToImage}}" Width="24" Height="24"/>
           </Button>
 
           <!-- Reading Modes -->
@@ -172,9 +178,14 @@
         </Button>
 
         <Grid Grid.Column="1" ColumnDefinitions="*,Auto" Margin="16,0">
-          <Slider Grid.Column="0" Minimum="0" Maximum="{Binding MaxSliderValue}"
-                  Value="{Binding CurrentPage}"
-                  Foreground="Red"/>
+          <!-- Dark like the reader: the light theme's track is black on black -->
+          <ThemeVariantScope Grid.Column="0" RequestedThemeVariant="Dark">
+            <Slider Minimum="0" Maximum="{Binding MaxSliderValue}"
+                    Value="{Binding CurrentPage}"
+                    Foreground="Red"/>
+          </ThemeVariantScope>
+          <!-- The pages the reader bookmarked -->
+          <controls:SliderMarks Grid.Column="0" Values="{Binding BookmarkMarks}" Maximum="{Binding MaxSliderValue}" Fill="#FFC94A" IsHitTestVisible="False"/>
           <TextBlock Grid.Column="1" Text="{Binding PageDisplay}" Foreground="White"
                      VerticalAlignment="Center" Margin="12,0,0,0" Width="100" TextAlignment="Right"
                      FontSize="16"/>
@@ -366,6 +377,93 @@
           </Grid>
         </Border>
       </Grid>
+    </ThemeVariantScope>
+
+    <!-- Bookmarks: the reader's own (set, note, remove, jump) and those inside the file -->
+    <ThemeVariantScope RequestedThemeVariant="Dark" IsVisible="{Binding IsBookmarksPanelVisible}" ZIndex="105">
+      <Panel>
+        <Button Background="#A0000000" Command="{Binding ToggleBookmarksPanelCommand}"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Padding="0" BorderThickness="0"/>
+
+        <Border Background="#F0222222" CornerRadius="8" MaxWidth="480" Margin="24"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                BoxShadow="0 4 20 0 #40000000">
+          <Grid RowDefinitions="Auto,Auto,*">
+            <Grid ColumnDefinitions="*,Auto" Margin="16,16,16,8">
+              <TextBlock Text="{Binding Bookmarks, Source={x:Static res:Loc.Instance}}" FontSize="24" FontWeight="Bold" Foreground="White"/>
+              <Button Grid.Column="1" Command="{Binding ToggleBookmarksPanelCommand}" Background="Transparent" Foreground="White">
+                <Image Source="{StaticResource Icon.Close}" Width="24" Height="24"/>
+              </Button>
+            </Grid>
+
+            <Button Grid.Row="1" Command="{Binding ToggleBookmarkCommand}" Background="#444" Foreground="White"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="16,0,16,8" Padding="16,12" MinWidth="280">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Image Source="{Binding BookmarkIconKey, Converter={x:Static converters:IconConverters.ResourceKeyToImage}}" Width="20" Height="20"/>
+                <TextBlock Text="{Binding ToggleBookmarkText}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+
+            <ScrollViewer Grid.Row="2" Padding="16,0,16,16">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding BookmarksOwn, Source={x:Static res:Loc.Instance}}" Foreground="#AAA" FontSize="13" Margin="0,8,0,0"
+                           IsVisible="{Binding HasOwnBookmarks}"/>
+                <ItemsControl ItemsSource="{Binding OwnBookmarks}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReaderBookmarkItem">
+                      <Grid ColumnDefinitions="*,Auto,Auto" MinHeight="44">
+                        <Button Background="Transparent" Foreground="White" Padding="8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                IsVisible="{Binding !IsEditing}"
+                                Command="{Binding #Root.((vm:ReaderViewModel)DataContext).GoToBookmarkCommand}" CommandParameter="{Binding}">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Note}" TextWrapping="Wrap" IsVisible="{Binding HasNote}"/>
+                            <TextBlock Text="{Binding Page}" Foreground="#BBB" FontSize="13"/>
+                          </StackPanel>
+                        </Button>
+                        <Button Grid.Column="1" Classes="reader-icon" VerticalAlignment="Center" IsVisible="{Binding !IsEditing}"
+                                Command="{Binding #Root.((vm:ReaderViewModel)DataContext).EditBookmarkNoteCommand}" CommandParameter="{Binding}"
+                                ToolTip.Tip="{Binding BookmarkNote, Source={x:Static res:Loc.Instance}}">
+                          <Image Source="{StaticResource Icon.Edit}" Width="20" Height="20"/>
+                        </Button>
+                        <Button Grid.Column="2" Classes="reader-icon" VerticalAlignment="Center" IsVisible="{Binding !IsEditing}"
+                                Command="{Binding #Root.((vm:ReaderViewModel)DataContext).RemoveBookmarkCommand}" CommandParameter="{Binding}"
+                                ToolTip.Tip="{Binding BookmarkRemove, Source={x:Static res:Loc.Instance}}">
+                          <Image Source="{StaticResource Icon.Delete}" Width="20" Height="20"/>
+                        </Button>
+                        <Grid Grid.ColumnSpan="3" ColumnDefinitions="*,Auto" IsVisible="{Binding IsEditing}">
+                          <TextBox Text="{Binding EditedNote}" MaxLength="500" VerticalAlignment="Center"
+                                   PlaceholderText="{Binding BookmarkNote, Source={x:Static res:Loc.Instance}}"/>
+                          <Button Grid.Column="1" Content="{Binding Save, Source={x:Static res:Loc.Instance}}" Margin="8,0,0,0" Padding="12,8"
+                                  Background="{DynamicResource SystemAccentColor}" Foreground="White"
+                                  Command="{Binding #Root.((vm:ReaderViewModel)DataContext).SaveBookmarkNoteCommand}"/>
+                        </Grid>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding BookmarksInFile, Source={x:Static res:Loc.Instance}}" Foreground="#AAA" FontSize="13" Margin="0,8,0,0"
+                           IsVisible="{Binding HasFileBookmarks}"/>
+                <ItemsControl ItemsSource="{Binding FileBookmarks}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReaderBookmarkItem">
+                      <Grid ColumnDefinitions="*,Auto,Auto" MinHeight="44">
+                        <Button Background="Transparent" Foreground="White" Padding="8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                IsVisible="{Binding !IsEditing}"
+                                Command="{Binding #Root.((vm:ReaderViewModel)DataContext).GoToBookmarkCommand}" CommandParameter="{Binding}">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Note}" TextWrapping="Wrap" IsVisible="{Binding HasNote}"/>
+                            <TextBlock Text="{Binding Page}" Foreground="#BBB" FontSize="13"/>
+                          </StackPanel>
+                        </Button>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Panel>
     </ThemeVariantScope>
 
     <!-- Info Panel Overlay -->

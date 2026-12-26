@@ -86,6 +86,11 @@ public partial class Comic : ObservableObject
     private string? _serverSkippedPages;
 
     /// <summary>
+    /// The user's bookmarks of this book were read from the StripWolf Server once, from then on its change log tells what changed
+    /// </summary>
+    public bool ServerBookmarksLoaded { get; set; }
+
+    /// <summary>
     /// The book file on the server was replaced after the download, the local copy is outdated
     /// </summary>
     [ObservableProperty]

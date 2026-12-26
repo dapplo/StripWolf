@@ -2142,6 +2142,36 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Ein anderer Comic wird gerade hochgeladen.</value>
   </data>
+  <data name="Bookmarks" xml:space="preserve">
+    <value>Lesezeichen</value>
+  </data>
+  <data name="BookmarksOwn" xml:space="preserve">
+    <value>Meine Lesezeichen</value>
+  </data>
+  <data name="BookmarksInFile" xml:space="preserve">
+    <value>In diesem Comic</value>
+  </data>
+  <data name="BookmarkPage" xml:space="preserve">
+    <value>Seite {0}</value>
+  </data>
+  <data name="BookmarkAddPage" xml:space="preserve">
+    <value>Lesezeichen auf Seite {0} setzen</value>
+  </data>
+  <data name="BookmarkRemovePage" xml:space="preserve">
+    <value>Lesezeichen von Seite {0} entfernen</value>
+  </data>
+  <data name="BookmarkRemove" xml:space="preserve">
+    <value>Lesezeichen entfernen</value>
+  </data>
+  <data name="BookmarkNote" xml:space="preserve">
+    <value>Notiz</value>
+  </data>
+  <data name="BookmarkSet" xml:space="preserve">
+    <value>Lesezeichen auf Seite {0} gesetzt</value>
+  </data>
+  <data name="BookmarkRemoved" xml:space="preserve">
+    <value>Lesezeichen von Seite {0} entfernt</value>
+  </data>
   <data name="PageEditAction" xml:space="preserve">
     <value>Seite bearbeiten</value>
   </data>

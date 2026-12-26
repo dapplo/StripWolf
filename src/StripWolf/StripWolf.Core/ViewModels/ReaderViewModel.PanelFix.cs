@@ -223,7 +223,11 @@ public partial class ReaderViewModel
     // The page picture can be replaced by a sharper one while it is edited, the old one is disposed then
     partial void OnCurrentPageImageChanged(Bitmap? value) => OnPropertyChanged(nameof(PageEditImage));
 
-    partial void OnRightPageImageChanged(Bitmap? value) => OnPropertyChanged(nameof(PageEditImage));
+    partial void OnRightPageImageChanged(Bitmap? value)
+    {
+        OnPropertyChanged(nameof(PageEditImage));
+        RefreshBookmarkState();
+    }
 
     [RelayCommand]
     private void CancelPanelFix() => PanelFix = null;
@@ -330,15 +334,20 @@ public partial class ReaderViewModel
 
         // The change stays in the app; the comic information offers to send it later
         var message = $"{Loc.Instance.PageEditOnlyHere} {DescribeFailure(outcome)}";
+        await ShowPageNoticeAsync(message, TimeSpan.FromSeconds(8));
+    }
+
+    private async Task ShowPageNoticeAsync(string message, TimeSpan duration)
+    {
         PageEditNotice = message;
-        await Task.Delay(TimeSpan.FromSeconds(8));
+        await Task.Delay(duration);
         if (PageEditNotice == message)
         {
             PageEditNotice = null;
         }
     }
 
-    /// <summary>Told over the page for a few seconds: the server did not take the page's changes</summary>
+    /// <summary>Told over the page for a few seconds: the server did not take the page's changes, or a bookmark was set by key</summary>
     [ObservableProperty]
     private string? _pageEditNotice;
 
