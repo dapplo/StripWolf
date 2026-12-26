@@ -97,6 +97,54 @@
     </DrawingGroup>
   </DrawingImage>
 
+  <DrawingImage x:Key="Icon.ModeContinuous">
+    <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
+      <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>
+      <GeometryDrawing Brush="#FFFFFF" Geometry="F1 M3,-1 L14.5,-1 L14.5,25 L3,25 Z">
+        <GeometryDrawing.Pen><Pen Brush="#263238" Thickness="1.3"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#4FC3F7" Geometry="F1 M4.8,-2 L12.7,-2 C12.92,-2 13.1,-1.82 13.1,-1.6 L13.1,4.2 C13.1,4.42 12.92,4.6 12.7,4.6 L4.8,4.6 C4.58,4.6 4.4,4.42 4.4,4.2 L4.4,-1.6 C4.4,-1.82 4.58,-2 4.8,-2 Z"/>
+      <GeometryDrawing Brush="#FFCA28" Geometry="F1 M4.8,5.8 L12.7,5.8 C12.92,5.8 13.1,5.98 13.1,6.2 L13.1,12 C13.1,12.22 12.92,12.4 12.7,12.4 L4.8,12.4 C4.58,12.4 4.4,12.22 4.4,12 L4.4,6.2 C4.4,5.98 4.58,5.8 4.8,5.8 Z"/>
+      <GeometryDrawing Brush="#E53935" Geometry="F1 M4.8,13.6 L12.7,13.6 C12.92,13.6 13.1,13.78 13.1,14 L13.1,18.2 C13.1,18.42 12.92,18.6 12.7,18.6 L4.8,18.6 C4.58,18.6 4.4,18.42 4.4,18.2 L4.4,14 C4.4,13.78 4.58,13.6 4.8,13.6 Z"/>
+      <GeometryDrawing Brush="#AED581" Geometry="F1 M4.8,19.8 L12.7,19.8 C12.92,19.8 13.1,19.98 13.1,20.2 L13.1,25.6 C13.1,25.82 12.92,26 12.7,26 L4.8,26 C4.58,26 4.4,25.82 4.4,25.6 L4.4,20.2 C4.4,19.98 4.58,19.8 4.8,19.8 Z"/>
+      <GeometryDrawing Geometry="F1 M19,5 L19,19 M16.2,16.2 L19,19 L21.8,16.2">
+        <GeometryDrawing.Pen><Pen Brush="#263238" Thickness="3.6" LineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="F1 M19,5 L19,19 M16.2,16.2 L19,19 L21.8,16.2">
+        <GeometryDrawing.Pen><Pen Brush="#FFFFFF" Thickness="2" LineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.CoverAlone">
+    <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
+      <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>
+      <GeometryDrawing Brush="#33FFFFFF" Geometry="F1 M2.7,4 L10.1,4 C10.87,4 11.5,4.63 11.5,5.4 L11.5,18.6 C11.5,19.37 10.87,20 10.1,20 L2.7,20 C1.93,20 1.3,19.37 1.3,18.6 L1.3,5.4 C1.3,4.63 1.93,4 2.7,4 Z">
+        <GeometryDrawing.Pen><Pen Brush="#90A4AE" Thickness="1.1"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#FFFFFF" Geometry="F1 M13.9,4 L21.3,4 C22.07,4 22.7,4.63 22.7,5.4 L22.7,18.6 C22.7,19.37 22.07,20 21.3,20 L13.9,20 C13.13,20 12.5,19.37 12.5,18.6 L12.5,5.4 C12.5,4.63 13.13,4 13.9,4 Z">
+        <GeometryDrawing.Pen><Pen Brush="#263238" Thickness="1.3"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#FFCA28" Geometry="F1 M14.3,5.4 L20.9,5.4 C21.12,5.4 21.3,5.58 21.3,5.8 L21.3,8.2 C21.3,8.42 21.12,8.6 20.9,8.6 L14.3,8.6 C14.08,8.6 13.9,8.42 13.9,8.2 L13.9,5.8 C13.9,5.58 14.08,5.4 14.3,5.4 Z"/>
+      <GeometryDrawing Brush="#4FC3F7" Geometry="F1 M14.3,9.5 L20.9,9.5 C21.12,9.5 21.3,9.68 21.3,9.9 L21.3,18.2 C21.3,18.42 21.12,18.6 20.9,18.6 L14.3,18.6 C14.08,18.6 13.9,18.42 13.9,18.2 L13.9,9.9 C13.9,9.68 14.08,9.5 14.3,9.5 Z"/>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.CropBorders">
+    <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
+      <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>
+      <GeometryDrawing Brush="#FFFFFF" Geometry="F1 M5.4,1.6 L18.6,1.6 C19.37,1.6 20,2.23 20,3 L20,21 C20,21.77 19.37,22.4 18.6,22.4 L5.4,22.4 C4.63,22.4 4,21.77 4,21 L4,3 C4,2.23 4.63,1.6 5.4,1.6 Z">
+        <GeometryDrawing.Pen><Pen Brush="#263238" Thickness="1.3"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#FFCA28" Geometry="F1 M8.4,6 L15.6,6 C15.82,6 16,6.18 16,6.4 L16,10.6 C16,10.82 15.82,11 15.6,11 L8.4,11 C8.18,11 8,10.82 8,10.6 L8,6.4 C8,6.18 8.18,6 8.4,6 Z"/>
+      <GeometryDrawing Brush="#4FC3F7" Geometry="F1 M8.4,12 L11.2,12 C11.42,12 11.6,12.18 11.6,12.4 L11.6,17.6 C11.6,17.82 11.42,18 11.2,18 L8.4,18 C8.18,18 8,17.82 8,17.6 L8,12.4 C8,12.18 8.18,12 8.4,12 Z"/>
+      <GeometryDrawing Brush="#E53935" Geometry="F1 M12.8,12 L15.6,12 C15.82,12 16,12.18 16,12.4 L16,17.6 C16,17.82 15.82,18 15.6,18 L12.8,18 C12.58,18 12.4,17.82 12.4,17.6 L12.4,12.4 C12.4,12.18 12.58,12 12.8,12 Z"/>
+      <GeometryDrawing Geometry="F1 M6.2,8 L6.2,4.4 L9.6,4.4 M14.4,4.4 L17.8,4.4 L17.8,8 M17.8,16 L17.8,19.6 L14.4,19.6 M9.6,19.6 L6.2,19.6 L6.2,16">
+        <GeometryDrawing.Pen><Pen Brush="#263238" Thickness="1.5" LineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
   <DrawingImage x:Key="Icon.TwoPage">
     <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
       <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>

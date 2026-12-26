@@ -2692,4 +2692,37 @@
   <data name="HelpServerLeaveConfirm" xml:space="preserve">
     <value>The server forgets this computer. To help again you need a new code.</value>
   </data>
+  <data name="ReadingModeContinuous" xml:space="preserve">
+    <value>Continuous scroll</value>
+  </data>
+  <data name="ReadingModeContinuousTitle" xml:space="preserve">
+    <value>Continuous scroll, for webtoons</value>
+  </data>
+  <data name="ReadingModeContinuousDescription" xml:space="preserve">
+    <value>• Continuous scroll: All pages below each other. Webtoons open this way by themselves</value>
+  </data>
+  <data name="ShowCoverAlone" xml:space="preserve">
+    <value>Two-page mode: cover alone</value>
+  </data>
+  <data name="ShowCoverAloneEnabled" xml:space="preserve">
+    <value>Cover alone</value>
+  </data>
+  <data name="ShowCoverAloneDisabled" xml:space="preserve">
+    <value>Pairs from the first page</value>
+  </data>
+  <data name="ShowCoverAloneDescription" xml:space="preserve">
+    <value>The pages side by side are then the ones that face each other in the book. If a comic has no cover page, switch this with the button beside the two-page button in the reader. Double pages in one image are always shown alone.</value>
+  </data>
+  <data name="CropWhiteBorders" xml:space="preserve">
+    <value>Hide white borders</value>
+  </data>
+  <data name="CropWhiteBordersEnabled" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
+  <data name="CropWhiteBordersDisabled" xml:space="preserve">
+    <value>Shown</value>
+  </data>
+  <data name="CropWhiteBordersDescription" xml:space="preserve">
+    <value>The empty light border around a page is not shown, so the page is larger on the screen. Only in the normal reading mode. The comic file is not changed.</value>
+  </data>
 </root>

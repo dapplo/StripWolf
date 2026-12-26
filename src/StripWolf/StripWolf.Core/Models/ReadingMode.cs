@@ -37,6 +37,11 @@ public enum ReadingMode
     /// <summary>
     /// Guided view that follows detected panels
     /// </summary>
-    Guided
+    Guided,
+
+    /// <summary>
+    /// All pages below each other, to scroll through (webtoons)
+    /// </summary>
+    Continuous
 }
 

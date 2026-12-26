@@ -99,6 +99,16 @@ public class AppSettings
     public ReadingMode PreferredReadingMode { get; set; } = ReadingMode.Normal;
 
     /// <summary>
+    /// Whether two-page mode shows the cover alone, so that the pages side by side face each other as in the book
+    /// </summary>
+    public bool ShowCoverAlone { get; set; } = true;
+
+    /// <summary>
+    /// Whether the reader shows the pages without their white border
+    /// </summary>
+    public bool CropWhiteBorders { get; set; }
+
+    /// <summary>
     /// Handedness preference for zoomed/guided reading layout
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter<Handedness>))]
@@ -342,6 +352,8 @@ public class AppSettings
             CloudFolderBookmarks = CloudFolderBookmarks.ToList(),
             AppTheme = AppTheme,
             PreferredReadingMode = PreferredReadingMode,
+            ShowCoverAlone = ShowCoverAlone,
+            CropWhiteBorders = CropWhiteBorders,
             Handedness = Handedness,
             PreferredReadingDirectionMode = PreferredReadingDirectionMode,
             DefaultZoomRegionSize = DefaultZoomRegionSize,
