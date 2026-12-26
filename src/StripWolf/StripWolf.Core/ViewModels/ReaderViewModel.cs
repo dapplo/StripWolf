@@ -404,6 +404,12 @@ public partial class ReaderViewModel : ViewModelBase
     /// </summary>
     public bool IsComicShown { get; private set; }
 
+    /// <summary>
+    /// True from opening the first comic until the reader is left, also while the next comic is being loaded. What is
+    /// chosen for this visit to the reader, such as full screen, stays from comic to comic.
+    /// </summary>
+    private bool _isInReader;
+
     private void OnViewportSizeChanged()
     {
         ClearBitmapPrefetchCache();
@@ -1308,6 +1314,7 @@ public partial class ReaderViewModel : ViewModelBase
     /// </summary>
     public void CancelOpening()
     {
+        _isInReader = false;
         IsFullScreen = false;
         ReleaseReaderResources();
         IsBusy = false;
@@ -1371,7 +1378,12 @@ public partial class ReaderViewModel : ViewModelBase
             _imageQuality = settings.ReaderImageQuality;
             SelectedReadingDirectionModeOption = AvailableReadingDirectionModes.FirstOrDefault(o => o.Value == settings.PreferredReadingDirectionMode) ?? AvailableReadingDirectionModes[0];
             ZoomRegion = new ZoomRegion { Size = settings.DefaultZoomRegionSize };
-            IsFullScreen = settings.UseFullScreenWhenReading;
+            if (!_isInReader)
+            {
+                // Only when the reader is entered: with the next comic it stays as the reader has it now
+                _isInReader = true;
+                IsFullScreen = settings.UseFullScreenWhenReading;
+            }
 
             var comic = await _libraryService.GetComicAsync(comicId);
             if (cancellationToken.IsCancellationRequested) return;
@@ -3358,6 +3370,7 @@ public partial class ReaderViewModel : ViewModelBase
     private async Task LeaveReaderAsync()
     {
         // Reset fullscreen before leaving the reader
+        _isInReader = false;
         IsFullScreen = false;
 
         // A comic which was blocked (trial limit) or failed to load has no progress: saving it marked it as started
