@@ -236,6 +236,13 @@ public partial class Comic : ObservableObject
     [SQLite.Ignore]
     public double ReadingProgress => PageCount > 0 ? (double)CurrentPage / PageCount : 0;
 
+    /// <summary>
+    /// A server takes the last page of the file as read to the end, so it isn't told about it when this comic is only at that page because
+    /// reading starts there (the cover is at the end of the file)
+    /// </summary>
+    [SQLite.Ignore]
+    public bool CanSendReadingProgress => IsCompleted || CurrentPage < PageCount - 1;
+
     [SQLite.Ignore]
     public bool HasReadingProgress => !IsCompleted && CurrentPage > 0 && PageCount > 0;
 

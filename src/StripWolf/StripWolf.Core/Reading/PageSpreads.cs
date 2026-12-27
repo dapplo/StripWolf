@@ -22,18 +22,18 @@ namespace StripWolf.Core.Reading;
 /// <summary>
 /// What two-page mode shows at once: one page, or two side by side
 /// </summary>
-/// <param name="Left">The page (index in the file), of two pages the left one, which comes first in the file</param>
+/// <param name="Left">The page (index in the file), of two pages the left one</param>
 /// <param name="Right">The page beside it, null when the page is shown alone</param>
 public readonly record struct PageSpread(int Left, int? Right = null)
 {
     public bool Contains(int page) => page == Left || page == Right;
 
-    /// <summary>The pages of the spread, in the order of the file</summary>
+    /// <summary>The pages of the spread, from left to right</summary>
     public IEnumerable<int> Pages => Right is { } right ? [Left, right] : [Left];
 
     /// <summary>The page that is read first</summary>
-    /// <param name="backwards">Reading goes from the end of the file to its start (right to left)</param>
-    public int FirstRead(bool backwards) => backwards && Right is { } right ? right : Left;
+    /// <param name="rightToLeft">The next page is on the left</param>
+    public int FirstRead(bool rightToLeft) => rightToLeft && Right is { } right ? right : Left;
 }
 
 /// <summary>
@@ -51,10 +51,11 @@ public sealed class PageSpreads
 
     /// <param name="pageCount">The number of pages in the file</param>
     /// <param name="startsAtBack">The cover is the last page of the file: pairs are made from there</param>
+    /// <param name="rightToLeft">Of two pages the first one that is read is on the right</param>
     /// <param name="coverAlone">The first page that is read is shown alone</param>
     /// <param name="isSkipped">The page is not shown</param>
     /// <param name="isWide">The page is a double page in one image</param>
-    public static PageSpreads Build(int pageCount, bool startsAtBack, bool coverAlone, Func<int, bool> isSkipped, Func<int, bool> isWide)
+    public static PageSpreads Build(int pageCount, bool startsAtBack, bool rightToLeft, bool coverAlone, Func<int, bool> isSkipped, Func<int, bool> isWide)
     {
         var pages = Enumerable.Range(0, Math.Max(0, pageCount)).Where(page => !isSkipped(page)).ToList();
         if (startsAtBack)
@@ -74,7 +75,7 @@ public sealed class PageSpreads
             }
 
             var next = pages[++i];
-            spreads.Add(new PageSpread(Math.Min(page, next), Math.Max(page, next)));
+            spreads.Add(rightToLeft ? new PageSpread(next, page) : new PageSpread(page, next));
         }
 
         if (startsAtBack)
@@ -117,7 +118,7 @@ public sealed class PageSpreads
         while (low < high)
         {
             var middle = (low + high) / 2;
-            if ((_spreads[middle].Right ?? _spreads[middle].Left) < page)
+            if (_spreads[middle].Pages.Max() < page)
             {
                 low = middle + 1;
             }

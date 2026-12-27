@@ -24,8 +24,8 @@ namespace StripWolf.Core.Tests;
 
 public sealed class PageSpreadsTests
 {
-    private static PageSpreads Build(int pageCount, bool startsAtBack = false, bool coverAlone = true, int[]? skipped = null, int[]? wide = null) =>
-        PageSpreads.Build(pageCount, startsAtBack, coverAlone, (skipped ?? []).Contains, (wide ?? []).Contains);
+    private static PageSpreads Build(int pageCount, bool startsAtBack = false, bool rightToLeft = false, bool coverAlone = true, int[]? skipped = null, int[]? wide = null) =>
+        PageSpreads.Build(pageCount, startsAtBack, rightToLeft, coverAlone, (skipped ?? []).Contains, (wide ?? []).Contains);
 
     private static string Describe(PageSpreads spreads) =>
         string.Join(" ", spreads.Spreads.Select(spread => string.Join("-", spread.Pages)));
@@ -40,10 +40,27 @@ public sealed class PageSpreadsTests
     public void Pairs(int pageCount, bool coverAlone, string expected) => Assert.Equal(expected, Describe(Build(pageCount, coverAlone: coverAlone)));
 
     [Fact]
-    public void ReadFromTheBack_PairsFromThere() => Assert.Equal("0 1-2 3-4 5", Describe(Build(6, startsAtBack: true)));
+    public void ReadFromTheBack_PairsFromThere() => Assert.Equal("0 1-2 3-4 5", Describe(Build(6, startsAtBack: true, rightToLeft: true)));
 
     [Fact]
-    public void ReadFromTheBack_UnevenPageIsTheLastRead() => Assert.Equal("0 1-2 3-4 5-6 7", Describe(Build(8, startsAtBack: true)));
+    public void ReadFromTheBack_LeftToRight_ShowsTheFirstReadPageOnTheLeft() => Assert.Equal("0 2-1 4-3 5", Describe(Build(6, startsAtBack: true)));
+
+    [Fact]
+    public void RightToLeft_ShowsTheFirstReadPageOnTheRight()
+    {
+        var spreads = Build(6, rightToLeft: true);
+
+        Assert.Equal("0 2-1 4-3 5", Describe(spreads));
+        Assert.Equal(new PageSpread(2, 1), spreads.Find(1));
+        Assert.Equal(new PageSpread(2, 1), spreads.Find(2));
+        Assert.Equal(new PageSpread(4, 3), spreads.Neighbour(1, 1));
+        Assert.Equal(new PageSpread(4, 3), spreads.Neighbour(2, 1));
+        Assert.Equal(new PageSpread(0), spreads.Neighbour(2, -1));
+        Assert.Equal(new PageSpread(2, 1), spreads.Neighbour(3, -1));
+    }
+
+    [Fact]
+    public void ReadFromTheBack_UnevenPageIsTheLastRead() => Assert.Equal("0 1-2 3-4 5-6 7", Describe(Build(8, startsAtBack: true, rightToLeft: true)));
 
     [Fact]
     public void WidePage_IsAlone_AndPairsStartAgain() => Assert.Equal("0 1-2 3 4 5-6 7", Describe(Build(8, wide: [4])));
@@ -88,10 +105,10 @@ public sealed class PageSpreadsTests
     }
 
     [Fact]
-    public void FirstRead_IsTheRightPage_WhenReadingBackwards()
+    public void FirstRead_IsTheRightPage_WhenReadingRightToLeft()
     {
-        Assert.Equal(1, new PageSpread(1, 2).FirstRead(backwards: false));
-        Assert.Equal(2, new PageSpread(1, 2).FirstRead(backwards: true));
-        Assert.Equal(1, new PageSpread(1).FirstRead(backwards: true));
+        Assert.Equal(1, new PageSpread(1, 2).FirstRead(rightToLeft: false));
+        Assert.Equal(2, new PageSpread(1, 2).FirstRead(rightToLeft: true));
+        Assert.Equal(1, new PageSpread(1).FirstRead(rightToLeft: true));
     }
 }

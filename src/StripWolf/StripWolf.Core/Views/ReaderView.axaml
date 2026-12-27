@@ -204,10 +204,11 @@
           <ThemeVariantScope Grid.Column="0" RequestedThemeVariant="Dark">
             <Slider Minimum="0" Maximum="{Binding MaxSliderValue}"
                     Value="{Binding CurrentPage}"
+                    IsDirectionReversed="{Binding IsPageSliderReversed}"
                     Foreground="Red"/>
           </ThemeVariantScope>
           <!-- The pages the reader bookmarked -->
-          <controls:SliderMarks Grid.Column="0" Values="{Binding BookmarkMarks}" Maximum="{Binding MaxSliderValue}" Fill="#FFC94A" IsHitTestVisible="False"/>
+          <controls:SliderMarks Grid.Column="0" Values="{Binding BookmarkMarks}" Maximum="{Binding MaxSliderValue}" IsDirectionReversed="{Binding IsPageSliderReversed}" Fill="#FFC94A" IsHitTestVisible="False"/>
           <TextBlock Grid.Column="1" Text="{Binding PageDisplay}" Foreground="White"
                      VerticalAlignment="Center" Margin="12,0,0,0" Width="100" TextAlignment="Right"
                      FontSize="16"/>

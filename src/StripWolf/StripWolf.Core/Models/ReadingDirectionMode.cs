@@ -35,7 +35,7 @@ public enum ReadingDirectionMode
     LeftToRight,
 
     /// <summary>
-    /// Manga reading (start at last page, next is left).
+    /// Manga reading (start at first page, next is left).
     /// </summary>
     RightToLeft,
 
@@ -45,7 +45,7 @@ public enum ReadingDirectionMode
     LeftToRightReversedPages,
 
     /// <summary>
-    /// Start at first page but use manga-style next/previous controls.
+    /// Start at last page with manga-style next/previous controls, for files with the cover at the end.
     /// </summary>
     RightToLeftReversedPages
 }

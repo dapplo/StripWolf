@@ -37,7 +37,9 @@ public sealed class SliderMarks : Control
     public static readonly StyledProperty<double> MaximumProperty = AvaloniaProperty.Register<SliderMarks, double>(nameof(Maximum));
     public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<SliderMarks, IBrush?>(nameof(Fill));
 
-    static SliderMarks() => AffectsRender<SliderMarks>(ValuesProperty, MaximumProperty, FillProperty);
+    public static readonly StyledProperty<bool> IsDirectionReversedProperty = AvaloniaProperty.Register<SliderMarks, bool>(nameof(IsDirectionReversed));
+
+    static SliderMarks() => AffectsRender<SliderMarks>(ValuesProperty, MaximumProperty, FillProperty, IsDirectionReversedProperty);
 
     /// <summary>Where the marks are, from 0 to <see cref="Maximum"/></summary>
     public IReadOnlyList<double>? Values
@@ -53,6 +55,13 @@ public sealed class SliderMarks : Control
         set => SetValue(MaximumProperty, value);
     }
 
+    /// <summary>The slider starts on the right (<see cref="Slider.IsDirectionReversed"/>)</summary>
+    public bool IsDirectionReversed
+    {
+        get => GetValue(IsDirectionReversedProperty);
+        set => SetValue(IsDirectionReversedProperty, value);
+    }
+
     public IBrush? Fill
     {
         get => GetValue(FillProperty);
@@ -65,7 +74,7 @@ public sealed class SliderMarks : Control
         {
             if (value >= 0 && value <= Maximum)
             {
-                var middle = PositionOf(value, Maximum, Bounds.Width);
+                var middle = PositionOf(IsDirectionReversed ? Maximum - value : value, Maximum, Bounds.Width);
                 context.DrawRectangle(Fill, null, new Rect(middle - MarkWidth / 2, 0, MarkWidth, MarkHeight), 2, 2);
             }
         }

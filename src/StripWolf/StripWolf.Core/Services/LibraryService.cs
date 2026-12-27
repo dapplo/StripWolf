@@ -1258,7 +1258,7 @@ public class LibraryService
         comic.IsCompleted = isCompleted;
         comic.ReadProgressLastModified = effectiveLastModified;
 
-        if (lastModified == null && comic.Source == ComicSource.Server && !string.IsNullOrEmpty(comic.RemoteBookId))
+        if (lastModified == null && comic.Source == ComicSource.Server && !string.IsNullOrEmpty(comic.RemoteBookId) && comic.CanSendReadingProgress)
         {
             await _databaseService.SavePendingReadProgressAsync(
                 comic.Id,

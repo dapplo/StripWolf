@@ -648,6 +648,32 @@ public sealed class LibraryServiceTests
     }
 
     [Fact]
+    public async Task UpdateReadingProgressAsync_StartedAtTheLastPageOfTheFile_IsNotSentAsRead()
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var comic = new Comic
+        {
+            Title = "Cover at the end",
+            FilePath = host.Temp.Combine("back.cbz"),
+            PageCount = 10,
+            Source = ComicSource.Server,
+            RemoteBookId = "0BOOK1",
+            ServerId = 3
+        };
+        await host.Database.SaveComicAsync(comic);
+
+        await host.Library.UpdateReadingProgressAsync(comic, 9, isCompletedOverride: false);
+        Assert.False(comic.IsCompleted);
+        Assert.Null(await host.Database.GetPendingReadProgressAsync(comic.Id));
+
+        await host.Library.UpdateReadingProgressAsync(comic, 8, isCompletedOverride: false);
+        Assert.Equal(8, (await host.Database.GetPendingReadProgressAsync(comic.Id))!.Page);
+
+        await host.Library.UpdateReadingProgressAsync(comic, 0, isCompletedOverride: true);
+        Assert.True((await host.Database.GetPendingReadProgressAsync(comic.Id))!.IsCompleted);
+    }
+
+    [Fact]
     public async Task UpdateReadingProgressAsync_NotifyLibraryChanged()
     {
         await using var host = await TestServiceHost.CreateAsync();
