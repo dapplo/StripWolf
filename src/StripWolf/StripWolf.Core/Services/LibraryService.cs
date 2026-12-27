@@ -152,7 +152,7 @@ public class LibraryService
         return new DeferredLibraryChangedScope(this);
     }
 
-    private bool IsAppOwnedSourcePath(string filePath)
+    internal bool IsAppOwnedSourcePath(string filePath)
     {
         return IsPathWithinDirectory(filePath, _appDataDirectory);
     }
@@ -962,6 +962,11 @@ public class LibraryService
             cancellationToken.ThrowIfCancellationRequested();
 
             await _databaseService.SaveComicAsync(comic);
+            if (comic.ServerId is { } comicServerId)
+            {
+                // Wanted again: only the user downloads a book that was dismissed
+                await _databaseService.DeleteDismissedDownloadAsync(comicServerId, downloadedFile.Book.Id);
+            }
 
             if (renderWhileReading && downloadedFile.Format == ComicFormat.Epub && convertedImportData?.Format == ComicFormat.Epub)
             {
@@ -1371,7 +1376,8 @@ public class LibraryService
     /// <summary>
     /// Deletes a comic from the library
     /// </summary>
-    public async Task DeleteComicAsync(Comic comic)
+    /// <param name="byUser">False when the app removes a read download by itself (<see cref="NextBooksService"/>)</param>
+    public async Task DeleteComicAsync(Comic comic, bool byUser = true)
     {
         await _epubShadowConversionService.DeleteConversionArtifactsAsync(comic.Id);
 
@@ -1380,6 +1386,17 @@ public class LibraryService
         if (File.Exists(comic.FilePath))
         {
             File.Delete(comic.FilePath);
+        }
+
+        if (comic.Source == ComicSource.Server && IsAppOwnedSourcePath(comic.FilePath))
+        {
+            // The details of a download without a ComicInfo.xml of its own, see WriteComicInfoSidecarAsync
+            CleanupPartialFile(Path.ChangeExtension(comic.FilePath, ".xml"));
+        }
+
+        if (byUser && comic is { Source: ComicSource.Server, IsCompleted: false, ServerId: { } serverId, RemoteBookId: { Length: > 0 } bookId })
+        {
+            await _databaseService.SaveDismissedDownloadAsync(serverId, bookId);
         }
 
         // Delete cover (now just a single file in unified covers directory)

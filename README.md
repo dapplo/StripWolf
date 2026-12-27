@@ -24,9 +24,11 @@ A cross-platform comic book reader built with Avalonia UI that supports offline 
 - **StripWolf Server Pairing**: Connect to a [StripWolf Server](#stripwolf-server) by scanning a QR code, no password needed
 - **Welcome Experience**: First-run guided tour that introduces library, servers, activity, and settings capabilities
 - **Multiple Reading Modes**:
-  - **Normal**: Standard full-page reading
+  - **Normal**: Standard full-page reading, one page or two side by side. In two-page mode the cover and double pages in one image are shown alone, so the pages beside each other are those that face each other in the book; a button moves the pairs by one page for a comic without a cover
+  - **Continuous scroll**: All pages below each other without a gap, for webtoons. A series the server marks as a webtoon, and a comic made of long strips, opens this way by itself
   - **Zoomed**: Split view with page overview and magnified area
   - **Guided**: Automatic panel detection (or the ACBF frames of the comic) for scene-by-scene navigation (available on limited platforms and still in development)
+- **Hide white borders**: A button in the reader leaves out the empty light border around the pages, so that they are larger on the screen. The comic file is not changed
 - **Edit the page while reading**: The pencil in the reader (or the E key) opens the page shown now to set its type (an ad, a scanner page, a cover) or fix its panels, and Save goes back to the same page. A comic from a StripWolf Server can be changed there too, with the "Edit panels" right
 - **Handedness Options**: Choose between left-handed and right-handed layouts for Zoomed and Guided modes
 - **Your own bookmarks**: Set bookmarks on pages with a note in the reader (the bookmark button or the B key, Shift+B for the page shown now) and jump back to them; the bookmarks inside a comic are listed too. They work without a server; with a StripWolf Server they are the same in the browser and on your other devices
@@ -181,6 +183,9 @@ Configure your server URL and credentials in the Settings page to:
 - Browse libraries and series
 - Download books for offline reading
 - Sync reading progress
+- Have the next unread books of a series downloaded while you read it, and read downloads removed again (**Settings > Server
+  Settings**, both off by default). A comic is only removed when you finished it after switching this on, the server has the book
+  and knows that you read it. Your own comics, favorites, and downloads you changed on the device always stay
 
 ## StripWolf Server
 

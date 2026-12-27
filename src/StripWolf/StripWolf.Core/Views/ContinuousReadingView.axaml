@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StripWolf.Core.ViewModels"
+             xmlns:controls="using:StripWolf.Core.Controls"
+             x:Class="StripWolf.Core.Views.ContinuousReadingView"
+             x:DataType="vm:ReaderViewModel">
+  <ScrollViewer x:Name="Scroller"
+                Background="Transparent"
+                HorizontalScrollBarVisibility="Auto"
+                VerticalScrollBarVisibility="Auto"
+                IsScrollChainingEnabled="False">
+    <ScrollViewer.GestureRecognizers>
+      <ScrollGestureRecognizer CanHorizontallyScroll="True" CanVerticallyScroll="True"/>
+    </ScrollViewer.GestureRecognizers>
+    <controls:PageColumn x:Name="Column" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+  </ScrollViewer>
+</UserControl>

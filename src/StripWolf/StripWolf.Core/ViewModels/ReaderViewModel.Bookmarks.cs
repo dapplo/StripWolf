@@ -67,10 +67,16 @@ public partial class ReaderViewModel
     public string ToggleBookmarkText => string.Format(CultureInfo.CurrentCulture,
         IsPageBookmarked ? Loc.Instance.BookmarkRemovePage : Loc.Instance.BookmarkAddPage, ToDisplayPageNumber(MarkedPage ?? CurrentPage));
 
-    private int? MarkedPage => OwnBookmarks.FirstOrDefault(bookmark => bookmark.PageIndex == CurrentPage
-        || (IsTwoPageMode && RightPageImage is not null && bookmark.PageIndex == CurrentPage + 1))?.PageIndex;
+    private int? MarkedPage
+    {
+        get
+        {
+            var spread = GetCurrentSpread();
+            return OwnBookmarks.FirstOrDefault(bookmark => spread.Contains(bookmark.PageIndex))?.PageIndex;
+        }
+    }
 
-    /// <summary>Another page shows</summary>
+    /// <summary>Another page shows, or other pages belong together</summary>
     private void RefreshBookmarkState()
     {
         OnPropertyChanged(nameof(IsPageBookmarked));

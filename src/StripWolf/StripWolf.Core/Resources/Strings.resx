@@ -826,6 +826,30 @@
   <data name="SkipExternalDeleteConfirmationDisabled" xml:space="preserve">
     <value>Ask before deleting external comics</value>
   </data>
+  <data name="NextBooks" xml:space="preserve">
+    <value>Download the next books automatically</value>
+  </data>
+  <data name="NextBooksOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="NextBooksOne" xml:space="preserve">
+    <value>The next unread book</value>
+  </data>
+  <data name="NextBooksOption" xml:space="preserve">
+    <value>The next {0} unread books</value>
+  </data>
+  <data name="NextBooksDescription" xml:space="preserve">
+    <value>While you read a downloaded book from a server, the unread books after it in the series are downloaded too. A download you cancel, or a book you delete unread, is not downloaded again by itself.</value>
+  </data>
+  <data name="RemoveReadDownloadsEnabled" xml:space="preserve">
+    <value>Read downloads are removed</value>
+  </data>
+  <data name="RemoveReadDownloadsDisabled" xml:space="preserve">
+    <value>Read downloads are kept</value>
+  </data>
+  <data name="RemoveReadDownloadsDescription" xml:space="preserve">
+    <value>Removes a downloaded book from this device when you have finished it and the server knows that. Only books you finish from now on, never your own comics, favorites or books you changed on this device.</value>
+  </data>
   <data name="AllowMeteredKomgaDownloadsEnabled" xml:space="preserve">
     <value>Metered downloads allowed</value>
   </data>
@@ -2721,5 +2745,38 @@
   </data>
   <data name="HelpServerLeaveConfirm" xml:space="preserve">
     <value>The server forgets this computer. To help again you need a new code.</value>
+  </data>
+  <data name="ReadingModeContinuous" xml:space="preserve">
+    <value>Continuous scroll</value>
+  </data>
+  <data name="ReadingModeContinuousTitle" xml:space="preserve">
+    <value>Continuous scroll, for webtoons</value>
+  </data>
+  <data name="ReadingModeContinuousDescription" xml:space="preserve">
+    <value>• Continuous scroll: All pages below each other. Webtoons open this way by themselves</value>
+  </data>
+  <data name="ShowCoverAlone" xml:space="preserve">
+    <value>Two-page mode: cover alone</value>
+  </data>
+  <data name="ShowCoverAloneEnabled" xml:space="preserve">
+    <value>Cover alone</value>
+  </data>
+  <data name="ShowCoverAloneDisabled" xml:space="preserve">
+    <value>Pairs from the first page</value>
+  </data>
+  <data name="ShowCoverAloneDescription" xml:space="preserve">
+    <value>The pages side by side are then the ones that face each other in the book. If a comic has no cover page, switch this with the button beside the two-page button in the reader. Double pages in one image are always shown alone.</value>
+  </data>
+  <data name="CropWhiteBorders" xml:space="preserve">
+    <value>Hide white borders</value>
+  </data>
+  <data name="CropWhiteBordersEnabled" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
+  <data name="CropWhiteBordersDisabled" xml:space="preserve">
+    <value>Shown</value>
+  </data>
+  <data name="CropWhiteBordersDescription" xml:space="preserve">
+    <value>The empty light border around a page is not shown, so the page is larger on the screen. Only in the normal reading mode. The comic file is not changed.</value>
   </data>
 </root>

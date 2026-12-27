@@ -233,13 +233,19 @@ public class TrialService
     /// </summary>
     public async Task<bool> CanDownloadKomgaAsync()
     {
-        if (IsUnlimitedUnlocked) return true;
+        return await GetRemainingKomgaDownloadsAsync() > 0;
+    }
+
+    /// <summary>
+    /// How many more Komga downloads fit in the library (int.MaxValue without the trial limit)
+    /// </summary>
+    public async Task<int> GetRemainingKomgaDownloadsAsync()
+    {
+        if (IsUnlimitedUnlocked) return int.MaxValue;
 
         // Count how many Komga-sourced comics currently exist in the library
         var comics = await _databaseService.GetComicsAsync();
-        var currentCount = comics.Count(c => c.Source == ComicSource.Server);
-
-        return currentCount < MaxTrialLimit;
+        return Math.Max(0, MaxTrialLimit - comics.Count(c => c.Source == ComicSource.Server));
     }
 
     /// <summary>

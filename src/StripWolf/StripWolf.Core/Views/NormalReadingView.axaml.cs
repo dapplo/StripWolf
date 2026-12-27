@@ -187,10 +187,15 @@ public partial class NormalReadingView : UserControl
         {
             if (vm.RightPageImage != null)
             {
-                rightPageSize = vm.GetDisplayPageSize(vm.RightPageImage);
-                // We assume pages have similar heights for fitting logic
-                contentWidth = pageSize.Width + rightPageSize.Value.Width + 4; // 4 is margin
-                contentHeight = Math.Max(pageSize.Height, rightPageSize.Value.Height);
+                // Side by side both pages are equally high, also when they were scanned or cut (white borders) differently
+                var right = vm.GetDisplayPageSize(vm.RightPageImage);
+                contentHeight = Math.Max(pageSize.Height, right.Height);
+                pageSize *= contentHeight / Math.Max(1, pageSize.Height);
+                right *= contentHeight / Math.Max(1, right.Height);
+                rightPageSize = right;
+                contentWidth = pageSize.Width + right.Width;
+                // The space between them is the same at every scale
+                availableWidth = Math.Max(1, availableWidth - 4);
             }
         }
 

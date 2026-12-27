@@ -40,6 +40,8 @@ public record ReadingModeOption(ReadingMode Value, string DisplayName);
 public record ReadingDirectionModeOption(ReadingDirectionMode Value, string DisplayName);
 public record HandednessOption(Handedness Value, string DisplayName);
 public record KeepScreenOnOption(int Minutes, string DisplayName);
+
+public record NextBooksOption(int Books, string DisplayName);
 public record AppThemeOption(AppThemePreference Value, string DisplayName);
 public record EpubConversionThemeOption(EpubConversionTheme Value, string DisplayName);
 public record EpubOutputResolutionOption(EpubOutputResolution Value, string DisplayName);
@@ -297,6 +299,12 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _skipAdvertisementPages;
 
     [ObservableProperty]
+    private bool _showCoverAlone = true;
+
+    [ObservableProperty]
+    private bool _cropWhiteBorders;
+
+    [ObservableProperty]
     private bool _skipServerMarkedPages;
 
     [ObservableProperty]
@@ -377,6 +385,12 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _allowMeteredKomgaDownloads;
 
     [ObservableProperty]
+    private NextBooksOption? _selectedNextBooksOption;
+
+    [ObservableProperty]
+    private bool _removeReadDownloads;
+
+    [ObservableProperty]
     private int _selectedKomgaSeriesPageSize = 20;
 
     [ObservableProperty]
@@ -398,11 +412,13 @@ public partial class SettingsViewModel : ViewModelBase
         SupportsGuidedReading
             ? [
                 new(ReadingMode.Normal, Loc.Instance.ReadingModeNormal),
+                new(ReadingMode.Continuous, Loc.Instance.ReadingModeContinuous),
                 new(ReadingMode.Zoomed, Loc.Instance.ReadingModeZoomed),
                 new(ReadingMode.Guided, Loc.Instance.ReadingModeGuided)
               ]
             : [
                 new(ReadingMode.Normal, Loc.Instance.ReadingModeNormal),
+                new(ReadingMode.Continuous, Loc.Instance.ReadingModeContinuous),
                 new(ReadingMode.Zoomed, Loc.Instance.ReadingModeZoomed)
               ];
     
@@ -428,6 +444,22 @@ public partial class SettingsViewModel : ViewModelBase
         new(60, string.Format(Loc.Instance.KeepScreenOnMinutesOption, 60)),
         new(ReaderScreenAwake.Always, Loc.Instance.KeepScreenOnAlways)
     ];
+
+    /// <summary>
+    /// How many unread books after the one being read are kept downloaded
+    /// </summary>
+    public IReadOnlyList<NextBooksOption> AvailableNextBooksOptions =>
+    [
+        new(0, Loc.Instance.NextBooksOff),
+        new(1, Loc.Instance.NextBooksOne),
+        new(2, string.Format(Loc.Instance.NextBooksOption, 2)),
+        new(3, string.Format(Loc.Instance.NextBooksOption, 3)),
+        new(5, string.Format(Loc.Instance.NextBooksOption, 5)),
+        new(10, string.Format(Loc.Instance.NextBooksOption, 10))
+    ];
+
+    private NextBooksOption FindNextBooksOption(int books) =>
+        AvailableNextBooksOptions.LastOrDefault(o => o.Books <= books) ?? AvailableNextBooksOptions[0];
 
     /// <summary>
     /// The option for a stored number of minutes; a value from an edited settings file picks the next longer option
@@ -823,6 +855,8 @@ public partial class SettingsViewModel : ViewModelBase
         DimOutsidePanel = _appSettings.DimOutsidePanel;
         GuidedReadingForPanelData = _appSettings.GuidedReadingForPanelData;
         SkipAdvertisementPages = _appSettings.SkipAdvertisementPages;
+        ShowCoverAlone = _appSettings.ShowCoverAlone;
+        CropWhiteBorders = _appSettings.CropWhiteBorders;
         SkipServerMarkedPages = _appSettings.SkipServerMarkedPages;
         ShowCoversAs3DBooks = _appSettings.ShowCoversAs3DBooks;
         SelectedEpubConversionThemeOption = AvailableEpubConversionThemes.FirstOrDefault(o => o.Value == _appSettings.EpubConversionTheme) ?? AvailableEpubConversionThemes[0];
@@ -839,6 +873,8 @@ public partial class SettingsViewModel : ViewModelBase
         MetronApiToken = _appSettings.CatalogueKeys.MetronApiToken;
         SelectedKomgaParallelDownloads = Math.Max(1, _appSettings.KomgaParallelDownloads);
         AllowMeteredKomgaDownloads = _appSettings.AllowMeteredKomgaDownloads;
+        SelectedNextBooksOption = FindNextBooksOption(_appSettings.NextBooksToDownload);
+        RemoveReadDownloads = _appSettings.RemoveReadDownloadsSince is not null;
         SelectedKomgaSeriesPageSize = Math.Max(1, _appSettings.KomgaSeriesPageSize);
         SelectedKomgaSearchLimit = Math.Max(1, _appSettings.KomgaSearchLimit);
         SelectedKomgaSmartListSize = Math.Max(1, _appSettings.KomgaSmartListSize);
@@ -969,6 +1005,22 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    partial void OnShowCoverAloneChanged(bool value)
+    {
+        if (_appSettings is not null)
+        {
+            UpdateSetting(s => s.ShowCoverAlone = value);
+        }
+    }
+
+    partial void OnCropWhiteBordersChanged(bool value)
+    {
+        if (_appSettings is not null)
+        {
+            UpdateSetting(s => s.CropWhiteBorders = value);
+        }
+    }
+
     partial void OnShowCoversAs3DBooksChanged(bool value)
     {
         if (_appSettings is not null)
@@ -1012,6 +1064,7 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(AvailableReadingDirectionModes));
         OnPropertyChanged(nameof(AvailableHandednessOptions));
         OnPropertyChanged(nameof(AvailableKeepScreenOnOptions));
+        OnPropertyChanged(nameof(AvailableNextBooksOptions));
         OnPropertyChanged(nameof(AvailableStartupBehaviors));
         OnPropertyChanged(nameof(AvailableAppThemes));
         OnPropertyChanged(nameof(AvailableEpubConversionThemes));
@@ -1028,6 +1081,7 @@ public partial class SettingsViewModel : ViewModelBase
             SelectedReadingDirectionModeOption = AvailableReadingDirectionModes.FirstOrDefault(o => o.Value == _appSettings.PreferredReadingDirectionMode);
             SelectedHandednessOption = AvailableHandednessOptions.FirstOrDefault(o => o.Value == _appSettings.Handedness);
             SelectedKeepScreenOnOption = FindKeepScreenOnOption(_appSettings.KeepScreenOnMinutes);
+            SelectedNextBooksOption = FindNextBooksOption(_appSettings.NextBooksToDownload);
             SelectedStartupBehaviorOption = AvailableStartupBehaviors.FirstOrDefault(o => o.Value == _appSettings.StartupBehavior);
             SelectedAppThemeOption = AvailableAppThemes.FirstOrDefault(o => o.Value == _appSettings.AppTheme);
             SelectedEpubConversionThemeOption = AvailableEpubConversionThemes.FirstOrDefault(o => o.Value == _appSettings.EpubConversionTheme);
@@ -1165,6 +1219,23 @@ public partial class SettingsViewModel : ViewModelBase
         if (_appSettings is not null)
         {
             UpdateSetting(s => s.AllowMeteredKomgaDownloads = value);
+        }
+    }
+
+    partial void OnSelectedNextBooksOptionChanged(NextBooksOption? value)
+    {
+        if (value is not null && _appSettings is not null)
+        {
+            UpdateSetting(s => s.NextBooksToDownload = value.Books);
+        }
+    }
+
+    partial void OnRemoveReadDownloadsChanged(bool value)
+    {
+        if (_appSettings is not null)
+        {
+            // Also called while the settings are loaded: the time it was switched on stays
+            UpdateSetting(s => s.RemoveReadDownloadsSince = value ? s.RemoveReadDownloadsSince ?? DateTime.UtcNow : null);
         }
     }
 

@@ -17,6 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -25,8 +26,10 @@ using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StripWolf.Core.Models;
+using StripWolf.Core.Reading;
 using StripWolf.Core.Resources;
 using StripWolf.Core.Services;
+using NormalizedRect = StripWolf.Core.Editing.NormalizedRect;
 
 namespace StripWolf.Core.ViewModels;
 
@@ -92,11 +95,7 @@ public partial class ReaderViewModel : ViewModelBase
             }
             if (SetProperty(ref _currentPage, value))
             {
-                OnPropertyChanged(nameof(HasPreviousPage));
-                OnPropertyChanged(nameof(HasNextPage));
-                OnPropertyChanged(nameof(PageDisplay));
-                OnPropertyChanged(nameof(IsFirstPage));
-                OnPropertyChanged(nameof(IsLastPage));
+                NotifyPagePosition();
                 OnCurrentPageChanged(value);
             }
         }
@@ -172,8 +171,13 @@ public partial class ReaderViewModel : ViewModelBase
     private static readonly SemaphoreSlim PrefetchDecodeSemaphore = new(1, 1);
     private CancellationTokenSource? _prefetchCts;
 
-    // Original (file) size of pages which were decoded smaller than their native resolution
-    private readonly ConditionalWeakTable<Bitmap, StrongBox<Avalonia.Size>> _originalPageSizes = new();
+    // How the page bitmaps were made: a page can be decoded smaller than its native resolution, and without its white border
+    private readonly ConditionalWeakTable<Bitmap, PageBitmapInfo> _pageBitmapInfos = new();
+
+    /// <param name="Size">The size of what is shown at the native resolution of the file</param>
+    /// <param name="IsDownscaled">Decoded at screen resolution, smaller than the file</param>
+    /// <param name="IsCropped">Shown without the white border</param>
+    private sealed record PageBitmapInfo(Avalonia.Size Size, bool IsDownscaled, bool IsCropped);
     private bool _isUpgradingResolution;
 
     /// <summary>
@@ -183,13 +187,13 @@ public partial class ReaderViewModel : ViewModelBase
     public bool IsReplacingPageResolution { get; private set; }
 
     // Pre-decoded bitmap cache for instant page display without loading bar.
-    // Each entry remembers the decode target it was made for, so a page prepared for single-page mode is never
+    // Each entry remembers how it was decoded, so a page prepared for single-page mode is never
     // shown in two-page mode (or after a zoom/stretch change) at the wrong resolution.
     private readonly Dictionary<int, PrefetchedBitmap> _bitmapPrefetchCache = new();
     private readonly object _bitmapPrefetchLock = new();
     private int _prefetchAnchorPage;
 
-    private readonly record struct PrefetchedBitmap(Bitmap Bitmap, DecodeTarget? Target);
+    private readonly record struct PrefetchedBitmap(Bitmap Bitmap, PageDecode Decode);
 
     // Image quality setting, read when a comic is opened
     private ReaderImageQuality _imageQuality = ReaderImageQuality.High;
@@ -203,12 +207,12 @@ public partial class ReaderViewModel : ViewModelBase
     private HashSet<int> _serverSkippedPages = [];
     private HashSet<int> _skippedPages = [];
 
-    public bool HasPreviousPage => CanMoveWithinBounds(-GetNavigationDirectionSign());
+    public bool HasPreviousPage => FindNeighbourPage(-1) >= 0;
     public bool HasNextPage =>
-        CanMoveWithinBounds(GetNavigationDirectionSign()) ||
+        FindNeighbourPage(1) >= 0 ||
         (GetNavigationDirectionSign() > 0 && Comic is not null && HasPendingEpubConversion && CurrentPage >= Comic.PageCount - 1);
-    public bool IsFirstPage => Comic is null || Comic.PageCount <= 0 || CurrentPage == GetReadingStartPageIndex();
-    public bool IsLastPage => Comic is not null && Comic.PageCount > 0 && !HasPendingEpubConversion && CurrentPage == GetReadingEndPageIndex();
+    public bool IsFirstPage => Comic is null || Comic.PageCount <= 0 || GetCurrentSpread().Contains(GetReadingStartPageIndex());
+    public bool IsLastPage => Comic is not null && Comic.PageCount > 0 && !HasPendingEpubConversion && GetCurrentSpread().Contains(GetReadingEndPageIndex());
 
     [ObservableProperty]
     private ComicInfo? _comicInfo;
@@ -282,21 +286,28 @@ public partial class ReaderViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsZoomedMode))]
     [NotifyPropertyChangedFor(nameof(IsGuidedMode))]
     [NotifyPropertyChangedFor(nameof(IsNormalMode))]
+    [NotifyPropertyChangedFor(nameof(IsContinuousMode))]
+    [NotifyPropertyChangedFor(nameof(UsesHandedness))]
     [NotifyPropertyChangedFor(nameof(CanUseTwoPageMode))]
     [NotifyPropertyChangedFor(nameof(NextReadingModeIcon))]
     private ReadingMode _readingMode = ReadingMode.Normal;
 
-    partial void OnReadingModeChanged(ReadingMode value)
+    partial void OnReadingModeChanged(ReadingMode oldValue, ReadingMode newValue)
     {
         // Reset zoom and stretch when switching modes
         ZoomLevel = 1.0;
-        if (value == ReadingMode.Normal)
+        if (newValue == ReadingMode.Normal)
         {
             StretchMode = StretchMode.FitPage;
         }
+        else
+        {
+            // Two pages side by side are for the normal mode only
+            IsTwoPageMode = false;
+        }
 
         // Clear panel info when leaving guided mode
-        if (value != ReadingMode.Guided)
+        if (newValue != ReadingMode.Guided)
         {
             PanelFix = null;
             ShowGuidedReadingHint = false;
@@ -306,6 +317,13 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         OnDecodeRequirementsChanged();
+
+        // The column has its own page bitmaps, and the other modes show the whole page
+        if (IsCroppingBorders || oldValue == ReadingMode.Continuous || newValue == ReadingMode.Continuous)
+        {
+            ContinuousLayoutChanged?.Invoke(this, EventArgs.Empty);
+            ReloadPages();
+        }
     }
 
     partial void OnSelectedReadingDirectionModeOptionChanged(ReadingDirectionModeOption? value)
@@ -437,15 +455,16 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         var current = CurrentPageImage;
-        if (current is null || !_originalPageSizes.TryGetValue(current, out var originalSize))
+        if (current is null || !IsDownscaled(current))
         {
             return;
         }
 
-        var target = GetDecodeTarget();
+        var originalSize = GetDisplayPageSize(current);
+        var target = GetDecodeTarget(CurrentPage);
         if (target is { } decodeTarget)
         {
-            var neededWidth = originalSize.Value.Width * Math.Min(1, decodeTarget.GetScale((int)originalSize.Value.Width, (int)originalSize.Value.Height));
+            var neededWidth = originalSize.Width * Math.Min(1, decodeTarget.GetScale(originalSize.Width, originalSize.Height));
             if (neededWidth <= current.PixelSize.Width * 1.05)
             {
                 // The current bitmap is still good enough for the new size
@@ -459,6 +478,9 @@ public partial class ReaderViewModel : ViewModelBase
     public bool IsNormalMode => ReadingMode == ReadingMode.Normal;
     public bool IsZoomedMode => ReadingMode == ReadingMode.Zoomed;
     public bool IsGuidedMode => ReadingMode == ReadingMode.Guided;
+
+    /// <summary>The overview and the zoomed area can change sides</summary>
+    public bool UsesHandedness => ReadingMode is ReadingMode.Zoomed or ReadingMode.Guided;
 
     public bool CanUseTwoPageMode => ReadingMode == ReadingMode.Normal;
     public bool IsOverviewOnLeft => Handedness == Handedness.RightHanded;
@@ -478,12 +500,14 @@ public partial class ReaderViewModel : ViewModelBase
         ReadingMode.Normal => "◫",
         ReadingMode.Zoomed => "⌕",
         ReadingMode.Guided => "▦",
+        ReadingMode.Continuous => "↕",
         _ => "◫"
     };
 
     public string NextReadingModeIcon => ReadingMode switch
     {
-        ReadingMode.Normal => "⌕",
+        ReadingMode.Normal => "↕",
+        ReadingMode.Continuous => "⌕",
         ReadingMode.Zoomed => "▦",
         ReadingMode.Guided => "◫",
         _ => "⌕"
@@ -495,17 +519,15 @@ public partial class ReaderViewModel : ViewModelBase
         {
             if (Comic is null) return "";
             if (Comic.PageCount <= 0) return HasPendingEpubConversion ? "Preparing..." : "0 / 0";
-            var currentDisplayPage = ToDisplayPageNumber(CurrentPage);
-            if (IsTwoPageMode)
+            var spread = GetCurrentSpread();
+            var firstPage = spread.FirstRead(backwards: GetNavigationDirectionSign() < 0);
+            var currentDisplayPage = ToDisplayPageNumber(firstPage);
+            if (spread.Right is { } right)
             {
-                var secondPageIndex = CurrentPage + GetNavigationDirectionSign();
-                if (secondPageIndex >= 0 && secondPageIndex < Comic.PageCount)
-                {
-                    var secondDisplayPage = ToDisplayPageNumber(secondPageIndex);
-                    return HasPendingEpubConversion
-                        ? $"{currentDisplayPage}-{secondDisplayPage} / {Comic.PageCount}+"
-                        : $"{currentDisplayPage}-{secondDisplayPage} / {Comic.PageCount}";
-                }
+                var secondDisplayPage = ToDisplayPageNumber(firstPage == right ? spread.Left : right);
+                return HasPendingEpubConversion
+                    ? $"{currentDisplayPage}-{secondDisplayPage} / {Comic.PageCount}+"
+                    : $"{currentDisplayPage}-{secondDisplayPage} / {Comic.PageCount}";
             }
 
             return HasPendingEpubConversion
@@ -670,6 +692,7 @@ public partial class ReaderViewModel : ViewModelBase
     private async Task LoadPageTypesAsync(bool skipAdvertisements, bool skipServerMarkedPages)
     {
         _comicInfoPageTypes = [];
+        ResetPageLayout();
         _skipAdvertisementPages = skipAdvertisements;
         _serverSkippedPages = skipServerMarkedPages && Comic is { Source: ComicSource.Server }
             ? ServerSkippedPageList.Parse(Comic.ServerSkippedPages)
@@ -686,6 +709,7 @@ public partial class ReaderViewModel : ViewModelBase
             try
             {
                 ComicInfo ??= await _libraryService.GetComicInfoAsync(comic);
+                SetPageHints(ComicInfo?.Pages ?? [], comic.PageCount);
                 foreach (var page in ComicInfo?.Pages ?? [])
                 {
                     if (page.Type is { } type && page.Image >= 0 && page.Image < comic.PageCount)
@@ -748,11 +772,8 @@ public partial class ReaderViewModel : ViewModelBase
         skipped.UnionWith(_serverSkippedPages.Where(index => index < pageCount));
         // Never skip everything
         _skippedPages = skipped.Count < pageCount ? skipped : [];
-        OnPropertyChanged(nameof(HasPreviousPage));
-        OnPropertyChanged(nameof(HasNextPage));
-        OnPropertyChanged(nameof(IsFirstPage));
-        OnPropertyChanged(nameof(IsLastPage));
         OnPropertyChanged(nameof(CanAdvanceOrShowEndChoices));
+        OnPageLayoutChanged();
     }
 
     /// <summary>
@@ -800,17 +821,6 @@ public partial class ReaderViewModel : ViewModelBase
     /// </summary>
     private static bool IsWholePageType(ComicPageType type) => type is ComicPageType.FrontCover or ComicPageType.InnerCover or
         ComicPageType.BackCover or ComicPageType.Advertisement or ComicPageType.Preview or ComicPageType.Roundup or ComicPageType.Deleted;
-
-    private bool CanMoveWithinBounds(int delta)
-    {
-        if (Comic is null || Comic.PageCount <= 0)
-        {
-            return false;
-        }
-
-        var target = CurrentPage + delta;
-        return target >= 0 && target < Comic.PageCount && SkipHiddenPages(target, Math.Sign(delta)) >= 0;
-    }
 
     private int ToDisplayPageNumber(int pageIndex)
     {
@@ -866,6 +876,7 @@ public partial class ReaderViewModel : ViewModelBase
     private async Task ResolveAutomaticReadingDirectionAsync()
     {
         _detectedReadingDirectionMode = null;
+        _isWebtoonSeries = false;
         var comic = Comic;
         if (comic is null || SelectedReadingDirectionModeOption?.Value != ReadingDirectionMode.Automatic)
         {
@@ -888,6 +899,7 @@ public partial class ReaderViewModel : ViewModelBase
                     {
                         var series = await seriesTask;
                         _detectedReadingDirectionMode = ParseDirectionValue(series?.Metadata?.ReadingDirection);
+                        _isWebtoonSeries = string.Equals(series?.Metadata?.ReadingDirection, "WEBTOON", StringComparison.OrdinalIgnoreCase);
                     }
                     else
                     {
@@ -1085,6 +1097,9 @@ public partial class ReaderViewModel : ViewModelBase
         ReaderStatusMessage = null;
 
         ReplacePageImages(null, null, null);
+        ResetPageLayout();
+        // The column is empty without a comic: its page bitmaps go
+        ContinuousLayoutChanged?.Invoke(this, EventArgs.Empty);
 
         CurrentPagePanels = null;
         CurrentPanel = null;
@@ -1154,8 +1169,7 @@ public partial class ReaderViewModel : ViewModelBase
             _comicReaderService.ClearCache();
             if (_pageLoadError is not null)
             {
-                _lastLoadedPageIndex = -1;
-                _ = LoadPageAsync();
+                ReloadPages();
             }
         });
     }
@@ -1234,6 +1248,8 @@ public partial class ReaderViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsFirstPage));
         OnPropertyChanged(nameof(IsLastPage));
         OnPropertyChanged(nameof(CanAdvanceOrShowEndChoices));
+        // More pages: the last one can have a neighbour now
+        OnPageLayoutChanged();
     }
 
     private void InvalidateReaderSourceIfChanged(string previousReadPath)
@@ -1247,6 +1263,7 @@ public partial class ReaderViewModel : ViewModelBase
         _comicReaderService.ClearCache();
         ClearBitmapPrefetchCache();
         _lastLoadedPageIndex = -1;
+        _shownSpread = null;
         _ = LoadPageAsync();
     }
 
@@ -1380,6 +1397,8 @@ public partial class ReaderViewModel : ViewModelBase
             Handedness = settings.Handedness;
             DimOutsidePanel = settings.DimOutsidePanel;
             _imageQuality = settings.ReaderImageQuality;
+            IsCoverAlone = settings.ShowCoverAlone;
+            IsCroppingBorders = settings.CropWhiteBorders;
             SelectedReadingDirectionModeOption = AvailableReadingDirectionModes.FirstOrDefault(o => o.Value == settings.PreferredReadingDirectionMode) ?? AvailableReadingDirectionModes[0];
             ZoomRegion = new ZoomRegion { Size = settings.DefaultZoomRegionSize };
             if (!_isInReader)
@@ -1481,6 +1500,8 @@ public partial class ReaderViewModel : ViewModelBase
                 await LoadPageTypesAsync(settings.SkipAdvertisementPages, settings.SkipServerMarkedPages);
                 await LoadBookmarksAsync();
                 if (cancellationToken.IsCancellationRequested) return;
+                await ApplyWebtoonAsync();
+                if (cancellationToken.IsCancellationRequested) return;
 
                 if (Comic.PageCount <= 0)
                 {
@@ -1507,12 +1528,9 @@ public partial class ReaderViewModel : ViewModelBase
                     var visible = SkipHiddenPages(_currentPage, GetNavigationDirectionSign());
                     _currentPage = visible >= 0 ? visible : GetReadingEndPageIndex();
                 }
+                _scrolledToPage = -1;
                 OnPropertyChanged(nameof(CurrentPage));
-                OnPropertyChanged(nameof(HasPreviousPage));
-                OnPropertyChanged(nameof(HasNextPage));
-                OnPropertyChanged(nameof(PageDisplay));
-                OnPropertyChanged(nameof(IsFirstPage));
-                OnPropertyChanged(nameof(IsLastPage));
+                NotifyPagePosition();
                 IsComicShown = true;
                 await LoadPageAsync(debounce: false);
                 if (cancellationToken.IsCancellationRequested) return;
@@ -1660,7 +1678,8 @@ public partial class ReaderViewModel : ViewModelBase
         _isLoadingPage = true;
         try
         {
-            while (_lastLoadedPageIndex != CurrentPage)
+            await EnsurePageSizesAsync();
+            while (_lastLoadedPageIndex != CurrentPage || (IsTwoPageMode && _shownSpread != GetCurrentSpread()))
             {
                 if (ct.IsCancellationRequested) return;
 
@@ -1680,10 +1699,30 @@ public partial class ReaderViewModel : ViewModelBase
                     return;
                 }
 
+                if (IsContinuousMode && PanelFix is null)
+                {
+                    // The pages are in the column of the view, it only has to go there when it didn't scroll there itself
+                    ReplacePageImages(null, null, null);
+                    if (_scrolledToPage != pageIndex)
+                    {
+                        ContinuousPageRequested?.Invoke(this, pageIndex);
+                    }
+
+                    _lastLoadedPageIndex = pageIndex;
+                    _appEventsService.RaisePageRead();
+                    continue;
+                }
+
+                var spread = GetCurrentSpread();
+                if (_shownSpread == spread && CurrentPageImage is not null)
+                {
+                    // The other page of the two on the screen
+                    _lastLoadedPageIndex = pageIndex;
+                    continue;
+                }
+
                 // Only show the loading indicator when the bitmap(s) are not already pre-decoded
-                bool hasPrefetchedBitmap = IsTwoPageMode
-                    ? HasPrefetchedBitmap(pageIndex) && (pageIndex + 1 >= Comic.PageCount || HasPrefetchedBitmap(pageIndex + 1))
-                    : HasPrefetchedBitmap(pageIndex);
+                bool hasPrefetchedBitmap = spread.Pages.All(HasPrefetchedBitmap);
 
                 if (!hasPrefetchedBitmap)
                 {
@@ -1702,14 +1741,13 @@ public partial class ReaderViewModel : ViewModelBase
 
                         // Load in parallel but with cancellation support
                         // Pages of a prefetched spread are used as they are
-                        var decodeTarget = GetDecodeTarget();
-                        var leftTask = TakePrefetchedBitmap(pageIndex) is { } prefetchedLeft
+                        var leftTask = TakePrefetchedBitmap(spread.Left) is { } prefetchedLeft
                             ? Task.FromResult<Bitmap?>(prefetchedLeft)
-                            : LoadBitmapAsync(readPath, pageIndex, ct, decodeTarget);
-                        var rightTask = pageIndex + 1 < Comic.PageCount
-                            ? TakePrefetchedBitmap(pageIndex + 1) is { } prefetchedRight
+                            : LoadBitmapAsync(readPath, spread.Left, ct, GetPageDecode(spread.Left));
+                        var rightTask = spread.Right is { } right
+                            ? TakePrefetchedBitmap(right) is { } prefetchedRight
                                 ? Task.FromResult<Bitmap?>(prefetchedRight)
-                                : LoadBitmapAsync(readPath, pageIndex + 1, ct, decodeTarget)
+                                : LoadBitmapAsync(readPath, right, ct, GetPageDecode(right))
                             : Task.FromResult<Bitmap?>(null);
 
                         Bitmap? newLeftBitmap = null;
@@ -1735,6 +1773,14 @@ public partial class ReaderViewModel : ViewModelBase
                             return;
                         }
 
+                        if (pageIndex == CurrentPage && spread != GetCurrentSpread())
+                        {
+                            // Decoding showed that one of them is a double page in one image (a PDF tells no sizes before)
+                            newLeftBitmap?.Dispose();
+                            newRightBitmap?.Dispose();
+                            continue;
+                        }
+
                         // CurrentPageImage is the left page as well, used by the size calculations of the views
                         ReplacePageImages(newLeftBitmap, newLeftBitmap, newRightBitmap);
                     }
@@ -1752,7 +1798,7 @@ public partial class ReaderViewModel : ViewModelBase
                             }
                             else
                             {
-                                newBitmap = await LoadBitmapAsync(GetActiveReadPath(), pageIndex, ct, GetDecodeTarget());
+                                newBitmap = await LoadBitmapAsync(GetActiveReadPath(), pageIndex, ct, GetPageDecode(pageIndex));
                             }
                         }
                         else if (ReadingMode == ReadingMode.Guided)
@@ -1785,6 +1831,7 @@ public partial class ReaderViewModel : ViewModelBase
                     }
 
                     _lastLoadedPageIndex = pageIndex;
+                    _shownSpread = spread;
                     _appEventsService.RaisePageRead();
 
                     // A page which failed before must not leave its error on the pages which load fine
@@ -1802,11 +1849,15 @@ public partial class ReaderViewModel : ViewModelBase
                 }
                 catch (Exception ex)
                 {
-                    if (ex is not OperationCanceledException && !ct.IsCancellationRequested)
+                    if (ct.IsCancellationRequested)
                     {
-                        ErrorMessage = _pageLoadError = string.Format(Resources.Loc.Instance.ReaderErrorLoadPage, ex.Message);
+                        // A newer load took over, it must not find this page marked as loaded
+                        return;
                     }
+
+                    ErrorMessage = _pageLoadError = string.Format(Resources.Loc.Instance.ReaderErrorLoadPage, ex.Message);
                     _lastLoadedPageIndex = pageIndex; // Prevent infinite loop on error
+                    _shownSpread = spread;
                 }
                 finally
                 {
@@ -1824,7 +1875,10 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         // Prefetch adjacent pages in the background so the next navigation is instant
-        PrefetchAdjacentPages(CurrentPage);
+        if (!IsContinuousMode)
+        {
+            PrefetchAdjacentPages(CurrentPage);
+        }
     }
 
     private async Task EnsureEpubPagesAvailableAsync(int requestedPageIndex)
@@ -1849,6 +1903,7 @@ public partial class ReaderViewModel : ViewModelBase
         _screenAwake.OnReadingActivity();
         // The page editor belongs to the page that was shown
         PanelFix = null;
+        _scrolledToPage = _isPageFromScrolling ? value : -1;
         RefreshBookmarkState();
 
         if (ReadingMode == ReadingMode.Guided && CurrentPagePanels is not null && CurrentPagePanels.PageIndex != value)
@@ -1876,11 +1931,8 @@ public partial class ReaderViewModel : ViewModelBase
         // Force a reload of the current page when switching modes to avoid black screen.
         // Also when a load is in progress: LoadPageAsync cancels it and starts over, previously the switch was
         // ignored in that case and the view kept showing the wrong layout.
-        if (Comic is not null)
-        {
-            _lastLoadedPageIndex = -1;
-            _ = LoadPageAsync();
-        }
+        NotifyPagePosition();
+        ReloadPages();
     }
 
     /// <summary>
@@ -1953,15 +2005,7 @@ public partial class ReaderViewModel : ViewModelBase
             return Task.CompletedTask;
         }
 
-        var step = IsTwoPageMode ? 2 : 1;
-        var delta = -GetNavigationDirectionSign() * step;
-        var targetPage = SkipHiddenPages(Math.Max(0, Math.Min(Comic!.PageCount - 1, CurrentPage + delta)), Math.Sign(delta));
-        if (targetPage < 0 || targetPage == CurrentPage)
-        {
-            return Task.CompletedTask;
-        }
-
-        CurrentPage = targetPage;
+        CurrentPage = FindNeighbourPage(-1);
         return Task.CompletedTask;
     }
 
@@ -1973,13 +2017,13 @@ public partial class ReaderViewModel : ViewModelBase
             return;
         }
 
-        var step = IsTwoPageMode ? 2 : 1;
-        var delta = GetNavigationDirectionSign() * step;
-        if (delta > 0 && HasPendingEpubConversion && CurrentPage >= Comic.PageCount - 1)
+        var spread = GetCurrentSpread();
+        if (GetNavigationDirectionSign() > 0 && HasPendingEpubConversion && spread.Contains(Comic.PageCount - 1))
         {
             ReaderStatusMessage = Resources.Loc.Instance.ReaderPreparingNextPage;
-            await EnsureEpubPagesAvailableAsync(CurrentPage + 1);
-            if (CurrentPage >= Comic.PageCount - 1)
+            await EnsureEpubPagesAvailableAsync(Comic.PageCount);
+            // In two-page mode the next page can also have taken the empty place beside the last one
+            if (GetCurrentSpread() != spread || spread.Contains(Comic.PageCount - 1))
             {
                 return;
             }
@@ -1995,17 +2039,10 @@ public partial class ReaderViewModel : ViewModelBase
             return;
         }
 
-        var targetPage = SkipHiddenPages(Math.Max(0, Math.Min(Comic.PageCount - 1, CurrentPage + delta)), Math.Sign(delta));
-        if (targetPage < 0 || targetPage == CurrentPage)
+        if (FindNeighbourPage(1) is >= 0 and var targetPage)
         {
-            if (IsLastPage)
-            {
-                await ShowEndOfComicOptionsAsync();
-            }
-            return;
+            CurrentPage = targetPage;
         }
-
-        CurrentPage = targetPage;
     }
 
     [RelayCommand]
@@ -2201,7 +2238,8 @@ public partial class ReaderViewModel : ViewModelBase
         {
             return;
         }
-        var currentPage = CurrentPage;
+        // Of the last two pages side by side the last one counts, it says that the comic was read to the end
+        var currentPage = IsTwoPageMode && IsLastPage ? GetReadingEndPageIndex() : CurrentPage;
 
         var oldCts = Interlocked.Exchange(ref _saveProgressCts, forceImmediate ? null : new CancellationTokenSource());
         if (oldCts is not null)
@@ -2256,12 +2294,9 @@ public partial class ReaderViewModel : ViewModelBase
 
             _isLoadingPage = true;
             _currentPage = Math.Max(0, Math.Min(syncedPage, Comic.PageCount - 1));
+            _scrolledToPage = -1;
             OnPropertyChanged(nameof(CurrentPage));
-            OnPropertyChanged(nameof(HasPreviousPage));
-            OnPropertyChanged(nameof(HasNextPage));
-            OnPropertyChanged(nameof(PageDisplay));
-            OnPropertyChanged(nameof(IsFirstPage));
-            OnPropertyChanged(nameof(IsLastPage));
+            NotifyPagePosition();
             await LoadPageAsync();
         }
         finally
@@ -2282,25 +2317,20 @@ public partial class ReaderViewModel : ViewModelBase
     #region Reading Mode Methods
 
     /// <summary>
-    /// Cycle through reading modes (Normal -> Zoomed -> Guided -> Normal)
+    /// Cycle through reading modes (Normal -> Continuous -> Zoomed -> Guided -> Normal)
     /// </summary>
     [RelayCommand]
     private async Task CycleReadingModeAsync()
     {
         ReadingMode = NormalizeReadingMode(ReadingMode switch
         {
-            ReadingMode.Normal => ReadingMode.Zoomed,
+            ReadingMode.Normal => ReadingMode.Continuous,
+            ReadingMode.Continuous => ReadingMode.Zoomed,
             ReadingMode.Zoomed when IsGuidedReadingAvailable => ReadingMode.Guided,
             ReadingMode.Zoomed => ReadingMode.Normal,
             ReadingMode.Guided => ReadingMode.Normal,
             _ => ReadingMode.Normal
         });
-
-        // Disable two-page mode when switching to zoomed or guided
-        if (!IsNormalMode && IsTwoPageMode)
-        {
-            IsTwoPageMode = false;
-        }
 
         // If switching to guided mode, detect panels
         if (ReadingMode == ReadingMode.Guided && Comic is not null)
@@ -2323,17 +2353,17 @@ public partial class ReaderViewModel : ViewModelBase
     {
         ReadingMode = ReadingMode.Normal;
 
-        // Disable two-page mode when switching to zoomed or guided
-        if (!IsNormalMode && IsTwoPageMode)
-        {
-            IsTwoPageMode = false;
-        }
-
         // Notify properties that depend on reading mode
         OnPropertyChanged(nameof(HasPreviousPanel));
         OnPropertyChanged(nameof(HasNextPanel));
         OnPropertyChanged(nameof(CurrentPanelDisplay));
     }
+
+    /// <summary>
+    /// Set reading mode to continuous scrolling
+    /// </summary>
+    [RelayCommand]
+    private void SetContinuousMode() => ReadingMode = ReadingMode.Continuous;
 
     /// <summary>
     /// Set reading mode to Zoomed
@@ -2342,12 +2372,6 @@ public partial class ReaderViewModel : ViewModelBase
     private void SetZoomedMode()
     {
         ReadingMode = ReadingMode.Zoomed;
-
-        // Disable two-page mode when switching to zoomed or guided
-        if (!IsNormalMode && IsTwoPageMode)
-        {
-            IsTwoPageMode = false;
-        }
 
         // Notify properties that depend on reading mode
         OnPropertyChanged(nameof(HasPreviousPanel));
@@ -2367,12 +2391,6 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         ReadingMode = ReadingMode.Guided;
-
-        // Disable two-page mode when switching to zoomed or guided
-        if (!IsNormalMode && IsTwoPageMode)
-        {
-            IsTwoPageMode = false;
-        }
 
         // If switching to guided mode, detect panels
         if (Comic is not null)
@@ -2401,12 +2419,6 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         ReadingMode = mode;
-
-        // Disable two-page mode when switching to zoomed or guided
-        if (!IsNormalMode && IsTwoPageMode)
-        {
-            IsTwoPageMode = false;
-        }
 
         // If switching to guided mode, detect panels
         if (mode == ReadingMode.Guided && Comic is not null)
@@ -2526,7 +2538,6 @@ public partial class ReaderViewModel : ViewModelBase
         {
             Logger.Info("Reader: the comic has its own panel data, opening it in guided reading");
             ReadingMode = ReadingMode.Guided;
-            IsTwoPageMode = false;
         }
     }
 
@@ -2685,11 +2696,11 @@ public partial class ReaderViewModel : ViewModelBase
         /// <summary>
         /// Scale factor (&lt;= 1 means the page is shown smaller than its native resolution)
         /// </summary>
-        public double GetScale(int pageWidth, int pageHeight)
+        public double GetScale(double pageWidth, double pageHeight)
         {
             if (pageWidth <= 0 || pageHeight <= 0) return 1;
-            double scaleX = (double)ViewportWidth / pageWidth;
-            double scaleY = (double)ViewportHeight / pageHeight;
+            double scaleX = ViewportWidth / pageWidth;
+            double scaleY = ViewportHeight / pageHeight;
             return StretchMode switch
             {
                 StretchMode.FitWidth => scaleX,
@@ -2701,10 +2712,17 @@ public partial class ReaderViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Returns the decode target for the current state, or null when the page must be decoded at full resolution
+    /// How a page is decoded: the size it is shown at (null: full resolution), and whether its white border is cut off
+    /// </summary>
+    private readonly record struct PageDecode(DecodeTarget? Target, bool Crop);
+
+    private PageDecode GetPageDecode(int pageIndex) => new(GetDecodeTarget(pageIndex), ShowsCroppedPages);
+
+    /// <summary>
+    /// Returns the decode target of a page for the current state, or null when the page must be decoded at full resolution
     /// (zoomed/guided modes magnify parts of the page, "original" shows it 1:1, and manual zoom needs the detail).
     /// </summary>
-    private DecodeTarget? GetDecodeTarget()
+    private DecodeTarget? GetDecodeTarget(int pageIndex)
     {
         if (_imageQuality == ReaderImageQuality.Original)
         {
@@ -2733,10 +2751,10 @@ public partial class ReaderViewModel : ViewModelBase
             interpolation = BitmapInterpolationMode.MediumQuality;
         }
 
-        // Two-page mode shows each page in half of the width, so each page is still decoded at (at least) the
+        // Two pages side by side are each shown in half of the width, so each page is still decoded at (at least) the
         // resolution it has on screen. It used to always decode both pages at full resolution
         // (two ~96MB bitmaps for 4000x6000 scans), on tablets, the devices two-page mode is mostly used on.
-        return new DecodeTarget(IsTwoPageMode ? Math.Max(1, width / 2) : width, height, StretchMode, interpolation);
+        return new DecodeTarget(GetSpread(pageIndex).Right is not null ? Math.Max(1, width / 2) : width, height, StretchMode, interpolation);
     }
 
     /// <summary>
@@ -2744,26 +2762,34 @@ public partial class ReaderViewModel : ViewModelBase
     /// it is decoded at screen resolution: a 4000x6000 scan otherwise takes ~96MB of native memory per bitmap,
     /// and the reader keeps the current page plus prefetched neighbours in memory.
     /// </summary>
-    private Bitmap DecodePage(Stream stream, DecodeTarget? target)
+    private (Bitmap Bitmap, PixelSize PageSize) DecodePage(Stream stream, int pageIndex, PageDecode decode)
     {
-        if (target is { } decodeTarget)
+        // Only reads the header, no pixel data is decoded. Unknown formats (e.g. AVIF/JXL) or a broken header: normal decode
+        var isSizeKnown = ImageSize.TryRead(stream, out int width, out int height);
+        stream.Position = 0;
+        var part = decode.Crop && isSizeKnown ? GetPageCrop(pageIndex, stream, width) : NormalizedRect.Full;
+        double scale = isSizeKnown && decode.Target is { } target ? target.GetScale(width * part.Width, height * part.Height) : 1;
+        var isDownscaled = scale < 0.9;
+        var bitmap = isDownscaled
+            ? Bitmap.DecodeToWidth(stream, Math.Max(1, (int)Math.Ceiling(width * scale)), decode.Target!.Value.Interpolation)
+            : new Bitmap(stream);
+        if (!isSizeKnown)
         {
-            // Only reads the header, no pixel data is decoded. Unknown formats (e.g. AVIF/JXL) or a broken header: normal decode
-            if (ImageSize.TryRead(stream, out int width, out int height))
-            {
-                double scale = decodeTarget.GetScale(width, height);
-                if (scale < 0.9)
-                {
-                    int targetWidth = Math.Max(1, (int)Math.Ceiling(width * scale));
-                    var scaledBitmap = Bitmap.DecodeToWidth(stream, targetWidth, decodeTarget.Interpolation);
-                    _originalPageSizes.AddOrUpdate(scaledBitmap, new StrongBox<Avalonia.Size>(new Avalonia.Size(width, height)));
-                    return scaledBitmap;
-                }
-            }
-            stream.Position = 0;
+            (width, height) = (bitmap.PixelSize.Width, bitmap.PixelSize.Height);
         }
 
-        return new Bitmap(stream);
+        var isCropped = part != NormalizedRect.Full;
+        if (isCropped)
+        {
+            bitmap = PageCropper.Crop(bitmap, part);
+        }
+
+        if (isDownscaled || isCropped)
+        {
+            _pageBitmapInfos.AddOrUpdate(bitmap, new PageBitmapInfo(new Avalonia.Size(width * part.Width, height * part.Height), isDownscaled, isCropped));
+        }
+
+        return (bitmap, new PixelSize(width, height));
     }
 
     /// <summary>
@@ -2772,10 +2798,12 @@ public partial class ReaderViewModel : ViewModelBase
     /// </summary>
     public Avalonia.Size GetDisplayPageSize(Bitmap bitmap)
     {
-        return _originalPageSizes.TryGetValue(bitmap, out var originalSize) ? originalSize.Value : bitmap.Size;
+        return _pageBitmapInfos.TryGetValue(bitmap, out var info) ? info.Size : bitmap.Size;
     }
 
-    private bool IsDownscaled(Bitmap? bitmap) => bitmap is not null && _originalPageSizes.TryGetValue(bitmap, out _);
+    private bool IsDownscaled(Bitmap? bitmap) => bitmap is not null && _pageBitmapInfos.TryGetValue(bitmap, out var info) && info.IsDownscaled;
+
+    private bool IsCropped(Bitmap? bitmap) => bitmap is not null && _pageBitmapInfos.TryGetValue(bitmap, out var info) && info.IsCropped;
 
     /// <summary>
     /// Reading mode, stretch mode or zoom changed: prefetched bitmaps might have the wrong resolution
@@ -2784,7 +2812,7 @@ public partial class ReaderViewModel : ViewModelBase
     private void OnDecodeRequirementsChanged()
     {
         ClearBitmapPrefetchCache();
-        if (GetDecodeTarget() is null)
+        if (GetDecodeTarget(CurrentPage) is null)
         {
             _ = ReloadCurrentPageAtFullResolutionAsync();
         }
@@ -2815,7 +2843,7 @@ public partial class ReaderViewModel : ViewModelBase
         var ct = _pageLoadingCts?.Token ?? CancellationToken.None;
         try
         {
-            var fullBitmap = await LoadBitmapAsync(GetActiveReadPath(), pageIndex, ct, decodeTarget);
+            var fullBitmap = await LoadBitmapAsync(GetActiveReadPath(), pageIndex, ct, new PageDecode(decodeTarget, ShowsCroppedPages));
             if (fullBitmap is null)
             {
                 return;
@@ -2855,7 +2883,7 @@ public partial class ReaderViewModel : ViewModelBase
     {
         var left = LeftPageImage;
         var right = RightPageImage;
-        if (_isUpgradingResolution || Comic is null || left is null || (!IsDownscaled(left) && !IsDownscaled(right)))
+        if (_isUpgradingResolution || Comic is null || left is null || _shownSpread is not { } spread || (!IsDownscaled(left) && !IsDownscaled(right)))
         {
             return;
         }
@@ -2868,10 +2896,11 @@ public partial class ReaderViewModel : ViewModelBase
         try
         {
             var readPath = GetActiveReadPath();
-            newLeft = await LoadBitmapAsync(readPath, pageIndex, ct, decodeTarget);
-            if (right is not null)
+            var decode = new PageDecode(decodeTarget, ShowsCroppedPages);
+            newLeft = await LoadBitmapAsync(readPath, spread.Left, ct, decode);
+            if (right is not null && spread.Right is { } rightPage)
             {
-                newRight = await LoadBitmapAsync(readPath, pageIndex + 1, ct, decodeTarget);
+                newRight = await LoadBitmapAsync(readPath, rightPage, ct, decode);
             }
 
             // Only swap when we are still looking at the same pages
@@ -2940,7 +2969,7 @@ public partial class ReaderViewModel : ViewModelBase
         }
     }
 
-    private async Task<Bitmap?> LoadBitmapAsync(string filePath, int pageIndex, CancellationToken ct, DecodeTarget? decodeTarget, SemaphoreSlim? decodeSemaphore = null)
+    private async Task<Bitmap?> LoadBitmapAsync(string filePath, int pageIndex, CancellationToken ct, PageDecode decode, SemaphoreSlim? decodeSemaphore = null)
     {
         decodeSemaphore ??= GlobalDecodeSemaphore;
         using var stream = RecyclableStreamManagerProvider.Manager.GetStream(nameof(ReaderViewModel));
@@ -2953,7 +2982,9 @@ public partial class ReaderViewModel : ViewModelBase
         try
         {
             if (ct.IsCancellationRequested) return null;
-            return await Task.Run(() => DecodePage(stream, decodeTarget), ct);
+            var (bitmap, pageSize) = await Task.Run(() => DecodePage(stream, pageIndex, decode), ct);
+            LearnPageSize(filePath, pageIndex, pageSize);
+            return bitmap;
         }
         finally
         {
@@ -2999,19 +3030,19 @@ public partial class ReaderViewModel : ViewModelBase
 
     private bool HasPrefetchedBitmap(int pageIndex)
     {
-        var target = GetDecodeTarget();
+        var decode = GetPageDecode(pageIndex);
         lock (_bitmapPrefetchLock)
         {
-            return _bitmapPrefetchCache.TryGetValue(pageIndex, out var entry) && entry.Target == target;
+            return _bitmapPrefetchCache.TryGetValue(pageIndex, out var entry) && entry.Decode == decode;
         }
     }
 
     /// <summary>
-    /// Take a prefetched page out of the cache, only when it was decoded for the current decode target
+    /// Take a prefetched page out of the cache, only when it was decoded as it is shown now
     /// </summary>
     private Bitmap? TakePrefetchedBitmap(int pageIndex)
     {
-        var target = GetDecodeTarget();
+        var decode = GetPageDecode(pageIndex);
         lock (_bitmapPrefetchLock)
         {
             if (!_bitmapPrefetchCache.Remove(pageIndex, out var entry))
@@ -3019,7 +3050,7 @@ public partial class ReaderViewModel : ViewModelBase
                 return null;
             }
 
-            if (entry.Target == target)
+            if (entry.Decode == decode)
             {
                 return entry.Bitmap;
             }
@@ -3029,7 +3060,7 @@ public partial class ReaderViewModel : ViewModelBase
         }
     }
 
-    private void StorePrefetchedBitmap(int pageIndex, Bitmap bitmap, DecodeTarget? target)
+    private void StorePrefetchedBitmap(int pageIndex, Bitmap bitmap, PageDecode decode)
     {
         lock (_bitmapPrefetchLock)
         {
@@ -3038,7 +3069,7 @@ public partial class ReaderViewModel : ViewModelBase
             {
                 existing.Bitmap.Dispose();
             }
-            _bitmapPrefetchCache[pageIndex] = new PrefetchedBitmap(bitmap, target);
+            _bitmapPrefetchCache[pageIndex] = new PrefetchedBitmap(bitmap, decode);
 
             // Evict the entries furthest from the page (or spread) the user is on when over the limit
             int anchor = _prefetchAnchorPage;
@@ -3066,19 +3097,16 @@ public partial class ReaderViewModel : ViewModelBase
 
     /// <summary>
     /// Drop prepared pages which are no longer next to the current page (or spread), or were decoded for
-    /// another decode target, so they don't take memory until they are evicted.
+    /// another way to show them, so they don't take memory until they are evicted.
     /// </summary>
-    private void TrimBitmapPrefetchCache(int currentPage, DecodeTarget? target)
+    private void TrimBitmapPrefetchCache(HashSet<int> pages)
     {
-        int step = IsTwoPageMode ? 2 : 1;
-        int keepBefore = _imageQuality == ReaderImageQuality.SaveMemory ? 0 : step;
-        int keepAfter = 2 * step - 1;
         lock (_bitmapPrefetchLock)
         {
             foreach (var key in _bitmapPrefetchCache.Keys.ToList())
             {
                 var entry = _bitmapPrefetchCache[key];
-                if (entry.Target != target || key < currentPage - keepBefore || key > currentPage + keepAfter)
+                if (!pages.Contains(key) || entry.Decode != GetPageDecode(key))
                 {
                     entry.Bitmap.Dispose();
                     _bitmapPrefetchCache.Remove(key);
@@ -3090,17 +3118,18 @@ public partial class ReaderViewModel : ViewModelBase
     /// <summary>
     /// Pre-decode a page bitmap on a background thread so it is ready for instant display
     /// </summary>
-    private async Task PrefetchPageBitmapAsync(int pageIndex, DecodeTarget? target)
+    private async Task PrefetchPageBitmapAsync(int pageIndex)
     {
         if (Comic is null || pageIndex < 0 || pageIndex >= Comic.PageCount)
         {
             return;
         }
 
-        // Skip if already prefetched for this decode target
+        // Skip if already prefetched as it is shown now
+        var decode = GetPageDecode(pageIndex);
         lock (_bitmapPrefetchLock)
         {
-            if (_bitmapPrefetchCache.TryGetValue(pageIndex, out var existing) && existing.Target == target)
+            if (_bitmapPrefetchCache.TryGetValue(pageIndex, out var existing) && existing.Decode == decode)
             {
                 return;
             }
@@ -3110,14 +3139,14 @@ public partial class ReaderViewModel : ViewModelBase
         try
         {
             var filePath = GetActiveReadPath();
-            var bitmap = await LoadBitmapAsync(filePath, pageIndex, ct, target, PrefetchDecodeSemaphore);
+            var bitmap = await LoadBitmapAsync(filePath, pageIndex, ct, decode, PrefetchDecodeSemaphore);
 
             if (bitmap is null) return;
 
-            // Only cache if still reading the same comic with the same decode target
-            if (!ct.IsCancellationRequested && GetActiveReadPath() == filePath && GetDecodeTarget() == target)
+            // Only cache if still reading the same comic in the same way
+            if (!ct.IsCancellationRequested && GetActiveReadPath() == filePath && GetPageDecode(pageIndex) == decode)
             {
-                StorePrefetchedBitmap(pageIndex, bitmap, target);
+                StorePrefetchedBitmap(pageIndex, bitmap, decode);
             }
             else
             {
@@ -3150,31 +3179,20 @@ public partial class ReaderViewModel : ViewModelBase
         _prefetchCts ??= new CancellationTokenSource();
         _prefetchAnchorPage = currentPage;
 
-        var target = GetDecodeTarget();
-        TrimBitmapPrefetchCache(currentPage, target);
+        // Of two pages only one is the neighbour turning goes to, the other one belongs to it
+        IEnumerable<int> PagesBeside(int direction) =>
+            FindNeighbourPage(direction) is >= 0 and var page ? GetSpread(page).Pages : [];
 
-        int step = IsTwoPageMode ? 2 : 1;
-        for (int i = 0; i < step; i++)
+        var wanted = PagesBeside(1).ToList();
+        if (_imageQuality != ReaderImageQuality.SaveMemory)
         {
-            int next = currentPage + step + i;
-            if (next < Comic.PageCount)
-            {
-                _ = PrefetchPageBitmapAsync(next, target);
-            }
+            wanted.AddRange(PagesBeside(-1));
         }
 
-        if (_imageQuality == ReaderImageQuality.SaveMemory)
+        TrimBitmapPrefetchCache([.. wanted]);
+        foreach (var page in wanted)
         {
-            return;
-        }
-
-        for (int i = 0; i < step; i++)
-        {
-            int previous = currentPage - step + i;
-            if (previous >= 0)
-            {
-                _ = PrefetchPageBitmapAsync(previous, target);
-            }
+            _ = PrefetchPageBitmapAsync(page);
         }
     }
 

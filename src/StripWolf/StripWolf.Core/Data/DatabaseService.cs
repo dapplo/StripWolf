@@ -63,6 +63,9 @@ public class DatabaseService : IAsyncDisposable
         typeof(PendingDownload))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(DismissedDownload))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(PendingReadProgress))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
@@ -143,6 +146,7 @@ public class DatabaseService : IAsyncDisposable
             // still contained the passwords and API keys in plain text, remove it.
             await _database.ExecuteAsync("DROP TABLE IF EXISTS KomgaServer");
             await _database.CreateTableAsync<PendingDownload>();
+            await _database.CreateTableAsync<DismissedDownload>();
             await _database.CreateTableAsync<PendingReadProgress>();
             await _database.CreateTableAsync<StripWolfSyncState>();
             await CreateCatalogueTablesAsync(_database);
@@ -645,6 +649,7 @@ public class DatabaseService : IAsyncDisposable
         var comics = await db.ExecuteAsync("UPDATE Comic SET ServerId = NULL WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM PendingReadProgress WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM PendingDownload WHERE ServerId = ?", serverId);
+        await db.ExecuteAsync("DELETE FROM DismissedDownload WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM StripWolfSyncState WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM PageBookmark WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM StripWolfCatalogueState WHERE ServerId = ?", serverId);
@@ -966,6 +971,28 @@ public class DatabaseService : IAsyncDisposable
 
         var db = await GetDatabaseAsync();
         return await db.DeleteAsync<PendingDownload>(bookId);
+    }
+
+    /// <summary>
+    /// The ids of the books of a server which are not downloaded automatically (see <see cref="DismissedDownload"/>)
+    /// </summary>
+    public async Task<HashSet<string>> GetDismissedDownloadsAsync(int serverId)
+    {
+        var db = await GetDatabaseAsync();
+        var dismissed = await db.Table<DismissedDownload>().Where(download => download.ServerId == serverId).ToListAsync();
+        return dismissed.Select(download => download.BookId).ToHashSet(StringComparer.Ordinal);
+    }
+
+    public async Task SaveDismissedDownloadAsync(int serverId, string bookId)
+    {
+        var db = await GetDatabaseAsync();
+        await db.InsertOrReplaceAsync(new DismissedDownload { Key = DismissedDownload.GetKey(serverId, bookId), ServerId = serverId, BookId = bookId });
+    }
+
+    public async Task DeleteDismissedDownloadAsync(int serverId, string bookId)
+    {
+        var db = await GetDatabaseAsync();
+        await db.DeleteAsync<DismissedDownload>(DismissedDownload.GetKey(serverId, bookId));
     }
 
     public async Task ReplacePendingDownloadsAsync(IEnumerable<PendingDownload> pendingDownloads)

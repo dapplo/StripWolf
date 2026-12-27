@@ -216,6 +216,12 @@ public partial class ReaderView : UserControl
                 e.Handled = true;
                 break;
                 
+            case Key.Up when vm.IsContinuousMode:
+            case Key.Down when vm.IsContinuousMode:
+                ContinuousView.ScrollByStep(e.Key == Key.Down ? 1 : -1);
+                e.Handled = true;
+                break;
+
             case Key.Home:
                 vm.GoToPageCommand.Execute(vm.ReadingStartPageIndex);
                 e.Handled = true;
@@ -254,15 +260,17 @@ public partial class ReaderView : UserControl
         }
     }
 
-    private static void ExecuteForward(ReaderViewModel vm)
+    private void ExecuteForward(ReaderViewModel vm)
     {
         if (vm.IsGuidedMode) vm.GoToNextPanelCommand.Execute(null);
+        else if (vm.IsContinuousMode) ContinuousView.ScrollByScreen(1);
         else vm.GoToNextPageCommand.Execute(null);
     }
 
-    private static void ExecuteBackward(ReaderViewModel vm)
+    private void ExecuteBackward(ReaderViewModel vm)
     {
         if (vm.IsGuidedMode) vm.GoToPreviousPanelCommand.Execute(null);
+        else if (vm.IsContinuousMode) ContinuousView.ScrollByScreen(-1);
         else vm.GoToPreviousPageCommand.Execute(null);
     }
 }

@@ -1287,6 +1287,30 @@
   <data name="Hide" xml:space="preserve">
     <value>Ocultar</value>
   </data>
+  <data name="NextBooks" xml:space="preserve">
+    <value>Descargar automáticamente los siguientes libros</value>
+  </data>
+  <data name="NextBooksOff" xml:space="preserve">
+    <value>Desactivado</value>
+  </data>
+  <data name="NextBooksOne" xml:space="preserve">
+    <value>El siguiente libro no leído</value>
+  </data>
+  <data name="NextBooksOption" xml:space="preserve">
+    <value>Los siguientes {0} libros no leídos</value>
+  </data>
+  <data name="NextBooksDescription" xml:space="preserve">
+    <value>Mientras lees un libro descargado de un servidor, también se descargan los libros no leídos que le siguen en la serie. Una descarga que canceles, o un libro que elimines sin leer, no se vuelve a descargar por sí solo.</value>
+  </data>
+  <data name="RemoveReadDownloadsEnabled" xml:space="preserve">
+    <value>Las descargas leídas se eliminan</value>
+  </data>
+  <data name="RemoveReadDownloadsDisabled" xml:space="preserve">
+    <value>Las descargas leídas se conservan</value>
+  </data>
+  <data name="RemoveReadDownloadsDescription" xml:space="preserve">
+    <value>Elimina un libro descargado de este dispositivo cuando lo has terminado y el servidor lo sabe. Solo los libros que termines a partir de ahora, nunca tus propios cómics, los favoritos ni los libros que hayas modificado en este dispositivo.</value>
+  </data>
   <data name="AllowMeteredKomgaDownloadsEnabled" xml:space="preserve">
     <value>Descargas en redes medidas permitidas</value>
   </data>
@@ -2711,5 +2735,38 @@
   </data>
   <data name="HelpServerLeaveConfirm" xml:space="preserve">
     <value>El servidor olvida este ordenador. Para volver a ayudar necesitas un código nuevo.</value>
+  </data>
+  <data name="ReadingModeContinuous" xml:space="preserve">
+    <value>Desplazamiento continuo</value>
+  </data>
+  <data name="ReadingModeContinuousTitle" xml:space="preserve">
+    <value>Desplazamiento continuo, para webtoons</value>
+  </data>
+  <data name="ReadingModeContinuousDescription" xml:space="preserve">
+    <value>• Desplazamiento continuo: Todas las páginas una debajo de otra. Los webtoons se abren así automáticamente</value>
+  </data>
+  <data name="ShowCoverAlone" xml:space="preserve">
+    <value>Dos páginas: portada sola</value>
+  </data>
+  <data name="ShowCoverAloneEnabled" xml:space="preserve">
+    <value>Portada sola</value>
+  </data>
+  <data name="ShowCoverAloneDisabled" xml:space="preserve">
+    <value>Pares desde la primera página</value>
+  </data>
+  <data name="ShowCoverAloneDescription" xml:space="preserve">
+    <value>Así quedan juntas las páginas que están enfrentadas en el libro. Si un cómic no tiene portada, cámbialo en el lector con el botón junto al de dos páginas. Las páginas dobles en una sola imagen siempre se muestran solas.</value>
+  </data>
+  <data name="CropWhiteBorders" xml:space="preserve">
+    <value>Ocultar bordes blancos</value>
+  </data>
+  <data name="CropWhiteBordersEnabled" xml:space="preserve">
+    <value>Ocultos</value>
+  </data>
+  <data name="CropWhiteBordersDisabled" xml:space="preserve">
+    <value>Visibles</value>
+  </data>
+  <data name="CropWhiteBordersDescription" xml:space="preserve">
+    <value>El borde claro y vacío alrededor de una página no se muestra, así la página se ve más grande. Solo en el modo de lectura normal. El archivo del cómic no se modifica.</value>
   </data>
 </root>

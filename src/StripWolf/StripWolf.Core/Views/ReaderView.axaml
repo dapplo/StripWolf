@@ -49,6 +49,7 @@
     <!-- Content Area: Swaps based on ReadingMode -->
     <Panel>
       <views:NormalReadingView IsVisible="{Binding IsNormalMode}"/>
+      <views:ContinuousReadingView x:Name="ContinuousView" IsVisible="{Binding IsContinuousMode}"/>
       <views:ZoomedReadingView IsVisible="{Binding IsZoomedMode}"/>
       <views:GuidedReadingView IsVisible="{Binding IsGuidedMode}"/>
     </Panel>
@@ -117,6 +118,12 @@
               <Image Source="{StaticResource Icon.ModeNormal}" Width="24" Height="24"/>
             </Button>
             <Button Classes="reading-mode"
+                    Classes.active="{Binding IsContinuousMode}"
+                    Command="{Binding SetContinuousModeCommand}"
+                    ToolTip.Tip="{Binding ReadingModeContinuousTitle, Source={x:Static res:Loc.Instance}}">
+              <Image Source="{StaticResource Icon.ModeContinuous}" Width="24" Height="24"/>
+            </Button>
+            <Button Classes="reading-mode"
                     Classes.active="{Binding IsZoomedMode}"
                     Command="{Binding SetZoomedModeCommand}"
                     ToolTip.Tip="{Binding ReadingModeZoomedTitle, Source={x:Static res:Loc.Instance}}">
@@ -139,7 +146,7 @@
 
           <Button Classes="reader-icon" Command="{Binding ToggleHandednessCommand}"
                   ToolTip.Tip="{Binding HandednessAction, Source={x:Static res:Loc.Instance}}"
-                  IsEnabled="{Binding !IsNormalMode}">
+                  IsVisible="{Binding UsesHandedness}">
             <Image Source="{StaticResource Icon.Handedness}" Width="24" Height="24"/>
           </Button>
 
@@ -148,6 +155,21 @@
                   ToolTip.Tip="{Binding TwoPageMode, Source={x:Static res:Loc.Instance}}"
                   IsEnabled="{Binding CanUseTwoPageMode}">
             <Image Source="{StaticResource Icon.TwoPage}" Width="24" Height="24"/>
+          </Button>
+
+          <!-- Moves the pairs by one page, for a comic without a cover page -->
+          <Button Classes="reader-icon" Command="{Binding ToggleCoverAloneCommand}"
+                  Classes.active="{Binding IsCoverAlone}"
+                  ToolTip.Tip="{Binding ShowCoverAlone, Source={x:Static res:Loc.Instance}}"
+                  IsVisible="{Binding IsTwoPageMode}">
+            <Image Source="{StaticResource Icon.CoverAlone}" Width="24" Height="24"/>
+          </Button>
+
+          <Button Classes="reader-icon" Command="{Binding ToggleCropBordersCommand}"
+                  Classes.active="{Binding IsCroppingBorders}"
+                  ToolTip.Tip="{Binding CropWhiteBorders, Source={x:Static res:Loc.Instance}}"
+                  IsEnabled="{Binding IsNormalMode}">
+            <Image Source="{StaticResource Icon.CropBorders}" Width="24" Height="24"/>
           </Button>
 
           <Button Classes="reader-icon" Command="{Binding CycleStretchModeCommand}"
