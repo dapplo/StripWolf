@@ -2692,4 +2692,37 @@
   <data name="HelpServerLeaveConfirm" xml:space="preserve">
     <value>De server vergeet deze computer. Om weer te helpen heb je een nieuwe code nodig.</value>
   </data>
+  <data name="ReadingModeContinuous" xml:space="preserve">
+    <value>Doorlopend scrollen</value>
+  </data>
+  <data name="ReadingModeContinuousTitle" xml:space="preserve">
+    <value>Doorlopend scrollen, voor webtoons</value>
+  </data>
+  <data name="ReadingModeContinuousDescription" xml:space="preserve">
+    <value>• Doorlopend scrollen: alle pagina's onder elkaar. Webtoons openen vanzelf zo</value>
+  </data>
+  <data name="ShowCoverAlone" xml:space="preserve">
+    <value>Twee pagina's: cover alleen</value>
+  </data>
+  <data name="ShowCoverAloneEnabled" xml:space="preserve">
+    <value>Cover alleen</value>
+  </data>
+  <data name="ShowCoverAloneDisabled" xml:space="preserve">
+    <value>Paren vanaf de eerste pagina</value>
+  </data>
+  <data name="ShowCoverAloneDescription" xml:space="preserve">
+    <value>Naast elkaar staan dan de pagina's die in het boek ook tegenover elkaar liggen. Heeft een strip geen cover, dan schakel je dit in de lezer om met de knop naast die voor twee pagina's. Dubbele pagina's in één afbeelding worden altijd alleen getoond.</value>
+  </data>
+  <data name="CropWhiteBorders" xml:space="preserve">
+    <value>Witte randen verbergen</value>
+  </data>
+  <data name="CropWhiteBordersEnabled" xml:space="preserve">
+    <value>Verborgen</value>
+  </data>
+  <data name="CropWhiteBordersDisabled" xml:space="preserve">
+    <value>Getoond</value>
+  </data>
+  <data name="CropWhiteBordersDescription" xml:space="preserve">
+    <value>De lege lichte rand om een pagina wordt niet getoond, zodat de pagina groter op het scherm staat. Alleen in de normale leesmodus. Het stripbestand wordt niet gewijzigd.</value>
+  </data>
 </root>

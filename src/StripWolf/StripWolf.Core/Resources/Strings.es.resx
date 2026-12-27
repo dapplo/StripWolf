@@ -2682,4 +2682,37 @@
   <data name="HelpServerLeaveConfirm" xml:space="preserve">
     <value>El servidor olvida este ordenador. Para volver a ayudar necesitas un código nuevo.</value>
   </data>
+  <data name="ReadingModeContinuous" xml:space="preserve">
+    <value>Desplazamiento continuo</value>
+  </data>
+  <data name="ReadingModeContinuousTitle" xml:space="preserve">
+    <value>Desplazamiento continuo, para webtoons</value>
+  </data>
+  <data name="ReadingModeContinuousDescription" xml:space="preserve">
+    <value>• Desplazamiento continuo: Todas las páginas una debajo de otra. Los webtoons se abren así automáticamente</value>
+  </data>
+  <data name="ShowCoverAlone" xml:space="preserve">
+    <value>Dos páginas: portada sola</value>
+  </data>
+  <data name="ShowCoverAloneEnabled" xml:space="preserve">
+    <value>Portada sola</value>
+  </data>
+  <data name="ShowCoverAloneDisabled" xml:space="preserve">
+    <value>Pares desde la primera página</value>
+  </data>
+  <data name="ShowCoverAloneDescription" xml:space="preserve">
+    <value>Así quedan juntas las páginas que están enfrentadas en el libro. Si un cómic no tiene portada, cámbialo en el lector con el botón junto al de dos páginas. Las páginas dobles en una sola imagen siempre se muestran solas.</value>
+  </data>
+  <data name="CropWhiteBorders" xml:space="preserve">
+    <value>Ocultar bordes blancos</value>
+  </data>
+  <data name="CropWhiteBordersEnabled" xml:space="preserve">
+    <value>Ocultos</value>
+  </data>
+  <data name="CropWhiteBordersDisabled" xml:space="preserve">
+    <value>Visibles</value>
+  </data>
+  <data name="CropWhiteBordersDescription" xml:space="preserve">
+    <value>El borde claro y vacío alrededor de una página no se muestra, así la página se ve más grande. Solo en el modo de lectura normal. El archivo del cómic no se modifica.</value>
+  </data>
 </root>

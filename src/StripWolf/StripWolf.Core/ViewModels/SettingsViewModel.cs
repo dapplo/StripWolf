@@ -297,6 +297,12 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _skipAdvertisementPages;
 
     [ObservableProperty]
+    private bool _showCoverAlone = true;
+
+    [ObservableProperty]
+    private bool _cropWhiteBorders;
+
+    [ObservableProperty]
     private bool _skipServerMarkedPages;
 
     [ObservableProperty]
@@ -398,11 +404,13 @@ public partial class SettingsViewModel : ViewModelBase
         SupportsGuidedReading
             ? [
                 new(ReadingMode.Normal, Loc.Instance.ReadingModeNormal),
+                new(ReadingMode.Continuous, Loc.Instance.ReadingModeContinuous),
                 new(ReadingMode.Zoomed, Loc.Instance.ReadingModeZoomed),
                 new(ReadingMode.Guided, Loc.Instance.ReadingModeGuided)
               ]
             : [
                 new(ReadingMode.Normal, Loc.Instance.ReadingModeNormal),
+                new(ReadingMode.Continuous, Loc.Instance.ReadingModeContinuous),
                 new(ReadingMode.Zoomed, Loc.Instance.ReadingModeZoomed)
               ];
     
@@ -823,6 +831,8 @@ public partial class SettingsViewModel : ViewModelBase
         DimOutsidePanel = _appSettings.DimOutsidePanel;
         GuidedReadingForPanelData = _appSettings.GuidedReadingForPanelData;
         SkipAdvertisementPages = _appSettings.SkipAdvertisementPages;
+        ShowCoverAlone = _appSettings.ShowCoverAlone;
+        CropWhiteBorders = _appSettings.CropWhiteBorders;
         SkipServerMarkedPages = _appSettings.SkipServerMarkedPages;
         ShowCoversAs3DBooks = _appSettings.ShowCoversAs3DBooks;
         SelectedEpubConversionThemeOption = AvailableEpubConversionThemes.FirstOrDefault(o => o.Value == _appSettings.EpubConversionTheme) ?? AvailableEpubConversionThemes[0];
@@ -966,6 +976,22 @@ public partial class SettingsViewModel : ViewModelBase
         if (_appSettings is not null)
         {
             UpdateSetting(s => s.SkipAdvertisementPages = value);
+        }
+    }
+
+    partial void OnShowCoverAloneChanged(bool value)
+    {
+        if (_appSettings is not null)
+        {
+            UpdateSetting(s => s.ShowCoverAlone = value);
+        }
+    }
+
+    partial void OnCropWhiteBordersChanged(bool value)
+    {
+        if (_appSettings is not null)
+        {
+            UpdateSetting(s => s.CropWhiteBorders = value);
         }
     }
 

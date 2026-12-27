@@ -81,6 +81,48 @@ public sealed class ComicReaderServiceTests
 
     [Theory]
     [MemberData(nameof(StandardArchives))]
+    [MemberData(nameof(SolidArchives))]
+    public async Task ReadPageSizesAsync_ReadsEveryPage(string fixture)
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var path = TestFiles.Get(fixture);
+
+        var sizes = await host.Reader.ReadPageSizesAsync(path, TestContext.Current.CancellationToken);
+
+        var names = await host.Reader.GetPageNamesAsync(path);
+        Assert.Equal(names.Count, sizes.Count);
+        for (var page = 0; page < names.Count; page++)
+        {
+            Assert.True(ImageSize.TryRead(await host.Reader.GetPageAsync(path, page), out var width, out var height, out _));
+            Assert.Equal(new Avalonia.PixelSize(width, height), sizes[page]);
+        }
+
+        Assert.False(await host.Reader.HasStripPagesAsync(path));
+    }
+
+    [Theory]
+    [InlineData(100, 400, true)]
+    [InlineData(100, 150, false)]
+    public async Task HasStripPagesAsync_TellsAWebtoon(int width, int height, bool expected)
+    {
+        await using var host = await TestServiceHost.CreateAsync();
+        var path = host.Temp.Combine("strips.cbz");
+        using (var archive = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            for (var page = 0; page < 6; page++)
+            {
+                // The cover has the shape of a book in both
+                using var image = new SixLabors.ImageSharp.Image<SixLabors.ImageSharp.PixelFormats.L8>(width, page == 0 ? 150 : height);
+                using var entry = archive.CreateEntry($"page{page}.png").Open();
+                SixLabors.ImageSharp.ImageExtensions.SaveAsPng(image, entry);
+            }
+        }
+
+        Assert.Equal(expected, await host.Reader.HasStripPagesAsync(path));
+    }
+
+    [Theory]
+    [MemberData(nameof(StandardArchives))]
     public async Task GetPageNamesWithoutCacheAsync_ReturnsTheSameNames(string fixture)
     {
         await using var host = await TestServiceHost.CreateAsync();

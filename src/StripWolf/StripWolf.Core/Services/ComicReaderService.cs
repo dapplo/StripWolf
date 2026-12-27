@@ -19,10 +19,12 @@
 
 using System.Collections.Concurrent;
 using System.IO.Compression;
+using Avalonia;
 using StripWolf.Core.Models;
 using StripWolf.Archives;
 using StripWolf.Formats.Archives;
 using StripWolf.Formats.Containers;
+using StripWolf.Formats.Images;
 using StripWolf.Formats.Sorting;
 
 namespace StripWolf.Core.Services;
@@ -847,6 +849,150 @@ public class ComicReaderService
         lock (_cacheLock)
         {
             return _pageCache.ContainsKey((filePath, pageIndex));
+        }
+    }
+
+    #endregion
+
+    #region Page sizes
+
+    /// <summary>Enough for the image header of almost every page</summary>
+    private const int ImageHeaderLength = 64 * 1024;
+
+    /// <summary>
+    /// The size of every page in pixels, from the image headers only: no page is decoded. Empty for a PDF or EPUB, whose pages only have a
+    /// size once they are rendered. A page that can't be read is left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<int, PixelSize>> ReadPageSizesAsync(string filePath, CancellationToken cancellationToken = default)
+    {
+        if (!HasImageFiles(filePath))
+        {
+            return new Dictionary<int, PixelSize>();
+        }
+
+        var names = await GetCachedPageNamesAsync(filePath);
+        return await Task.Run(() =>
+        {
+            if (Directory.Exists(filePath))
+            {
+                return ReadDirectoryPageSizes(filePath, names, cancellationToken);
+            }
+
+            using var archive = OpenArchive(filePath, GetComicFormat(filePath));
+            var sizes = new Dictionary<int, PixelSize>(names.Count);
+            var indexes = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (var i = 0; i < names.Count; i++)
+            {
+                indexes.TryAdd(names[i], i);
+            }
+
+            // In one pass, also for a solid archive, where every page needs those before it
+            archive.ReadEntries(entry => indexes.ContainsKey(entry.Name), (entry, stream) =>
+            {
+                if (TryReadPageSize(stream) is { } size)
+                {
+                    sizes[indexes[entry.Name]] = size;
+                }
+            }, cancellationToken);
+            return sizes;
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// The comic is made of long strips (a webtoon, meant to be scrolled) instead of pages: most of a few pages spread over the comic are
+    /// much taller than wide. False when that can't be told quickly: a PDF, an EPUB, a solid archive.
+    /// </summary>
+    public async Task<bool> HasStripPagesAsync(string filePath)
+    {
+        const int samples = 5;
+        const double minAspect = 2.5;
+        if (!HasImageFiles(filePath))
+        {
+            return false;
+        }
+
+        var names = await GetCachedPageNamesAsync(filePath);
+        // Not the first page: it is often a cover in the shape of a book
+        var sampled = Enumerable.Range(1, samples).Select(i => (int)((long)i * (names.Count - 1) / samples)).Where(i => i > 0).Distinct()
+            .Select(i => names[i]).ToList();
+        if (sampled.Count == 0)
+        {
+            return false;
+        }
+
+        return await Task.Run(() =>
+        {
+            IReadOnlyCollection<PixelSize> sizes;
+            if (Directory.Exists(filePath))
+            {
+                sizes = ReadDirectoryPageSizes(filePath, sampled, CancellationToken.None).Values;
+            }
+            else
+            {
+                using var archive = OpenArchive(filePath, GetComicFormat(filePath));
+                if (archive.IsSolid)
+                {
+                    return false;
+                }
+
+                var found = new List<PixelSize>(sampled.Count);
+                foreach (var entry in sampled.Select(archive.FindEntry).OfType<ComicArchiveEntry>())
+                {
+                    using var stream = archive.OpenEntry(entry);
+                    if (TryReadPageSize(stream) is { } size)
+                    {
+                        found.Add(size);
+                    }
+                }
+                sizes = found;
+            }
+
+            return sizes.Count(size => size.Height >= minAspect * size.Width) * 2 > sampled.Count;
+        });
+    }
+
+    private static bool HasImageFiles(string filePath) =>
+        Directory.Exists(filePath) || GetComicFormat(filePath) is ComicFormat.Cbz or ComicFormat.Cbr or ComicFormat.Cb7 or ComicFormat.Cbt;
+
+    private static Dictionary<int, PixelSize> ReadDirectoryPageSizes(string directory, List<string> names, CancellationToken cancellationToken)
+    {
+        var sizes = new Dictionary<int, PixelSize>(names.Count);
+        for (var i = 0; i < names.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            using var stream = File.OpenRead(Path.Combine(directory, names[i]));
+            if (TryReadPageSize(stream) is { } size)
+            {
+                sizes[i] = size;
+            }
+        }
+
+        return sizes;
+    }
+
+    /// <summary>The size of an image from its first bytes; the whole image is only read when they are not enough</summary>
+    private static PixelSize? TryReadPageSize(Stream stream)
+    {
+        try
+        {
+            using var image = RecyclableStreamManagerProvider.Manager.GetStream(nameof(ComicReaderService));
+            var header = new byte[ImageHeaderLength];
+            var length = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+            var found = ImageHeaders.Read(header.AsSpan(0, length));
+            if (found.Status == ImageHeaderStatus.Found)
+            {
+                return new PixelSize(found.Width, found.Height);
+            }
+
+            image.Write(header, 0, length);
+            stream.CopyTo(image);
+            image.Position = 0;
+            return ImageSize.TryRead(image, out var width, out var height) ? new PixelSize(width, height) : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // One broken page must not hide the size of the others
+            return null;
         }
     }
 

@@ -58,7 +58,14 @@ public partial class ReaderViewModel
         : string.Format(CultureInfo.CurrentCulture, Loc.Instance.PageEditTitle, ToDisplayPageNumber(PanelFix.PageIndex));
 
     /// <summary>The picture of the page being edited: in two-page mode the left or the right one</summary>
-    public Bitmap? PageEditImage => PanelFix is null ? null : IsEditingRightPage ? RightPageImage : CurrentPageImage;
+    public Bitmap? PageEditImage => PanelFix is null ? null : GetPageEditImage();
+
+    private Bitmap? GetPageEditImage()
+    {
+        // The panels are parts of the whole page: until it is loaded nothing is shown instead of the page without its white border
+        var image = IsEditingRightPage ? RightPageImage : CurrentPageImage;
+        return IsCropped(image) ? null : image;
+    }
 
     /// <summary>The panels of the page being edited are still searched</summary>
     [ObservableProperty]
@@ -84,7 +91,7 @@ public partial class ReaderViewModel
 
     public bool IsEditingTwoPages => IsTwoPageMode && RightPageImage is not null;
 
-    public bool IsEditingRightPage => PanelFix is { } fix && fix.PageIndex != CurrentPage;
+    public bool IsEditingRightPage => PanelFix is { } fix && fix.PageIndex == GetCurrentSpread().Right;
 
     private bool IsPageTypeChanged => SelectedPageType is { } selected && selected.Value != _editedPageOriginalType;
 
@@ -127,16 +134,16 @@ public partial class ReaderViewModel
 
     /// <summary>Opens the editor of the page shown now (of two pages: the left one)</summary>
     [RelayCommand]
-    private Task StartPageEditAsync() => EditPageAsync(CurrentPage);
+    private Task StartPageEditAsync() => EditPageAsync(GetCurrentSpread().Left);
 
     /// <summary>In two-page mode: the other page</summary>
     [RelayCommand]
     private Task SwitchEditedPageAsync() =>
-        CanSwitchEditedPage ? EditPageAsync(IsEditingRightPage ? CurrentPage : CurrentPage + 1) : Task.CompletedTask;
+        CanSwitchEditedPage ? EditPageAsync(IsEditingRightPage ? GetCurrentSpread().Left : GetCurrentSpread().Right ?? CurrentPage) : Task.CompletedTask;
 
     private async Task EditPageAsync(int page)
     {
-        if (Comic is not { } comic || !_isComicOpen || page < 0 || page >= comic.PageCount || CurrentPageImage is null)
+        if (Comic is not { } comic || !_isComicOpen || page < 0 || page >= comic.PageCount || (CurrentPageImage is null && !IsContinuousMode))
         {
             return;
         }
@@ -209,6 +216,14 @@ public partial class ReaderViewModel
         if (newValue is not null)
         {
             newValue.PropertyChanged += OnPageEditorPropertyChanged;
+        }
+
+        // The editor needs the whole page: it opens on a page without its white border, or on one that is only in the column of
+        // continuous scrolling
+        if ((oldValue is null) != (newValue is null) && (IsContinuousMode || (IsNormalMode && IsCroppingBorders)))
+        {
+            _scrolledToPage = CurrentPage;
+            ReloadPages();
         }
     }
 

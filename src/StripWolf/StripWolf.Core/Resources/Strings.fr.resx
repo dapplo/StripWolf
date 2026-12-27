@@ -2682,4 +2682,37 @@
   <data name="HelpServerLeaveConfirm" xml:space="preserve">
     <value>Le serveur oublie cet ordinateur. Pour aider à nouveau, il faut un nouveau code.</value>
   </data>
+  <data name="ReadingModeContinuous" xml:space="preserve">
+    <value>Défilement continu</value>
+  </data>
+  <data name="ReadingModeContinuousTitle" xml:space="preserve">
+    <value>Défilement continu, pour les webtoons</value>
+  </data>
+  <data name="ReadingModeContinuousDescription" xml:space="preserve">
+    <value>• Défilement continu : Toutes les pages les unes sous les autres. Les webtoons s’ouvrent ainsi automatiquement</value>
+  </data>
+  <data name="ShowCoverAlone" xml:space="preserve">
+    <value>Deux pages : couverture seule</value>
+  </data>
+  <data name="ShowCoverAloneEnabled" xml:space="preserve">
+    <value>Couverture seule</value>
+  </data>
+  <data name="ShowCoverAloneDisabled" xml:space="preserve">
+    <value>Paires dès la première page</value>
+  </data>
+  <data name="ShowCoverAloneDescription" xml:space="preserve">
+    <value>Les pages côte à côte sont alors celles qui se font face dans le livre. Si une BD n’a pas de couverture, changez cela dans le lecteur avec le bouton à côté de celui des deux pages. Les doubles pages en une seule image sont toujours affichées seules.</value>
+  </data>
+  <data name="CropWhiteBorders" xml:space="preserve">
+    <value>Masquer les bords blancs</value>
+  </data>
+  <data name="CropWhiteBordersEnabled" xml:space="preserve">
+    <value>Masqués</value>
+  </data>
+  <data name="CropWhiteBordersDisabled" xml:space="preserve">
+    <value>Affichés</value>
+  </data>
+  <data name="CropWhiteBordersDescription" xml:space="preserve">
+    <value>Le bord clair et vide autour d’une page n’est pas affiché, la page est donc plus grande à l’écran. Uniquement en mode de lecture normal. Le fichier de la BD n’est pas modifié.</value>
+  </data>
 </root>

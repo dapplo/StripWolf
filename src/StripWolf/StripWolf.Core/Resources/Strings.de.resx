@@ -2682,4 +2682,37 @@
   <data name="HelpServerLeaveConfirm" xml:space="preserve">
     <value>Der Server vergisst diesen Computer. Um wieder zu helfen, brauchst du einen neuen Code.</value>
   </data>
+  <data name="ReadingModeContinuous" xml:space="preserve">
+    <value>Fortlaufend scrollen</value>
+  </data>
+  <data name="ReadingModeContinuousTitle" xml:space="preserve">
+    <value>Fortlaufend scrollen, für Webtoons</value>
+  </data>
+  <data name="ReadingModeContinuousDescription" xml:space="preserve">
+    <value>• Fortlaufend scrollen: Alle Seiten untereinander. Webtoons öffnen sich von selbst so</value>
+  </data>
+  <data name="ShowCoverAlone" xml:space="preserve">
+    <value>Zweiseitig: Cover allein</value>
+  </data>
+  <data name="ShowCoverAloneEnabled" xml:space="preserve">
+    <value>Cover allein</value>
+  </data>
+  <data name="ShowCoverAloneDisabled" xml:space="preserve">
+    <value>Paare ab der ersten Seite</value>
+  </data>
+  <data name="ShowCoverAloneDescription" xml:space="preserve">
+    <value>Nebeneinander stehen dann die Seiten, die sich auch im Buch gegenüberliegen. Hat ein Comic keine Coverseite, lässt sich das im Reader mit der Schaltfläche neben „Zweiseitig“ umschalten. Doppelseiten in einem Bild werden immer allein gezeigt.</value>
+  </data>
+  <data name="CropWhiteBorders" xml:space="preserve">
+    <value>Weiße Ränder ausblenden</value>
+  </data>
+  <data name="CropWhiteBordersEnabled" xml:space="preserve">
+    <value>Ausgeblendet</value>
+  </data>
+  <data name="CropWhiteBordersDisabled" xml:space="preserve">
+    <value>Angezeigt</value>
+  </data>
+  <data name="CropWhiteBordersDescription" xml:space="preserve">
+    <value>Der leere helle Rand um eine Seite wird nicht gezeigt, die Seite ist auf dem Bildschirm dadurch größer. Nur im normalen Lesemodus. Die Comicdatei wird nicht verändert.</value>
+  </data>
 </root>

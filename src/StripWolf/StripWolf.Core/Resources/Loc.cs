@@ -101,6 +101,17 @@ public class Loc : INotifyPropertyChanged
     public string LibraryView => GetString();
     public string ReadingModeNormal => GetString();
     public string ReadingModeZoomed => GetString();
+    public string ReadingModeContinuous => GetString();
+    public string ReadingModeContinuousTitle => GetString();
+    public string ReadingModeContinuousDescription => GetString();
+    public string ShowCoverAlone => GetString();
+    public string ShowCoverAloneEnabled => GetString();
+    public string ShowCoverAloneDisabled => GetString();
+    public string ShowCoverAloneDescription => GetString();
+    public string CropWhiteBorders => GetString();
+    public string CropWhiteBordersEnabled => GetString();
+    public string CropWhiteBordersDisabled => GetString();
+    public string CropWhiteBordersDescription => GetString();
     public string ReadingModeGuided => GetString();
     public string ReadingDirectionAutomatic => GetString();
     public string ReadingDirectionLeftToRight => GetString();
