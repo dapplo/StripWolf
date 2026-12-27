@@ -2176,6 +2176,36 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Er wordt al een andere strip geüpload.</value>
   </data>
+  <data name="Bookmarks" xml:space="preserve">
+    <value>Bladwijzers</value>
+  </data>
+  <data name="BookmarksOwn" xml:space="preserve">
+    <value>Mijn bladwijzers</value>
+  </data>
+  <data name="BookmarksInFile" xml:space="preserve">
+    <value>In deze strip</value>
+  </data>
+  <data name="BookmarkPage" xml:space="preserve">
+    <value>Pagina {0}</value>
+  </data>
+  <data name="BookmarkAddPage" xml:space="preserve">
+    <value>Bladwijzer op pagina {0} zetten</value>
+  </data>
+  <data name="BookmarkRemovePage" xml:space="preserve">
+    <value>Bladwijzer van pagina {0} verwijderen</value>
+  </data>
+  <data name="BookmarkRemove" xml:space="preserve">
+    <value>Bladwijzer verwijderen</value>
+  </data>
+  <data name="BookmarkNote" xml:space="preserve">
+    <value>Notitie</value>
+  </data>
+  <data name="BookmarkSet" xml:space="preserve">
+    <value>Bladwijzer op pagina {0} gezet</value>
+  </data>
+  <data name="BookmarkRemoved" xml:space="preserve">
+    <value>Bladwijzer van pagina {0} verwijderd</value>
+  </data>
   <data name="PageEditAction" xml:space="preserve">
     <value>Pagina bewerken</value>
   </data>

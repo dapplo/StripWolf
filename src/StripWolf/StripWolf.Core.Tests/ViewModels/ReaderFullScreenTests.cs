@@ -34,11 +34,12 @@ public sealed class ReaderFullScreenTests
         await using var host = await TestServiceHost.CreateAsync(settings => settings.UseFullScreenWhenReading = useFullScreenWhenReading);
         var panelData = new ComicPanelDataService(host.Reader);
         var panelFix = new PanelFixService(host.Database, host.Reader, panelData, host.KomgaApiServiceFactory, host.Settings);
+        var bookmarks = new PageBookmarkService(host.Database, host.KomgaApiServiceFactory, host.Settings);
         var barcodes = new ComicBarcodeService(host.Database, host.Reader, host.Library, host.Settings, host.AppEvents);
         var details = new ComicDetailsService(host.Database, host.Library, barcodes, new ComicLookupService(host.Database, host.Library, host.Settings, barcodes));
         var reader = new ReaderViewModel(host.Library, host.Reader,
-            new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database), host.KomgaApiServiceFactory,
-            new PanelDetectionService(), panelData, panelFix, host.Settings, host.EpubShadowConversion, host.Trial, host.AppEvents,
+            new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database, bookmarks), host.KomgaApiServiceFactory,
+            new PanelDetectionService(), panelData, panelFix, bookmarks, host.Settings, host.EpubShadowConversion, host.Trial, host.AppEvents,
             new ReaderScreenAwake(new UnsupportedScreenAwakeService(), TimeProvider.System),
             new ComicDetailsViewModel(details, new ExternalLinkService(), new ComicBookCoverViewModel(host.Settings, host.Library, host.Reader, panelFix)));
         await test(reader);

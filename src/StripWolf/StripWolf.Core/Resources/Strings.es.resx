@@ -2166,6 +2166,36 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Se está subiendo otro cómic.</value>
   </data>
+  <data name="Bookmarks" xml:space="preserve">
+    <value>Marcadores</value>
+  </data>
+  <data name="BookmarksOwn" xml:space="preserve">
+    <value>Mis marcadores</value>
+  </data>
+  <data name="BookmarksInFile" xml:space="preserve">
+    <value>En este cómic</value>
+  </data>
+  <data name="BookmarkPage" xml:space="preserve">
+    <value>Página {0}</value>
+  </data>
+  <data name="BookmarkAddPage" xml:space="preserve">
+    <value>Añadir un marcador en la página {0}</value>
+  </data>
+  <data name="BookmarkRemovePage" xml:space="preserve">
+    <value>Quitar el marcador de la página {0}</value>
+  </data>
+  <data name="BookmarkRemove" xml:space="preserve">
+    <value>Quitar el marcador</value>
+  </data>
+  <data name="BookmarkNote" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="BookmarkSet" xml:space="preserve">
+    <value>Marcador añadido en la página {0}</value>
+  </data>
+  <data name="BookmarkRemoved" xml:space="preserve">
+    <value>Marcador quitado de la página {0}</value>
+  </data>
   <data name="PageEditAction" xml:space="preserve">
     <value>Editar página</value>
   </data>

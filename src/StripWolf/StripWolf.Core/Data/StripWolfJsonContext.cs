@@ -52,6 +52,8 @@ namespace StripWolf.Core.Data;
 // The package's context writes timestamps like Komga, in whole seconds; the read progress timestamp decides which device wins
 // (newer or equal wins), so the app writes this request itself and keeps the milliseconds. Null values are left out.
 [JsonSerializable(typeof(ReadProgressBatchRequestDto))]
+// The same for the bookmarks
+[JsonSerializable(typeof(PageBookmarkBatchRequestDto))]
 public partial class StripWolfJsonContext : JsonSerializerContext
 {
 }

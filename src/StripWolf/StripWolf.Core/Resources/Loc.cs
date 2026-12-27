@@ -755,6 +755,16 @@ public class Loc : INotifyPropertyChanged
     public string UploadTooLarge => GetString();
     public string UploadCancelled => GetString();
     public string UploadOtherRunning => GetString();
+    public string Bookmarks => GetString();
+    public string BookmarksOwn => GetString();
+    public string BookmarksInFile => GetString();
+    public string BookmarkPage => GetString();
+    public string BookmarkAddPage => GetString();
+    public string BookmarkRemovePage => GetString();
+    public string BookmarkRemove => GetString();
+    public string BookmarkNote => GetString();
+    public string BookmarkSet => GetString();
+    public string BookmarkRemoved => GetString();
     public string PageEditAction => GetString();
     public string PageEditTitle => GetString();
     public string PageEditOnServer => GetString();

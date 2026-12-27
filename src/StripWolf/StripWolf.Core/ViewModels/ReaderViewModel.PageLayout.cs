@@ -268,5 +268,6 @@ public partial class ReaderViewModel
         OnPropertyChanged(nameof(PageDisplay));
         OnPropertyChanged(nameof(IsFirstPage));
         OnPropertyChanged(nameof(IsLastPage));
+        RefreshBookmarkState();
     }
 }

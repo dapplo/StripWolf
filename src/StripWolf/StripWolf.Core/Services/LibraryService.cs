@@ -1081,6 +1081,7 @@ public class LibraryService
         comic.RemoteFileLastModified = imported.RemoteFileLastModified;
         comic.RemoteSeriesId = imported.RemoteSeriesId;
         comic.ServerSkippedPages = imported.ServerSkippedPages;
+        comic.ServerBookmarksLoaded = false;
         comic.RemoteFileReplaced = false;
 
         if (pageCountChanged)

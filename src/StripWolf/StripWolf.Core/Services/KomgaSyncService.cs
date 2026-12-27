@@ -37,6 +37,7 @@ public class KomgaSyncService
     private readonly KomgaApiServiceFactory _komgaApiServiceFactory;
     private readonly SettingsService _settingsService;
     private readonly DatabaseService _databaseService;
+    private readonly PageBookmarkService _pageBookmarkService;
     private readonly SemaphoreSlim _syncAllSemaphore = new(1, 1);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<int, SemaphoreSlim> _comicSemaphores = new();
 
@@ -90,12 +91,14 @@ public class KomgaSyncService
         LibraryService libraryService,
         KomgaApiServiceFactory komgaApiServiceFactory,
         SettingsService settingsService,
-        DatabaseService databaseService)
+        DatabaseService databaseService,
+        PageBookmarkService pageBookmarkService)
     {
         _libraryService = libraryService;
         _komgaApiServiceFactory = komgaApiServiceFactory;
         _settingsService = settingsService;
         _databaseService = databaseService;
+        _pageBookmarkService = pageBookmarkService;
     }
 
     private SemaphoreSlim GetComicSemaphore(int comicId)
@@ -382,11 +385,13 @@ public class KomgaSyncService
             {
                 await FlushServerAsync(server, komgaApiService, pending);
             }
+            await SendBookmarksAsync(server, komgaApiService);
 
             var serverKey = GetSyncServerKey(server);
             var state = await _databaseService.GetStripWolfSyncStateAsync(server.Id);
             if (state is not null && string.Equals(state.ServerKey, serverKey, StringComparison.Ordinal))
             {
+                var askedAt = DateTime.UtcNow;
                 var changes = await ReadChangesAsync(komgaApiService, state.Cursor);
                 if (changes is null)
                 {
@@ -396,6 +401,12 @@ public class KomgaSyncService
                 if (!changes.Value.Resync)
                 {
                     await ApplyChangesAsync(server, komgaApiService, comics, changes.Value);
+                    await ApplyBookmarksAsync(comics, changes.Value.Bookmarks, askedAt);
+                    // Downloaded since the last sync, or before the app knew bookmarks: the change log has nothing about them
+                    if (!await LoadBookmarksAsync(server, komgaApiService, comics.Where(comic => !comic.ServerBookmarksLoaded)))
+                    {
+                        return true;
+                    }
                     await _databaseService.SaveStripWolfSyncStateAsync(server.Id, serverKey, changes.Value.Cursor);
                     return true;
                 }
@@ -410,7 +421,7 @@ public class KomgaSyncService
                 return false;
             }
 
-            if (await SyncByListingAsync(server, komgaApiService, comics))
+            if (await SyncByListingAsync(server, komgaApiService, comics) && await LoadBookmarksAsync(server, komgaApiService, comics))
             {
                 await _databaseService.SaveStripWolfSyncStateAsync(server.Id, serverKey, start.Cursor);
             }
@@ -434,13 +445,15 @@ public class KomgaSyncService
         long Cursor,
         bool Resync,
         Dictionary<string, KomgaBook> Books,
-        Dictionary<string, KomgaReadProgress?> ReadProgress);
+        Dictionary<string, KomgaReadProgress?> ReadProgress,
+        Dictionary<string, IReadOnlyList<PageBookmarkDto>> Bookmarks);
 
     /// <returns>The changes, null when the server refused the sync</returns>
     private static async Task<SyncChanges?> ReadChangesAsync(KomgaApiService komgaApiService, long since)
     {
         var books = new Dictionary<string, KomgaBook>(StringComparer.Ordinal);
         var readProgress = new Dictionary<string, KomgaReadProgress?>(StringComparer.Ordinal);
+        var bookmarks = new Dictionary<string, IReadOnlyList<PageBookmarkDto>>(StringComparer.Ordinal);
         var cursor = since;
         for (var page = 0; page < MaxSyncPages; page++)
         {
@@ -452,7 +465,7 @@ public class KomgaSyncService
 
             if (response.Resync)
             {
-                return new SyncChanges(response.Cursor, true, books, readProgress);
+                return new SyncChanges(response.Cursor, true, books, readProgress, bookmarks);
             }
 
             // Later pages are newer: their state wins
@@ -481,6 +494,14 @@ public class KomgaSyncService
                 }
             }
 
+            foreach (var entry in response.Bookmarks ?? [])
+            {
+                if (!string.IsNullOrEmpty(entry.BookId))
+                {
+                    bookmarks[entry.BookId] = entry.Bookmarks;
+                }
+            }
+
             cursor = response.Cursor;
             if (!response.HasMore)
             {
@@ -488,7 +509,54 @@ public class KomgaSyncService
             }
         }
 
-        return new SyncChanges(cursor, false, books, readProgress);
+        return new SyncChanges(cursor, false, books, readProgress, bookmarks);
+    }
+
+    /// <summary>
+    /// Sends the bookmarks set on this device. A refusal doesn't stop the sync of the reading progress, a lost connection does.
+    /// </summary>
+    private async Task SendBookmarksAsync(KomgaServer server, KomgaApiService komgaApiService)
+    {
+        try
+        {
+            await _pageBookmarkService.SendAsync(server, komgaApiService);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or HttpRequestException { StatusCode: not null })
+        {
+            Logger.Warning($"StripWolf Server '{server.Name}' did not take the bookmarks: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Takes over the changed bookmarks of the downloaded comics. Also of the comic open in the reader, which shows them at once.
+    /// </summary>
+    private async Task ApplyBookmarksAsync(List<Comic> comics, Dictionary<string, IReadOnlyList<PageBookmarkDto>> bookmarks, DateTime askedAt)
+    {
+        foreach (var comic in comics)
+        {
+            if (!string.IsNullOrEmpty(comic.RemoteBookId) && bookmarks.TryGetValue(comic.RemoteBookId, out var changed))
+            {
+                await _pageBookmarkService.ApplyAsync(comic, changed, askedAt);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reads all bookmarks for comics whose bookmarks were never read from the server
+    /// </summary>
+    /// <returns>False when the server refused it: the sync starts at the same place next time</returns>
+    private async Task<bool> LoadBookmarksAsync(KomgaServer server, KomgaApiService komgaApiService, IEnumerable<Comic> comics)
+    {
+        try
+        {
+            await _pageBookmarkService.LoadAsync(komgaApiService, comics.Where(comic => !comic.RemoteFileReplaced).ToList());
+            return true;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or HttpRequestException { StatusCode: not null })
+        {
+            Logger.Warning($"StripWolf Server '{server.Name}' did not send the bookmarks: {ex.Message}");
+            return false;
+        }
     }
 
     /// <summary>
@@ -846,6 +914,8 @@ public class KomgaSyncService
         {
             return 0;
         }
+
+        await _pageBookmarkService.SendAllAsync();
 
         var pushedCount = 0;
         var pendingByServer = (await _databaseService.GetAllPendingReadProgressAsync())

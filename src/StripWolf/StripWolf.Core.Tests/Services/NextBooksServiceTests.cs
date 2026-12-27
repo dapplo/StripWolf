@@ -39,7 +39,8 @@ public sealed class NextBooksServiceTests
         {
             Host = host;
             Server = server;
-            Sync = new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database);
+            Sync = new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database,
+                new PageBookmarkService(host.Database, host.KomgaApiServiceFactory, host.Settings));
             Service = new NextBooksService(host.Library, host.Database, host.Settings, host.KomgaApiServiceFactory, Network, host.Trial, Sync) { ReaderDelay = TimeSpan.Zero };
             Service.DownloadsWanted += (_, request) => Requests.Add(request);
         }

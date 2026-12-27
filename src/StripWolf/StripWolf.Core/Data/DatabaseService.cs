@@ -93,6 +93,9 @@ public class DatabaseService : IAsyncDisposable
         typeof(PageTypeFix))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(PageBookmark))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(ComicBarcode))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
@@ -153,6 +156,7 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<ImportJob>();
             await _database.CreateTableAsync<PanelFix>();
             await _database.CreateTableAsync<PageTypeFix>();
+            await _database.CreateTableAsync<PageBookmark>();
             await _database.CreateTableAsync<ComicBarcode>();
             await _database.CreateTableAsync<ComicLookup>();
             await _database.CreateTableAsync<StoredComicInfo>();
@@ -346,6 +350,11 @@ public class DatabaseService : IAsyncDisposable
         var db = await GetDatabaseAsync();
         await db.ExecuteAsync("DELETE FROM PanelFix WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM PageTypeFix WHERE ComicId = ?", comic.Id);
+        // A change the server doesn't know yet is still sent, it needs the book for that
+        await db.ExecuteAsync(
+            "UPDATE PageBookmark SET (ServerId, BookId) = (SELECT ServerId, RemoteBookId FROM Comic WHERE Id = ComicId AND Source = ?) WHERE ComicId = ? AND State = ?",
+            (int)ComicSource.Server, comic.Id, (int)PageBookmarkState.Pending);
+        await db.ExecuteAsync("DELETE FROM PageBookmark WHERE ComicId = ? AND (ServerId IS NULL OR BookId IS NULL)", comic.Id);
         await db.ExecuteAsync("DELETE FROM ComicBarcode WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM ComicLookup WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM StoredComicInfo WHERE ComicId = ?", comic.Id);
@@ -642,6 +651,7 @@ public class DatabaseService : IAsyncDisposable
         await db.ExecuteAsync("DELETE FROM PendingDownload WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM DismissedDownload WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM StripWolfSyncState WHERE ServerId = ?", serverId);
+        await db.ExecuteAsync("DELETE FROM PageBookmark WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM StripWolfCatalogueState WHERE ServerId = ?", serverId);
         await db.ExecuteAsync($"DELETE FROM {CatalogueSeriesTable} WHERE ServerId = ?", serverId);
         await db.ExecuteAsync($"DELETE FROM {CatalogueBookTable} WHERE ServerId = ?", serverId);
@@ -1323,6 +1333,119 @@ public class DatabaseService : IAsyncDisposable
     {
         var db = await GetDatabaseAsync();
         await db.DeleteAsync<PageTypeFix>(PanelFix.CreateKey(comicId, pageIndex));
+    }
+
+    #endregion
+
+    #region Page bookmarks
+
+    /// <summary>
+    /// The bookmarks of a comic, with those that are removed but not yet on the server (<see cref="PageBookmark.Deleted"/>)
+    /// </summary>
+    public async Task<List<PageBookmark>> GetPageBookmarksAsync(int comicId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<PageBookmark>().Where(bookmark => bookmark.ComicId == comicId).ToListAsync();
+    }
+
+    public async Task SavePageBookmarkAsync(PageBookmark bookmark)
+    {
+        bookmark.Key = PageBookmark.CreateKey(bookmark.ComicId, bookmark.PageIndex);
+        var db = await GetDatabaseAsync();
+        await db.InsertOrReplaceAsync(bookmark);
+    }
+
+    /// <summary>
+    /// The bookmarks which still have to be sent to a server, with <see cref="PageBookmark.BookId"/>. A replaced file is left out: the page
+    /// numbers belong to the old one.
+    /// </summary>
+    public async Task<List<PageBookmark>> GetPendingPageBookmarksAsync(int serverId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.QueryAsync<PageBookmark>(
+            "SELECT b.Key, b.ComicId, b.PageIndex, b.Note, b.ModifiedUtcTicks, b.Deleted, b.State, ? AS ServerId, IFNULL(c.RemoteBookId, b.BookId) AS BookId " +
+            "FROM PageBookmark b LEFT JOIN Comic c ON c.Id = b.ComicId " +
+            "WHERE b.State = ? AND ((c.Id IS NULL AND b.ServerId = ?) OR (c.ServerId = ? AND c.Source = ? AND IFNULL(c.RemoteFileReplaced, 0) = 0)) " +
+            "AND IFNULL(c.RemoteBookId, b.BookId) <> '' ORDER BY b.ModifiedUtcTicks",
+            serverId, (int)PageBookmarkState.Pending, serverId, serverId, (int)ComicSource.Server);
+    }
+
+    /// <summary>
+    /// The server answered: a removed bookmark, and one of a comic that is gone, is not needed anymore. A bookmark that was changed again
+    /// meanwhile stays to be sent.
+    /// </summary>
+    public async Task MarkPageBookmarkSentAsync(PageBookmark sent, PageBookmarkState state)
+    {
+        var db = await GetDatabaseAsync();
+        await db.RunInTransactionAsync(connection =>
+        {
+            connection.Execute(
+                "DELETE FROM PageBookmark WHERE Key = ? AND ModifiedUtcTicks = ? AND (Deleted = 1 OR NOT EXISTS (SELECT 1 FROM Comic WHERE Id = ComicId))",
+                sent.Key, sent.ModifiedUtcTicks);
+            connection.Execute("UPDATE PageBookmark SET State = ? WHERE Key = ? AND ModifiedUtcTicks = ?", (int)state, sent.Key, sent.ModifiedUtcTicks);
+        });
+    }
+
+    /// <summary>
+    /// The server has a newer change of a page than the one that was sent
+    /// </summary>
+    /// <param name="current">The server's bookmark, null when it was removed there</param>
+    /// <returns>False when the bookmark was changed again meanwhile (it stays to be sent), or its comic is gone</returns>
+    public async Task<bool> ReplaceStalePageBookmarkAsync(PageBookmark sent, PageBookmark? current)
+    {
+        var db = await GetDatabaseAsync();
+        var replaced = false;
+        await db.RunInTransactionAsync(connection =>
+        {
+            replaced = connection.Execute("DELETE FROM PageBookmark WHERE Key = ? AND ModifiedUtcTicks = ?", sent.Key, sent.ModifiedUtcTicks) > 0
+                && connection.ExecuteScalar<int>("SELECT COUNT(*) FROM Comic WHERE Id = ?", sent.ComicId) > 0;
+            if (replaced && current is not null)
+            {
+                current.Key = sent.Key;
+                connection.InsertOrReplace(current);
+            }
+        });
+        return replaced;
+    }
+
+    /// <summary>
+    /// Replaces the synced bookmarks of a comic by the server's. What was changed here and not sent, or changed since the server was
+    /// asked, stays.
+    /// </summary>
+    /// <returns>True when the comic has other bookmarks now</returns>
+    public async Task<bool> ReplaceSyncedPageBookmarksAsync(int comicId, IReadOnlyCollection<PageBookmark> bookmarks, DateTime askedAtUtc)
+    {
+        var db = await GetDatabaseAsync();
+        var changed = false;
+        await db.RunInTransactionAsync(connection =>
+        {
+            var local = connection.Table<PageBookmark>().Where(bookmark => bookmark.ComicId == comicId).ToDictionary(bookmark => bookmark.PageIndex);
+            var pages = bookmarks.Select(bookmark => bookmark.PageIndex).ToHashSet();
+            foreach (var known in local.Values.Where(known => known.State == PageBookmarkState.Synced && known.ModifiedUtcTicks <= askedAtUtc.Ticks && !pages.Contains(known.PageIndex)))
+            {
+                connection.Delete(known);
+                changed = true;
+            }
+
+            foreach (var bookmark in bookmarks)
+            {
+                if (local.TryGetValue(bookmark.PageIndex, out var known))
+                {
+                    if (known.State == PageBookmarkState.Pending || known.ModifiedUtcTicks > askedAtUtc.Ticks
+                        || (known.State == PageBookmarkState.Synced && known.Note == bookmark.Note))
+                    {
+                        continue;
+                    }
+                }
+
+                bookmark.Key = PageBookmark.CreateKey(comicId, bookmark.PageIndex);
+                connection.InsertOrReplace(bookmark);
+                changed = true;
+            }
+
+            connection.Execute("UPDATE Comic SET ServerBookmarksLoaded = 1 WHERE Id = ?", comicId);
+        });
+        return changed;
     }
 
     #endregion

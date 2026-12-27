@@ -2166,6 +2166,36 @@
   <data name="UploadOtherRunning" xml:space="preserve">
     <value>Une autre BD est en cours d'envoi.</value>
   </data>
+  <data name="Bookmarks" xml:space="preserve">
+    <value>Signets</value>
+  </data>
+  <data name="BookmarksOwn" xml:space="preserve">
+    <value>Mes signets</value>
+  </data>
+  <data name="BookmarksInFile" xml:space="preserve">
+    <value>Dans cette BD</value>
+  </data>
+  <data name="BookmarkPage" xml:space="preserve">
+    <value>Page {0}</value>
+  </data>
+  <data name="BookmarkAddPage" xml:space="preserve">
+    <value>Ajouter un signet à la page {0}</value>
+  </data>
+  <data name="BookmarkRemovePage" xml:space="preserve">
+    <value>Retirer le signet de la page {0}</value>
+  </data>
+  <data name="BookmarkRemove" xml:space="preserve">
+    <value>Retirer le signet</value>
+  </data>
+  <data name="BookmarkNote" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="BookmarkSet" xml:space="preserve">
+    <value>Signet ajouté à la page {0}</value>
+  </data>
+  <data name="BookmarkRemoved" xml:space="preserve">
+    <value>Signet retiré de la page {0}</value>
+  </data>
   <data name="PageEditAction" xml:space="preserve">
     <value>Modifier la page</value>
   </data>
