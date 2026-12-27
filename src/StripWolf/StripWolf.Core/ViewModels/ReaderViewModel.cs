@@ -210,7 +210,7 @@ public partial class ReaderViewModel : ViewModelBase
     public bool HasPreviousPage => FindNeighbourPage(-1) >= 0;
     public bool HasNextPage =>
         FindNeighbourPage(1) >= 0 ||
-        (GetNavigationDirectionSign() > 0 && Comic is not null && HasPendingEpubConversion && CurrentPage >= Comic.PageCount - 1);
+        (!StartsAtBack() && Comic is not null && HasPendingEpubConversion && CurrentPage >= Comic.PageCount - 1);
     public bool IsFirstPage => Comic is null || Comic.PageCount <= 0 || GetCurrentSpread().Contains(GetReadingStartPageIndex());
     public bool IsLastPage => Comic is not null && Comic.PageCount > 0 && !HasPendingEpubConversion && GetCurrentSpread().Contains(GetReadingEndPageIndex());
 
@@ -328,15 +328,7 @@ public partial class ReaderViewModel : ViewModelBase
 
     partial void OnSelectedReadingDirectionModeOptionChanged(ReadingDirectionModeOption? value)
     {
-        OnPropertyChanged(nameof(HasPreviousPage));
-        OnPropertyChanged(nameof(HasNextPage));
-        OnPropertyChanged(nameof(PageDisplay));
-        OnPropertyChanged(nameof(IsFirstPage));
-        OnPropertyChanged(nameof(IsLastPage));
-        OnPropertyChanged(nameof(EffectiveReadingDirectionMode));
-        OnPropertyChanged(nameof(IsRightToLeftNavigation));
-        OnPropertyChanged(nameof(PreviousPageButtonIconKey));
-        OnPropertyChanged(nameof(NextPageButtonIconKey));
+        OnReadingDirectionChanged();
         if (value?.Value == ReadingDirectionMode.Automatic && Comic is not null)
         {
             _ = ResolveAutomaticReadingDirectionAsync();
@@ -520,7 +512,7 @@ public partial class ReaderViewModel : ViewModelBase
             if (Comic is null) return "";
             if (Comic.PageCount <= 0) return HasPendingEpubConversion ? "Preparing..." : "0 / 0";
             var spread = GetCurrentSpread();
-            var firstPage = spread.FirstRead(backwards: GetNavigationDirectionSign() < 0);
+            var firstPage = spread.FirstRead(IsRightToLeftNavigation);
             var currentDisplayPage = ToDisplayPageNumber(firstPage);
             if (spread.Right is { } right)
             {
@@ -606,7 +598,12 @@ public partial class ReaderViewModel : ViewModelBase
         var mode => mode ?? ReadingDirectionMode.LeftToRight
     };
 
-    public bool IsRightToLeftNavigation => GetNavigationDirectionSign() < 0;
+    /// <summary>The next page is on the left. Which page of the file that is depends on <see cref="StartsAtBack"/> only.</summary>
+    public bool IsRightToLeftNavigation => EffectiveReadingDirectionMode is ReadingDirectionMode.RightToLeft or ReadingDirectionMode.RightToLeftReversedPages;
+
+    /// <summary>The slider starts where reading starts: on the right when the next page is on the left</summary>
+    public bool IsPageSliderReversed => IsRightToLeftNavigation != StartsAtBack();
+
     public string PreviousPageButtonIconKey => IsRightToLeftNavigation ? "Icon.Next" : "Icon.Prev";
     public string NextPageButtonIconKey => IsRightToLeftNavigation ? "Icon.Prev" : "Icon.Next";
     public int ReadingStartPageIndex => GetReadingStartPageIndex();
@@ -629,19 +626,11 @@ public partial class ReaderViewModel : ViewModelBase
         return mode;
     }
 
-    private int GetNavigationDirectionSign() => EffectiveReadingDirectionMode switch
-    {
-        ReadingDirectionMode.RightToLeft => -1,
-        ReadingDirectionMode.RightToLeftReversedPages => -1,
-        _ => 1
-    };
+    /// <summary>The cover is the last page of the file, reading goes from there to the first one</summary>
+    private bool StartsAtBack() => EffectiveReadingDirectionMode is ReadingDirectionMode.LeftToRightReversedPages or ReadingDirectionMode.RightToLeftReversedPages;
 
-    private bool StartsAtBack() => EffectiveReadingDirectionMode switch
-    {
-        ReadingDirectionMode.RightToLeft => true,
-        ReadingDirectionMode.LeftToRightReversedPages => true,
-        _ => false
-    };
+    /// <summary>The step from a page to the one read after it, in the order of the file</summary>
+    private int NextPageStep => StartsAtBack() ? -1 : 1;
 
     private int GetReadingStartPageIndex()
     {
@@ -651,7 +640,7 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         var start = StartsAtBack() ? Comic.PageCount - 1 : 0;
-        var visible = SkipHiddenPages(start, StartsAtBack() ? -1 : 1);
+        var visible = SkipHiddenPages(start, NextPageStep);
         return visible >= 0 ? visible : start;
     }
 
@@ -663,7 +652,7 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         var end = StartsAtBack() ? 0 : Comic.PageCount - 1;
-        var visible = SkipHiddenPages(end, StartsAtBack() ? 1 : -1);
+        var visible = SkipHiddenPages(end, -NextPageStep);
         return visible >= 0 ? visible : end;
     }
 
@@ -832,8 +821,6 @@ public partial class ReaderViewModel : ViewModelBase
         return StartsAtBack() ? Comic.PageCount - pageIndex : pageIndex + 1;
     }
 
-    private bool IsMangaReadingDirection() => GetNavigationDirectionSign() < 0;
-
     private static ReadingDirectionMode? ParseDirectionValue(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -940,10 +927,18 @@ public partial class ReaderViewModel : ViewModelBase
             }
         }
 
+        OnReadingDirectionChanged();
+    }
+
+    /// <summary>The direction was chosen or found: the pages, the buttons and the slider follow it</summary>
+    private void OnReadingDirectionChanged()
+    {
         OnPropertyChanged(nameof(EffectiveReadingDirectionMode));
         OnPropertyChanged(nameof(IsRightToLeftNavigation));
+        OnPropertyChanged(nameof(IsPageSliderReversed));
         OnPropertyChanged(nameof(PreviousPageButtonIconKey));
         OnPropertyChanged(nameof(NextPageButtonIconKey));
+        OnPageLayoutChanged();
     }
 
     /// <summary>
@@ -1525,7 +1520,7 @@ public partial class ReaderViewModel : ViewModelBase
 
                 if (_skippedPages.Contains(_currentPage))
                 {
-                    var visible = SkipHiddenPages(_currentPage, GetNavigationDirectionSign());
+                    var visible = SkipHiddenPages(_currentPage, NextPageStep);
                     _currentPage = visible >= 0 ? visible : GetReadingEndPageIndex();
                 }
                 _scrolledToPage = -1;
@@ -2018,7 +2013,7 @@ public partial class ReaderViewModel : ViewModelBase
         }
 
         var spread = GetCurrentSpread();
-        if (GetNavigationDirectionSign() > 0 && HasPendingEpubConversion && spread.Contains(Comic.PageCount - 1))
+        if (!StartsAtBack() && HasPendingEpubConversion && spread.Contains(Comic.PageCount - 1))
         {
             ReaderStatusMessage = Resources.Loc.Instance.ReaderPreparingNextPage;
             await EnsureEpubPagesAvailableAsync(Comic.PageCount);
@@ -2238,8 +2233,10 @@ public partial class ReaderViewModel : ViewModelBase
         {
             return;
         }
-        // Of the last two pages side by side the last one counts, it says that the comic was read to the end
-        var currentPage = IsTwoPageMode && IsLastPage ? GetReadingEndPageIndex() : CurrentPage;
+        // The comic is read when the page that is read last was shown, which isn't always the last one of the file. Of two pages side by side
+        // that one counts.
+        var isCompleted = IsLastPage;
+        var currentPage = IsTwoPageMode && isCompleted ? GetReadingEndPageIndex() : CurrentPage;
 
         var oldCts = Interlocked.Exchange(ref _saveProgressCts, forceImmediate ? null : new CancellationTokenSource());
         if (oldCts is not null)
@@ -2263,7 +2260,7 @@ public partial class ReaderViewModel : ViewModelBase
                 await Task.Delay(500, cts.Token);
             }
 
-            await _libraryService.UpdateReadingProgressAsync(comic, currentPage, notifyLibraryChanged: false);
+            await _libraryService.UpdateReadingProgressAsync(comic, currentPage, isCompletedOverride: isCompleted, notifyLibraryChanged: false);
             OnPropertyChanged(nameof(KomgaSyncStatus));
             if (!forceImmediate)
             {
@@ -2456,7 +2453,6 @@ public partial class ReaderViewModel : ViewModelBase
         IsDetectingPanels = true;
         try
         {
-            var isManga = IsMangaReadingDirection();
             var result = await GetPagePanelsAsync(GetActiveReadPath(), pageIndex, pageData);
 
             // Only apply if the page hasn't changed since we started detection
@@ -2492,7 +2488,7 @@ public partial class ReaderViewModel : ViewModelBase
             // Panels from the comic's own panel data (ACBF) aren't guessed, only detected panels are checked
             if (!result.IsFromComicPanelData)
             {
-                _ = CheckGuidedReadingReliabilityAsync(result, pageData, isManga);
+                _ = CheckGuidedReadingReliabilityAsync(result, pageData, IsRightToLeftNavigation);
             }
         }
         finally
@@ -2586,7 +2582,7 @@ public partial class ReaderViewModel : ViewModelBase
             };
         }
 
-        return await _panelDetectionService.DetectPanelsAsync(readPath, pageIndex, pageData, IsMangaReadingDirection());
+        return await _panelDetectionService.DetectPanelsAsync(readPath, pageIndex, pageData, IsRightToLeftNavigation);
     }
 
     /// <summary>

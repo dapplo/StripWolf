@@ -52,7 +52,7 @@ public partial class ReaderViewModel
     private (PageSpreads Spreads, PageSpreadsKey Key)? _spreads;
 
     /// <summary>Everything the pairs depend on</summary>
-    private readonly record struct PageSpreadsKey(int PageCount, bool StartsAtBack, bool CoverAlone, HashSet<int> SkippedPages, int SizesVersion);
+    private readonly record struct PageSpreadsKey(int PageCount, bool StartsAtBack, bool RightToLeft, bool CoverAlone, HashSet<int> SkippedPages, int SizesVersion);
 
     /// <summary>The page(s) on the screen now, in single and two-page mode</summary>
     private PageSpread? _shownSpread;
@@ -77,13 +77,13 @@ public partial class ReaderViewModel
 
     private PageSpreads GetSpreads()
     {
-        var key = new PageSpreadsKey(Comic?.PageCount ?? 0, StartsAtBack(), IsCoverAlone, _skippedPages, _pageSizesVersion);
+        var key = new PageSpreadsKey(Comic?.PageCount ?? 0, StartsAtBack(), IsRightToLeftNavigation, IsCoverAlone, _skippedPages, _pageSizesVersion);
         if (_spreads is { } current && current.Key == key)
         {
             return current.Spreads;
         }
 
-        var spreads = PageSpreads.Build(key.PageCount, key.StartsAtBack, key.CoverAlone, _skippedPages.Contains, IsWidePage);
+        var spreads = PageSpreads.Build(key.PageCount, key.StartsAtBack, key.RightToLeft, key.CoverAlone, _skippedPages.Contains, IsWidePage);
         _spreads = (spreads, key);
         return spreads;
     }
@@ -108,10 +108,9 @@ public partial class ReaderViewModel
             return -1;
         }
 
-        var sign = GetNavigationDirectionSign();
-        var step = direction * sign;
+        var step = direction * NextPageStep;
         return IsTwoPageMode
-            ? GetSpreads().Neighbour(CurrentPage, step)?.FirstRead(backwards: sign < 0) ?? -1
+            ? GetSpreads().Neighbour(CurrentPage, step)?.FirstRead(IsRightToLeftNavigation) ?? -1
             : SkipHiddenPages(CurrentPage + step, step);
     }
 

@@ -1336,7 +1336,7 @@
     <value>Empezar por el final, navegación occidental</value>
   </data>
   <data name="ReadingDirectionRightToLeftReversedPages" xml:space="preserve">
-    <value>Empezar por el principio, navegación manga</value>
+    <value>Empezar por el final, navegación manga</value>
   </data>
   <data name="ReadingDirectionAction" xml:space="preserve">
     <value>Dirección de lectura</value>

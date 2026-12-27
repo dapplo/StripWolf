@@ -1346,7 +1346,7 @@
     <value>Achteraan beginnen, westerse navigatie</value>
   </data>
   <data name="ReadingDirectionRightToLeftReversedPages" xml:space="preserve">
-    <value>Vooraan beginnen, manga-navigatie</value>
+    <value>Achteraan beginnen, manga-navigatie</value>
   </data>
   <data name="ReadingDirectionAction" xml:space="preserve">
     <value>Leesrichting</value>

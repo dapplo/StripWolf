@@ -108,7 +108,7 @@ public class KomgaSyncService
 
     private async Task QueueCurrentProgressAsync(Comic comic)
     {
-        if (string.IsNullOrEmpty(comic.RemoteBookId))
+        if (string.IsNullOrEmpty(comic.RemoteBookId) || !comic.CanSendReadingProgress)
         {
             return;
         }

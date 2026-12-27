@@ -1336,7 +1336,7 @@
     <value>Hinten beginnen, westliche Navigation</value>
   </data>
   <data name="ReadingDirectionRightToLeftReversedPages" xml:space="preserve">
-    <value>Vorne beginnen, Manga-Navigation</value>
+    <value>Hinten beginnen, Manga-Navigation</value>
   </data>
   <data name="ReadingDirectionAction" xml:space="preserve">
     <value>Leserichtung</value>

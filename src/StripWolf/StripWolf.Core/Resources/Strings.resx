@@ -929,7 +929,7 @@
     <value>Start at back, western navigation</value>
   </data>
   <data name="ReadingDirectionRightToLeftReversedPages" xml:space="preserve">
-    <value>Start at front, manga navigation</value>
+    <value>Start at back, manga navigation</value>
   </data>
   <data name="ReadingDirectionAction" xml:space="preserve">
     <value>Reading Direction</value>
