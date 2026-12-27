@@ -1287,6 +1287,30 @@
   <data name="Hide" xml:space="preserve">
     <value>Masquer</value>
   </data>
+  <data name="NextBooks" xml:space="preserve">
+    <value>Télécharger automatiquement les livres suivants</value>
+  </data>
+  <data name="NextBooksOff" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="NextBooksOne" xml:space="preserve">
+    <value>Le prochain livre non lu</value>
+  </data>
+  <data name="NextBooksOption" xml:space="preserve">
+    <value>Les {0} prochains livres non lus</value>
+  </data>
+  <data name="NextBooksDescription" xml:space="preserve">
+    <value>Pendant que vous lisez un livre téléchargé depuis un serveur, les livres non lus qui le suivent dans la série sont aussi téléchargés. Un téléchargement que vous annulez, ou un livre que vous supprimez sans l'avoir lu, n'est pas téléchargé à nouveau tout seul.</value>
+  </data>
+  <data name="RemoveReadDownloadsEnabled" xml:space="preserve">
+    <value>Les téléchargements lus sont supprimés</value>
+  </data>
+  <data name="RemoveReadDownloadsDisabled" xml:space="preserve">
+    <value>Les téléchargements lus sont conservés</value>
+  </data>
+  <data name="RemoveReadDownloadsDescription" xml:space="preserve">
+    <value>Supprime un livre téléchargé de cet appareil quand vous l'avez terminé et que le serveur le sait. Seulement les livres que vous terminez à partir de maintenant, jamais vos propres bandes dessinées, vos favoris ou les livres que vous avez modifiés sur cet appareil.</value>
+  </data>
   <data name="AllowMeteredKomgaDownloadsEnabled" xml:space="preserve">
     <value>Téléchargements sur réseau limité autorisés</value>
   </data>

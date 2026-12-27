@@ -1297,6 +1297,30 @@
   <data name="Hide" xml:space="preserve">
     <value>Verbergen</value>
   </data>
+  <data name="NextBooks" xml:space="preserve">
+    <value>De volgende boeken automatisch downloaden</value>
+  </data>
+  <data name="NextBooksOff" xml:space="preserve">
+    <value>Uit</value>
+  </data>
+  <data name="NextBooksOne" xml:space="preserve">
+    <value>Het volgende ongelezen boek</value>
+  </data>
+  <data name="NextBooksOption" xml:space="preserve">
+    <value>De volgende {0} ongelezen boeken</value>
+  </data>
+  <data name="NextBooksDescription" xml:space="preserve">
+    <value>Terwijl je een gedownload boek van een server leest, worden ook de ongelezen boeken erna in de serie gedownload. Een download die je annuleert, of een boek dat je ongelezen verwijdert, wordt niet vanzelf opnieuw gedownload.</value>
+  </data>
+  <data name="RemoveReadDownloadsEnabled" xml:space="preserve">
+    <value>Gelezen downloads worden verwijderd</value>
+  </data>
+  <data name="RemoveReadDownloadsDisabled" xml:space="preserve">
+    <value>Gelezen downloads worden bewaard</value>
+  </data>
+  <data name="RemoveReadDownloadsDescription" xml:space="preserve">
+    <value>Verwijdert een gedownload boek van dit apparaat als je het uit hebt en de server dat weet. Alleen boeken die je vanaf nu uitleest, nooit je eigen strips, favorieten of boeken die je op dit apparaat hebt gewijzigd.</value>
+  </data>
   <data name="AllowMeteredKomgaDownloadsEnabled" xml:space="preserve">
     <value>Downloads op betaalde netwerken toegestaan</value>
   </data>

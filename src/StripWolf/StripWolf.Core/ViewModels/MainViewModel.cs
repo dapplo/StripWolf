@@ -161,7 +161,8 @@ public partial class MainViewModel : ViewModelBase
         TrialService trialService,
         LibraryService libraryService,
         ICloudLibraryService cloudLibraryService,
-        INetworkConnectionService networkConnectionService)
+        INetworkConnectionService networkConnectionService,
+        NextBooksService nextBooksService)
     {
         _libraryViewModel = libraryViewModel;
         _komgaViewModel = komgaViewModel;
@@ -182,6 +183,8 @@ public partial class MainViewModel : ViewModelBase
         _reconnectSyncTimer.Tick += OnReconnectSyncTimerTick;
         _networkConnectionService.NetworkRestored += OnNetworkRestored;
         
+        nextBooksService.DownloadsWanted += (_, request) => Dispatcher.UIThread.Post(() => _komgaViewModel.QueueNextBooks(request));
+
         _trialService.PremiumUnlockRequested += (s, e) => ShowPremiumUnlockDialog = true;
         
         Title = "StripWolf";

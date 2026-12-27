@@ -1287,6 +1287,30 @@
   <data name="Hide" xml:space="preserve">
     <value>Ausblenden</value>
   </data>
+  <data name="NextBooks" xml:space="preserve">
+    <value>Die nächsten Bücher automatisch herunterladen</value>
+  </data>
+  <data name="NextBooksOff" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="NextBooksOne" xml:space="preserve">
+    <value>Das nächste ungelesene Buch</value>
+  </data>
+  <data name="NextBooksOption" xml:space="preserve">
+    <value>Die nächsten {0} ungelesenen Bücher</value>
+  </data>
+  <data name="NextBooksDescription" xml:space="preserve">
+    <value>Während du ein heruntergeladenes Buch von einem Server liest, werden auch die ungelesenen Bücher danach aus der Serie heruntergeladen. Ein Download, den du abbrichst, oder ein Buch, das du ungelesen löschst, wird nicht von selbst wieder heruntergeladen.</value>
+  </data>
+  <data name="RemoveReadDownloadsEnabled" xml:space="preserve">
+    <value>Gelesene Downloads werden entfernt</value>
+  </data>
+  <data name="RemoveReadDownloadsDisabled" xml:space="preserve">
+    <value>Gelesene Downloads werden behalten</value>
+  </data>
+  <data name="RemoveReadDownloadsDescription" xml:space="preserve">
+    <value>Entfernt ein heruntergeladenes Buch von diesem Gerät, wenn du es zu Ende gelesen hast und der Server das weiß. Nur Bücher, die du ab jetzt zu Ende liest, nie deine eigenen Comics, Favoriten oder Bücher, die du auf diesem Gerät geändert hast.</value>
+  </data>
   <data name="AllowMeteredKomgaDownloadsEnabled" xml:space="preserve">
     <value>Downloads in getakteten Netzen erlaubt</value>
   </data>

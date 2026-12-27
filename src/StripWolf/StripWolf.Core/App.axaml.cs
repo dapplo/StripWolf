@@ -499,6 +499,7 @@ public partial class App : Application
         }
         services.AddSingleton<LocalImportService>();
         services.AddSingleton<KomgaSyncService>();
+        services.AddSingleton<NextBooksService>();
         services.AddSingleton<StripWolfCatalogueService>();
         services.AddSingleton<ServerUploadService>();
         services.AddSingleton<ComicBarcodeService>();

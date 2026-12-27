@@ -399,8 +399,11 @@ public sealed class ServerHelperServiceTests
     [InlineData(null, null)]
     public void An_address_may_be_typed_without_http(string? typed, string? expected) => Assert.Equal(expected, ServerHelperService.NormalizeAddress(typed));
 
-    [Fact]
-    public void Every_language_has_the_texts_with_the_same_values()
+    [Theory]
+    [InlineData("HelpServer")]
+    [InlineData("NextBooks")]
+    [InlineData("RemoveReadDownloads")]
+    public void Every_language_has_the_texts_with_the_same_values(string prefix)
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (folder is not null && !Directory.Exists(Path.Combine(folder.FullName, "StripWolf.Core", "Resources")))
@@ -409,11 +412,11 @@ public sealed class ServerHelperServiceTests
         }
         Assert.NotNull(folder);
         Dictionary<string, string> Texts(string language) => XDocument.Load(Path.Combine(folder.FullName, "StripWolf.Core", "Resources", $"Strings{language}.resx")).Root!
-            .Elements("data").Where(text => text.Attribute("name")!.Value.StartsWith("HelpServer", StringComparison.Ordinal))
+            .Elements("data").Where(text => text.Attribute("name")!.Value.StartsWith(prefix, StringComparison.Ordinal))
             .ToDictionary(text => text.Attribute("name")!.Value, text => string.Join(' ', Regex.Matches(text.Element("value")!.Value, @"\{[^}]*\}").Select(match => match.Value)));
         var english = Texts("");
         Assert.NotEmpty(english);
-        Assert.Equal(english.Keys.Order(), typeof(Resources.Loc).GetProperties().Select(property => property.Name).Where(name => name.StartsWith("HelpServer", StringComparison.Ordinal)).Order());
+        Assert.Equal(english.Keys.Order(), typeof(Resources.Loc).GetProperties().Select(property => property.Name).Where(name => name.StartsWith(prefix, StringComparison.Ordinal)).Order());
         foreach (var language in new[] { ".de", ".nl", ".fr", ".es" })
         {
             Assert.Equal(english.OrderBy(text => text.Key), Texts(language).OrderBy(text => text.Key));
