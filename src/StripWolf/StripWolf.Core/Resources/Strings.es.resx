@@ -2769,4 +2769,55 @@
   <data name="CropWhiteBordersDescription" xml:space="preserve">
     <value>El borde claro y vacío alrededor de una página no se muestra, así la página se ve más grande. Solo en el modo de lectura normal. El archivo del cómic no se modifica.</value>
   </data>
+  <data name="WantToRead" xml:space="preserve">
+    <value>Quiero leer</value>
+  </data>
+  <data name="WantToReadSeries" xml:space="preserve">
+    <value>Quiero leer la serie</value>
+  </data>
+  <data name="SetAside" xml:space="preserve">
+    <value>Apartado</value>
+  </data>
+  <data name="SetSeriesAside" xml:space="preserve">
+    <value>Apartar la serie</value>
+  </data>
+  <data name="SetAsideHint" xml:space="preserve">
+    <value>No aparece en las listas para seguir leyendo hasta que vuelvas a leerlo</value>
+  </data>
+  <data name="ReadingHistory" xml:space="preserve">
+    <value>Historial de lectura</value>
+  </data>
+  <data name="HistoryEmpty" xml:space="preserve">
+    <value>Lo que leas aparecerá aquí.</value>
+  </data>
+  <data name="HistoryPage" xml:space="preserve">
+    <value>página {0}</value>
+  </data>
+  <data name="HistoryPages" xml:space="preserve">
+    <value>páginas {0} a {1}</value>
+  </data>
+  <data name="HistoryFinished" xml:space="preserve">
+    <value>terminado</value>
+  </data>
+  <data name="HistoryClear" xml:space="preserve">
+    <value>Borrar historial</value>
+  </data>
+  <data name="HistoryClearQuestion" xml:space="preserve">
+    <value>¿Borrar todo el historial de lectura, también en tus servidores? Tu progreso de lectura se conserva.</value>
+  </data>
+  <data name="HistoryRemove" xml:space="preserve">
+    <value>Quitar del historial</value>
+  </data>
+  <data name="HistoryRemoveFailed" xml:space="preserve">
+    <value>No se pudo conectar con el servidor, no se borró nada.</value>
+  </data>
+  <data name="HistoryShowMore" xml:space="preserve">
+    <value>Mostrar más</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Ayer</value>
+  </data>
 </root>

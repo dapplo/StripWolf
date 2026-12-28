@@ -50,14 +50,19 @@ public partial class ActivityViewModel : ViewModelBase
     public LibraryViewModel Library => _libraryViewModel;
     public KomgaViewModel Komga => _komgaViewModel;
 
+    /// <summary>What was read and when</summary>
+    public ReadingHistoryViewModel History { get; }
+
     public bool HasActiveItems => ActiveItemsCount > 0;
 
     public ActivityViewModel(
         LibraryViewModel libraryViewModel,
         KomgaViewModel komgaViewModel,
         EpubShadowConversionService epubShadowConversionService,
-        SettingsService settingsService)
+        SettingsService settingsService,
+        ReadingHistoryViewModel history)
     {
+        History = history;
         _libraryViewModel = libraryViewModel;
         _komgaViewModel = komgaViewModel;
         _epubShadowConversionService = epubShadowConversionService;

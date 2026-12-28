@@ -2769,4 +2769,55 @@
   <data name="CropWhiteBordersDescription" xml:space="preserve">
     <value>Le bord clair et vide autour d’une page n’est pas affiché, la page est donc plus grande à l’écran. Uniquement en mode de lecture normal. Le fichier de la BD n’est pas modifié.</value>
   </data>
+  <data name="WantToRead" xml:space="preserve">
+    <value>À lire</value>
+  </data>
+  <data name="WantToReadSeries" xml:space="preserve">
+    <value>Série à lire</value>
+  </data>
+  <data name="SetAside" xml:space="preserve">
+    <value>Mis de côté</value>
+  </data>
+  <data name="SetSeriesAside" xml:space="preserve">
+    <value>Mettre la série de côté</value>
+  </data>
+  <data name="SetAsideHint" xml:space="preserve">
+    <value>Ne figure plus dans les listes de lecture en cours, jusqu’à ce que vous y lisiez de nouveau</value>
+  </data>
+  <data name="ReadingHistory" xml:space="preserve">
+    <value>Historique de lecture</value>
+  </data>
+  <data name="HistoryEmpty" xml:space="preserve">
+    <value>Ce que vous lisez apparaît ici.</value>
+  </data>
+  <data name="HistoryPage" xml:space="preserve">
+    <value>page {0}</value>
+  </data>
+  <data name="HistoryPages" xml:space="preserve">
+    <value>pages {0} à {1}</value>
+  </data>
+  <data name="HistoryFinished" xml:space="preserve">
+    <value>terminé</value>
+  </data>
+  <data name="HistoryClear" xml:space="preserve">
+    <value>Effacer l’historique</value>
+  </data>
+  <data name="HistoryClearQuestion" xml:space="preserve">
+    <value>Supprimer tout l’historique de lecture, y compris sur vos serveurs ? Votre progression est conservée.</value>
+  </data>
+  <data name="HistoryRemove" xml:space="preserve">
+    <value>Retirer de l’historique</value>
+  </data>
+  <data name="HistoryRemoveFailed" xml:space="preserve">
+    <value>Le serveur est injoignable, rien n’a été supprimé.</value>
+  </data>
+  <data name="HistoryShowMore" xml:space="preserve">
+    <value>Afficher plus</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Aujourd’hui</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Hier</value>
+  </data>
 </root>

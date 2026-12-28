@@ -51,6 +51,8 @@ public class SectionLayoutSettings
         return key switch
         {
             LibrarySectionKeys.ContinueReading => Resources.Loc.Instance.SectionContinueReading,
+            LibrarySectionKeys.WantToRead or KomgaSectionKeys.WantToRead => Resources.Loc.Instance.WantToRead,
+            LibrarySectionKeys.SetAside => Resources.Loc.Instance.SetAside,
             LibrarySectionKeys.NewComics => Resources.Loc.Instance.SectionNewComics,
             LibrarySectionKeys.Favorites => Resources.Loc.Instance.SectionFavorites,
             LibrarySectionKeys.Series => Resources.Loc.Instance.SectionSeries,
@@ -70,10 +72,12 @@ public class SectionLayoutSettings
         return
         [
             new SectionLayoutSettings { Key = LibrarySectionKeys.ContinueReading, Order = 0, IsVisible = true, IsExpanded = true },
-            new SectionLayoutSettings { Key = LibrarySectionKeys.NewComics, Order = 1, IsVisible = true, IsExpanded = true },
-            new SectionLayoutSettings { Key = LibrarySectionKeys.Favorites, Order = 2, IsVisible = true, IsExpanded = true },
-            new SectionLayoutSettings { Key = LibrarySectionKeys.Series, Order = 3, IsVisible = true, IsExpanded = true },
-            new SectionLayoutSettings { Key = LibrarySectionKeys.Read, Order = 4, IsVisible = true, IsExpanded = true }
+            new SectionLayoutSettings { Key = LibrarySectionKeys.WantToRead, Order = 1, IsVisible = true, IsExpanded = true },
+            new SectionLayoutSettings { Key = LibrarySectionKeys.NewComics, Order = 2, IsVisible = true, IsExpanded = true },
+            new SectionLayoutSettings { Key = LibrarySectionKeys.Favorites, Order = 3, IsVisible = true, IsExpanded = true },
+            new SectionLayoutSettings { Key = LibrarySectionKeys.Series, Order = 4, IsVisible = true, IsExpanded = true },
+            new SectionLayoutSettings { Key = LibrarySectionKeys.SetAside, Order = 5, IsVisible = true, IsExpanded = false },
+            new SectionLayoutSettings { Key = LibrarySectionKeys.Read, Order = 6, IsVisible = true, IsExpanded = true }
         ];
     }
 
@@ -83,10 +87,11 @@ public class SectionLayoutSettings
         [
             new SectionLayoutSettings { Key = KomgaSectionKeys.KeepReading, Order = 0, IsVisible = true, IsExpanded = true },
             new SectionLayoutSettings { Key = KomgaSectionKeys.OnDeck, Order = 1, IsVisible = true, IsExpanded = true },
-            new SectionLayoutSettings { Key = KomgaSectionKeys.RecentlyAddedBooks, Order = 2, IsVisible = true, IsExpanded = true },
-            new SectionLayoutSettings { Key = KomgaSectionKeys.RecentlyAddedSeries, Order = 3, IsVisible = true, IsExpanded = true },
-            new SectionLayoutSettings { Key = KomgaSectionKeys.Libraries, Order = 4, IsVisible = true, IsExpanded = true },
-            new SectionLayoutSettings { Key = KomgaSectionKeys.ReadLists, Order = 5, IsVisible = true, IsExpanded = true }
+            new SectionLayoutSettings { Key = KomgaSectionKeys.WantToRead, Order = 2, IsVisible = true, IsExpanded = true },
+            new SectionLayoutSettings { Key = KomgaSectionKeys.RecentlyAddedBooks, Order = 3, IsVisible = true, IsExpanded = true },
+            new SectionLayoutSettings { Key = KomgaSectionKeys.RecentlyAddedSeries, Order = 4, IsVisible = true, IsExpanded = true },
+            new SectionLayoutSettings { Key = KomgaSectionKeys.Libraries, Order = 5, IsVisible = true, IsExpanded = true },
+            new SectionLayoutSettings { Key = KomgaSectionKeys.ReadLists, Order = 6, IsVisible = true, IsExpanded = true }
         ];
     }
 

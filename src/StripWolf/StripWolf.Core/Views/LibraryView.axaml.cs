@@ -221,6 +221,8 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
 
     public ComicDetailsViewModel? Details => (DataContext as LibraryViewModel)?.Details;
 
+    public ReadingMarksViewModel? Marks => (DataContext as LibraryViewModel)?.Marks;
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -321,6 +323,7 @@ public partial class LibraryView : UserControl, INotifyPropertyChanged
         OnPropertyChanged(nameof(Lookup));
         OnPropertyChanged(nameof(LookUpDetailsCommand));
         OnPropertyChanged(nameof(Details));
+        OnPropertyChanged(nameof(Marks));
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)

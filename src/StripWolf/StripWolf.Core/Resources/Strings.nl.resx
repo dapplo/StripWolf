@@ -2779,4 +2779,55 @@
   <data name="CropWhiteBordersDescription" xml:space="preserve">
     <value>De lege lichte rand om een pagina wordt niet getoond, zodat de pagina groter op het scherm staat. Alleen in de normale leesmodus. Het stripbestand wordt niet gewijzigd.</value>
   </data>
+  <data name="WantToRead" xml:space="preserve">
+    <value>Wil ik lezen</value>
+  </data>
+  <data name="WantToReadSeries" xml:space="preserve">
+    <value>Serie wil ik lezen</value>
+  </data>
+  <data name="SetAside" xml:space="preserve">
+    <value>Opzijgezet</value>
+  </data>
+  <data name="SetSeriesAside" xml:space="preserve">
+    <value>Serie opzijzetten</value>
+  </data>
+  <data name="SetAsideHint" xml:space="preserve">
+    <value>Houdt het uit de lijsten om verder te lezen, tot je er weer in leest</value>
+  </data>
+  <data name="ReadingHistory" xml:space="preserve">
+    <value>Leesgeschiedenis</value>
+  </data>
+  <data name="HistoryEmpty" xml:space="preserve">
+    <value>Wat je leest, verschijnt hier.</value>
+  </data>
+  <data name="HistoryPage" xml:space="preserve">
+    <value>pagina {0}</value>
+  </data>
+  <data name="HistoryPages" xml:space="preserve">
+    <value>pagina {0} tot {1}</value>
+  </data>
+  <data name="HistoryFinished" xml:space="preserve">
+    <value>uitgelezen</value>
+  </data>
+  <data name="HistoryClear" xml:space="preserve">
+    <value>Geschiedenis wissen</value>
+  </data>
+  <data name="HistoryClearQuestion" xml:space="preserve">
+    <value>De hele leesgeschiedenis wissen, ook op je servers? Je leesvoortgang blijft behouden.</value>
+  </data>
+  <data name="HistoryRemove" xml:space="preserve">
+    <value>Uit de geschiedenis verwijderen</value>
+  </data>
+  <data name="HistoryRemoveFailed" xml:space="preserve">
+    <value>De server is niet bereikbaar, er is niets verwijderd.</value>
+  </data>
+  <data name="HistoryShowMore" xml:space="preserve">
+    <value>Meer tonen</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Vandaag</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Gisteren</value>
+  </data>
 </root>

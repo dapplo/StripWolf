@@ -369,6 +369,42 @@
     </DrawingGroup>
   </DrawingImage>
 
+  <DrawingImage x:Key="Icon.WantToRead">
+    <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
+      <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>
+      <GeometryDrawing Brush="#43A047" Geometry="F1 M12,2.5 A9.5,9.5 0 1 1 12,21.5 A9.5,9.5 0 1 1 12,2.5 Z">
+        <GeometryDrawing.Pen><Pen Brush="#263238" Thickness="1.1"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="F1 M12,7 L12,17 M7,12 L17,12">
+        <GeometryDrawing.Pen><Pen Brush="#FFFFFF" Thickness="2" LineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.SetAside">
+    <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
+      <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>
+      <GeometryDrawing Brush="#FB8C00" Geometry="F1 M12,2.5 A9.5,9.5 0 1 1 12,21.5 A9.5,9.5 0 1 1 12,2.5 Z">
+        <GeometryDrawing.Pen><Pen Brush="#263238" Thickness="1.1"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="F1 M9.6,8 L9.6,16 M14.4,8 L14.4,16">
+        <GeometryDrawing.Pen><Pen Brush="#FFFFFF" Thickness="2.2" LineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.History">
+    <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
+      <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>
+      <GeometryDrawing Brush="#1E88E5" Geometry="F1 M12,2.5 A9.5,9.5 0 1 1 12,21.5 A9.5,9.5 0 1 1 12,2.5 Z">
+        <GeometryDrawing.Pen><Pen Brush="#263238" Thickness="1.1"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="F1 M12,6.5 L12,12 L15.8,14.2">
+        <GeometryDrawing.Pen><Pen Brush="#FFFFFF" Thickness="2" LineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
   <DrawingImage x:Key="Icon.Bookmark">
     <DrawingGroup ClipGeometry="M0,0 H24 V24 H0 Z">
       <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>

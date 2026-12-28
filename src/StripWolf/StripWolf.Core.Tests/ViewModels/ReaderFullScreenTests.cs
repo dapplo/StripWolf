@@ -38,7 +38,7 @@ public sealed class ReaderFullScreenTests
         var barcodes = new ComicBarcodeService(host.Database, host.Reader, host.Library, host.Settings, host.AppEvents);
         var details = new ComicDetailsService(host.Database, host.Library, barcodes, new ComicLookupService(host.Database, host.Library, host.Settings, barcodes));
         var reader = new ReaderViewModel(host.Library, host.Reader,
-            new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database, bookmarks), host.KomgaApiServiceFactory,
+            new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database, bookmarks, new ReadingMarkService(host.Database, host.KomgaApiServiceFactory, host.Settings)), host.KomgaApiServiceFactory,
             new PanelDetectionService(), panelData, panelFix, bookmarks, host.Settings, host.EpubShadowConversion, host.Trial, host.AppEvents,
             new ReaderScreenAwake(new UnsupportedScreenAwakeService(), TimeProvider.System),
             new ComicDetailsViewModel(details, new ExternalLinkService(), new ComicBookCoverViewModel(host.Settings, host.Library, host.Reader, panelFix)));

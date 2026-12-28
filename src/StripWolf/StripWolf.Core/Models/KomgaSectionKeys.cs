@@ -22,6 +22,7 @@ namespace StripWolf.Core.Models;
 public static class KomgaSectionKeys
 {
     public const string KeepReading = "keep-reading";
+    public const string WantToRead = "server-want-to-read";
     public const string OnDeck = "on-deck";
     public const string RecentlyAddedBooks = "recently-added-books";
     public const string RecentlyAddedSeries = "recently-added-series";

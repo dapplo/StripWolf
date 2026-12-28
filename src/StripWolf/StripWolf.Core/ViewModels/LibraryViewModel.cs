@@ -87,6 +87,8 @@ public partial class LibraryViewModel : ViewModelBase
     private bool _isSearching;
 
     public SectionLayoutItemViewModel ContinueReadingSection { get; } = new(LibrarySectionKeys.ContinueReading);
+    public SectionLayoutItemViewModel WantToReadSection { get; } = new(LibrarySectionKeys.WantToRead);
+    public SectionLayoutItemViewModel SetAsideSection { get; } = new(LibrarySectionKeys.SetAside);
     public SectionLayoutItemViewModel NewComicsSection { get; } = new(LibrarySectionKeys.NewComics);
     public SectionLayoutItemViewModel FavoritesSection { get; } = new(LibrarySectionKeys.Favorites);
     public SectionLayoutItemViewModel SeriesSection { get; } = new(LibrarySectionKeys.Series);
@@ -129,6 +131,19 @@ public partial class LibraryViewModel : ViewModelBase
     /// <summary>The comic information</summary>
     public ComicDetailsViewModel Details { get; }
 
+    /// <summary>"Want to read" and "Set aside" in the comic information</summary>
+    public ReadingMarksViewModel Marks { get; }
+
+    private readonly ReadingMarkService _readingMarkService;
+
+    /// <summary>What the reader still wants to read: the marked comics, and the next one of each marked series</summary>
+    [ObservableProperty]
+    private ObservableCollection<Comic> _wantToReadComics = [];
+
+    /// <summary>The comics in progress whose series was set aside: they are not in "Continue reading"</summary>
+    [ObservableProperty]
+    private ObservableCollection<Comic> _setAsideComics = [];
+
     /// <summary>After saving the details of a comic whose file cannot be changed: that they stay in the app, and what puts them in a file</summary>
     [ObservableProperty]
     private string? _saveHint;
@@ -149,6 +164,7 @@ public partial class LibraryViewModel : ViewModelBase
         _ = Barcode.PrepareAsync(value);
         Lookup.Prepare(value);
         _ = Details.PrepareAsync(value);
+        _ = Marks.PrepareAsync(value);
     }
 
     /// <summary>"Read barcode" while the metadata is edited: the found code goes into the GTIN field</summary>
@@ -243,6 +259,8 @@ public partial class LibraryViewModel : ViewModelBase
     }
 
     public bool ShowContinueReadingSection => ContinueReadingSection.IsVisible && InProgressComics.Count > 0;
+    public bool ShowWantToReadSection => WantToReadSection.IsVisible && WantToReadComics.Count > 0;
+    public bool ShowSetAsideSection => SetAsideSection.IsVisible && SetAsideComics.Count > 0;
     public bool ShowNewComicsSection => NewComicsSection.IsVisible;
     public bool ShowFavoritesSection => FavoritesSection.IsVisible && FavoriteComics.Count > 0;
     public bool ShowSeriesSection => SeriesSection.IsVisible && SeriesGroups.Count > 0;
@@ -269,10 +287,14 @@ public partial class LibraryViewModel : ViewModelBase
         ComicTextService textService,
         ComicDetailsViewModel details,
         ComicDetailsService detailsService,
+        ReadingMarkService readingMarkService,
+        ReadingMarksViewModel marks,
         ServerHelperService? serverHelper = null)
     {
         _serverHelper = serverHelper;
         Details = details;
+        Marks = marks;
+        _readingMarkService = readingMarkService;
         _detailsService = detailsService;
         _barcodeService = barcodeService;
         _lookupService = lookupService;
@@ -309,6 +331,8 @@ public partial class LibraryViewModel : ViewModelBase
         };
 
         RegisterSectionLayoutState(ContinueReadingSection);
+        RegisterSectionLayoutState(WantToReadSection);
+        RegisterSectionLayoutState(SetAsideSection);
         RegisterSectionLayoutState(NewComicsSection);
         RegisterSectionLayoutState(FavoritesSection);
         RegisterSectionLayoutState(SeriesSection);
@@ -344,7 +368,10 @@ public partial class LibraryViewModel : ViewModelBase
         // folder scans), the refresh touches observable collections and must run on the UI thread.
         // Not before the library was shown once: started with a comic ("Open with"), loading the whole library would
         // compete with its first page.
-        _libraryService.LibraryChanged += (s, e) => Dispatcher.UIThread.Post(() =>
+        _libraryService.LibraryChanged += RefreshWhenShown;
+        _readingMarkService.MarksChanged += RefreshWhenShown;
+
+        void RefreshWhenShown(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
         {
             if (_isLoadRequested)
             {
@@ -607,8 +634,11 @@ public partial class LibraryViewModel : ViewModelBase
             var newComicsData = await _libraryService.GetNewComicsAsync();
             NewComics = ApplyComics(NewComics, newComicsData);
 
-            var inProgress = await _libraryService.GetInProgressComicsAsync();
-            InProgressComics = ApplyComics(InProgressComics, inProgress);
+            var marks = await _readingMarkService.GetStateAsync();
+            var inProgress = (await _libraryService.GetInProgressComicsAsync()).ToLookup(comic => marks.IsSetAside(marks.SeriesOf(comic)));
+            InProgressComics = ApplyComics(InProgressComics, inProgress[false].ToList());
+            SetAsideComics = ApplyComics(SetAsideComics, inProgress[true].ToList());
+            WantToReadComics = ApplyComics(WantToReadComics, marks.WantToRead().ToList());
 
             var completed = await _libraryService.GetCompletedComicsAsync();
             CompletedComics = ApplyComics(CompletedComics, completed);
@@ -804,6 +834,7 @@ public partial class LibraryViewModel : ViewModelBase
 
         var groups = NewComics
             .Concat(InProgressComics)
+            .Concat(SetAsideComics)
             .Concat(CompletedComics)
             .GroupBy(comic => comic.Id)
             .Select(group => group.First())
@@ -909,6 +940,8 @@ public partial class LibraryViewModel : ViewModelBase
         try
         {
             ApplyPreference(settings.LibrarySections, ContinueReadingSection);
+            ApplyPreference(settings.LibrarySections, WantToReadSection);
+            ApplyPreference(settings.LibrarySections, SetAsideSection);
             ApplyPreference(settings.LibrarySections, NewComicsSection);
             ApplyPreference(settings.LibrarySections, FavoritesSection);
             ApplyPreference(settings.LibrarySections, SeriesSection);
@@ -924,6 +957,8 @@ public partial class LibraryViewModel : ViewModelBase
     private IEnumerable<SectionLayoutItemViewModel> GetSectionLayoutStates()
     {
         yield return ContinueReadingSection;
+        yield return WantToReadSection;
+        yield return SetAsideSection;
         yield return NewComicsSection;
         yield return FavoritesSection;
         yield return SeriesSection;
@@ -946,6 +981,8 @@ public partial class LibraryViewModel : ViewModelBase
     private void RefreshSectionVisibilityState()
     {
         OnPropertyChanged(nameof(ShowContinueReadingSection));
+        OnPropertyChanged(nameof(ShowWantToReadSection));
+        OnPropertyChanged(nameof(ShowSetAsideSection));
         OnPropertyChanged(nameof(ShowNewComicsSection));
         OnPropertyChanged(nameof(ShowFavoritesSection));
         OnPropertyChanged(nameof(ShowSeriesSection));
@@ -962,6 +999,8 @@ public partial class LibraryViewModel : ViewModelBase
     {
         yield return NewComics;
         yield return InProgressComics;
+        yield return WantToReadComics;
+        yield return SetAsideComics;
         yield return CompletedComics;
         yield return FavoriteComics;
         yield return SearchResults;

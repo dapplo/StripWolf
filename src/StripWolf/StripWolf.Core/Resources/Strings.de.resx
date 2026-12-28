@@ -2769,4 +2769,55 @@
   <data name="CropWhiteBordersDescription" xml:space="preserve">
     <value>Der leere helle Rand um eine Seite wird nicht gezeigt, die Seite ist auf dem Bildschirm dadurch größer. Nur im normalen Lesemodus. Die Comicdatei wird nicht verändert.</value>
   </data>
+  <data name="WantToRead" xml:space="preserve">
+    <value>Möchte ich lesen</value>
+  </data>
+  <data name="WantToReadSeries" xml:space="preserve">
+    <value>Serie möchte ich lesen</value>
+  </data>
+  <data name="SetAside" xml:space="preserve">
+    <value>Zurückgestellt</value>
+  </data>
+  <data name="SetSeriesAside" xml:space="preserve">
+    <value>Serie zurückstellen</value>
+  </data>
+  <data name="SetAsideHint" xml:space="preserve">
+    <value>Hält es aus den Listen zum Weiterlesen heraus, bis du wieder darin liest</value>
+  </data>
+  <data name="ReadingHistory" xml:space="preserve">
+    <value>Leseverlauf</value>
+  </data>
+  <data name="HistoryEmpty" xml:space="preserve">
+    <value>Hier erscheint, was du liest.</value>
+  </data>
+  <data name="HistoryPage" xml:space="preserve">
+    <value>Seite {0}</value>
+  </data>
+  <data name="HistoryPages" xml:space="preserve">
+    <value>Seite {0} bis {1}</value>
+  </data>
+  <data name="HistoryFinished" xml:space="preserve">
+    <value>fertig gelesen</value>
+  </data>
+  <data name="HistoryClear" xml:space="preserve">
+    <value>Verlauf löschen</value>
+  </data>
+  <data name="HistoryClearQuestion" xml:space="preserve">
+    <value>Den ganzen Leseverlauf löschen, auch auf deinen Servern? Dein Lesefortschritt bleibt erhalten.</value>
+  </data>
+  <data name="HistoryRemove" xml:space="preserve">
+    <value>Aus dem Verlauf entfernen</value>
+  </data>
+  <data name="HistoryRemoveFailed" xml:space="preserve">
+    <value>Der Server ist nicht erreichbar, es wurde nichts gelöscht.</value>
+  </data>
+  <data name="HistoryShowMore" xml:space="preserve">
+    <value>Mehr anzeigen</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Heute</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Gestern</value>
+  </data>
 </root>

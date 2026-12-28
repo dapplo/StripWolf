@@ -68,7 +68,7 @@ public sealed class PageBookmarkServiceTests
             {
                 Server = server,
                 Service = service,
-                Sync = new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database, service)
+                Sync = new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database, service, new ReadingMarkService(host.Database, host.KomgaApiServiceFactory, host.Settings))
             };
             return context;
         }

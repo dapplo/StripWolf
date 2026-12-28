@@ -22,6 +22,8 @@ namespace StripWolf.Core.Models;
 public static class LibrarySectionKeys
 {
     public const string ContinueReading = "continue-reading";
+    public const string WantToRead = "want-to-read";
+    public const string SetAside = "set-aside";
     public const string NewComics = "new-comics";
     public const string Favorites = "favorites";
     public const string Series = "series";
