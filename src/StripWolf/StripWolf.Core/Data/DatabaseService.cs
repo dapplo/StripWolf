@@ -96,6 +96,12 @@ public class DatabaseService : IAsyncDisposable
         typeof(PageBookmark))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(ReadingMark))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+        typeof(ReadingSession))]
+    [DynamicDependency(
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
         typeof(ComicBarcode))]
     [DynamicDependency(
         DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
@@ -157,6 +163,8 @@ public class DatabaseService : IAsyncDisposable
             await _database.CreateTableAsync<PanelFix>();
             await _database.CreateTableAsync<PageTypeFix>();
             await _database.CreateTableAsync<PageBookmark>();
+            await _database.CreateTableAsync<ReadingMark>();
+            await _database.CreateTableAsync<ReadingSession>();
             await _database.CreateTableAsync<ComicBarcode>();
             await _database.CreateTableAsync<ComicLookup>();
             await _database.CreateTableAsync<StoredComicInfo>();
@@ -355,6 +363,8 @@ public class DatabaseService : IAsyncDisposable
             "UPDATE PageBookmark SET (ServerId, BookId) = (SELECT ServerId, RemoteBookId FROM Comic WHERE Id = ComicId AND Source = ?) WHERE ComicId = ? AND State = ?",
             (int)ComicSource.Server, comic.Id, (int)PageBookmarkState.Pending);
         await db.ExecuteAsync("DELETE FROM PageBookmark WHERE ComicId = ? AND (ServerId IS NULL OR BookId IS NULL)", comic.Id);
+        // The reading history keeps what was read of it
+        await db.ExecuteAsync("DELETE FROM ReadingMark WHERE TargetKey = ?", ReadingTarget.LocalComic(comic.Id).Key);
         await db.ExecuteAsync("DELETE FROM ComicBarcode WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM ComicLookup WHERE ComicId = ?", comic.Id);
         await db.ExecuteAsync("DELETE FROM StoredComicInfo WHERE ComicId = ?", comic.Id);
@@ -387,11 +397,17 @@ public class DatabaseService : IAsyncDisposable
             .ToListAsync();
     }
 
-    public async Task UpdateReadingProgressAsync(int comicId, int currentPage, bool isCompleted, DateTime? lastModified = null)
+    /// <param name="readHere">The comic was read on this device (not synced, not marked by hand): it goes into the reading history</param>
+    public async Task UpdateReadingProgressAsync(int comicId, int currentPage, bool isCompleted, DateTime? lastModified = null, bool readHere = false)
     {
         var comic = await GetComicAsync(comicId);
         if (comic is not null)
         {
+            if (readHere && (comic.CurrentPage != currentPage || comic.IsCompleted != isCompleted))
+            {
+                await RecordReadingAsync(comic, currentPage, isCompleted, lastModified ?? DateTime.UtcNow);
+            }
+
             if (comic.CurrentPage != currentPage || comic.IsCompleted != isCompleted)
             {
                 comic.CurrentPage = currentPage;
@@ -652,6 +668,8 @@ public class DatabaseService : IAsyncDisposable
         await db.ExecuteAsync("DELETE FROM DismissedDownload WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM StripWolfSyncState WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM PageBookmark WHERE ServerId = ?", serverId);
+        await db.ExecuteAsync("DELETE FROM ReadingMark WHERE ServerId = ?", serverId);
+        await db.ExecuteAsync("UPDATE ReadingSession SET ServerId = NULL, BookId = NULL WHERE ServerId = ?", serverId);
         await db.ExecuteAsync("DELETE FROM StripWolfCatalogueState WHERE ServerId = ?", serverId);
         await db.ExecuteAsync($"DELETE FROM {CatalogueSeriesTable} WHERE ServerId = ?", serverId);
         await db.ExecuteAsync($"DELETE FROM {CatalogueBookTable} WHERE ServerId = ?", serverId);
@@ -1333,6 +1351,156 @@ public class DatabaseService : IAsyncDisposable
     {
         var db = await GetDatabaseAsync();
         await db.DeleteAsync<PageTypeFix>(PanelFix.CreateKey(comicId, pageIndex));
+    }
+
+    #endregion
+
+    #region Reading marks and history
+
+    /// <summary>
+    /// All marks, with those that are taken away but not yet on their server (<see cref="ReadingMark.Removed"/>)
+    /// </summary>
+    public async Task<List<ReadingMark>> GetReadingMarksAsync()
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<ReadingMark>().ToListAsync();
+    }
+
+    /// <summary>
+    /// Stores a change. One that is taken away and no server has to know about is deleted.
+    /// </summary>
+    public async Task SaveReadingMarkAsync(ReadingMark mark)
+    {
+        var db = await GetDatabaseAsync();
+        if (mark is { Removed: true, Pending: false })
+        {
+            await db.DeleteAsync<ReadingMark>(mark.Key);
+        }
+        else
+        {
+            await db.InsertOrReplaceAsync(mark);
+        }
+    }
+
+    /// <summary>
+    /// The changes which still have to be sent to a server, the oldest first
+    /// </summary>
+    public async Task<List<ReadingMark>> GetPendingReadingMarksAsync(int serverId)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<ReadingMark>().Where(mark => mark.ServerId == serverId && mark.Pending).OrderBy(mark => mark.ChangedUtcTicks).ToListAsync();
+    }
+
+    /// <summary>
+    /// The server knows these changes. A mark that was changed again meanwhile stays to be sent.
+    /// </summary>
+    public async Task MarkReadingMarksSentAsync(IReadOnlyCollection<ReadingMark> sent)
+    {
+        var db = await GetDatabaseAsync();
+        await db.RunInTransactionAsync(connection =>
+        {
+            foreach (var mark in sent)
+            {
+                connection.Execute(mark.Removed
+                    ? "DELETE FROM ReadingMark WHERE Key = ? AND ChangedUtcTicks = ?"
+                    : "UPDATE ReadingMark SET Pending = 0 WHERE Key = ? AND ChangedUtcTicks = ?", mark.Key, mark.ChangedUtcTicks);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Replaces the synced marks of a server by those it has now. What was changed here and not sent, or changed since the server was asked,
+    /// stays.
+    /// </summary>
+    /// <returns>True when there are other marks now</returns>
+    public async Task<bool> ReplaceSyncedReadingMarksAsync(int serverId, IReadOnlyCollection<ReadingMark> marks, DateTime askedAtUtc)
+    {
+        var db = await GetDatabaseAsync();
+        var changed = false;
+        await db.RunInTransactionAsync(connection =>
+        {
+            var local = connection.Table<ReadingMark>().Where(mark => mark.ServerId == serverId).ToDictionary(mark => mark.Key);
+            var keys = marks.Select(mark => mark.Key).ToHashSet(StringComparer.Ordinal);
+            foreach (var known in local.Values.Where(known => !known.Pending && known.ChangedUtcTicks <= askedAtUtc.Ticks && !keys.Contains(known.Key)))
+            {
+                connection.Delete(known);
+                changed = true;
+            }
+
+            foreach (var mark in marks)
+            {
+                if (local.TryGetValue(mark.Key, out var known) && (known.Pending || known.ChangedUtcTicks == mark.ChangedUtcTicks || known.ChangedUtcTicks > askedAtUtc.Ticks))
+                {
+                    continue;
+                }
+                connection.InsertOrReplace(mark);
+                changed = true;
+            }
+        });
+        return changed;
+    }
+
+    /// <summary>
+    /// Reading on after a longer pause than this is a new entry in the history, as on a StripWolf Server
+    /// </summary>
+    public static readonly TimeSpan ReadingPause = TimeSpan.FromHours(3);
+
+    /// <summary>
+    /// The reader went to another page: goes on with the entry of a moment ago, else begins one
+    /// </summary>
+    private async Task RecordReadingAsync(Comic comic, int pageIndex, bool completed, DateTime timestampUtc)
+    {
+        var db = await GetDatabaseAsync();
+        var last = await db.Table<ReadingSession>().Where(session => session.ComicId == comic.Id).OrderByDescending(session => session.EndedUtcTicks).FirstOrDefaultAsync();
+        if (last is not null && timestampUtc.Ticks >= last.EndedUtcTicks && timestampUtc.Ticks - last.EndedUtcTicks <= ReadingPause.Ticks)
+        {
+            last.EndedUtcTicks = timestampUtc.Ticks;
+            last.ToPage = pageIndex + 1;
+            last.Completed |= completed;
+            await db.UpdateAsync(last);
+            return;
+        }
+
+        await db.InsertAsync(new ReadingSession
+        {
+            ComicId = comic.Id,
+            ServerId = comic.Source == ComicSource.Server ? comic.ServerId : null,
+            BookId = comic.Source == ComicSource.Server ? comic.RemoteBookId : null,
+            Title = comic.Title,
+            SeriesName = comic.SeriesName,
+            StartedUtcTicks = timestampUtc.Ticks,
+            EndedUtcTicks = timestampUtc.Ticks,
+            FromPage = comic.CurrentPage + 1,
+            ToPage = pageIndex + 1,
+            Completed = completed
+        });
+    }
+
+    /// <summary>
+    /// What was read on this device, the newest first
+    /// </summary>
+    public async Task<List<ReadingSession>> GetReadingSessionsAsync(int limit)
+    {
+        var db = await GetDatabaseAsync();
+        return await db.Table<ReadingSession>().OrderByDescending(session => session.EndedUtcTicks).Take(limit).ToListAsync();
+    }
+
+    /// <summary>
+    /// Removes entries of the history, null: all of them
+    /// </summary>
+    public async Task DeleteReadingSessionsAsync(IReadOnlyCollection<int>? ids)
+    {
+        var db = await GetDatabaseAsync();
+        if (ids is null)
+        {
+            await db.DeleteAllAsync<ReadingSession>();
+            return;
+        }
+
+        foreach (var id in ids)
+        {
+            await db.DeleteAsync<ReadingSession>(id);
+        }
     }
 
     #endregion

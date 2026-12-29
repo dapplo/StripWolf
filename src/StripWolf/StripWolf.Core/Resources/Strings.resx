@@ -2779,4 +2779,55 @@
   <data name="CropWhiteBordersDescription" xml:space="preserve">
     <value>The empty light border around a page is not shown, so the page is larger on the screen. Only in the normal reading mode. The comic file is not changed.</value>
   </data>
+  <data name="WantToRead" xml:space="preserve">
+    <value>Want to read</value>
+  </data>
+  <data name="WantToReadSeries" xml:space="preserve">
+    <value>Want to read the series</value>
+  </data>
+  <data name="SetAside" xml:space="preserve">
+    <value>Set aside</value>
+  </data>
+  <data name="SetSeriesAside" xml:space="preserve">
+    <value>Set series aside</value>
+  </data>
+  <data name="SetAsideHint" xml:space="preserve">
+    <value>Keeps it out of "Continue Reading" and "On Deck" until you read in it again</value>
+  </data>
+  <data name="ReadingHistory" xml:space="preserve">
+    <value>Reading history</value>
+  </data>
+  <data name="HistoryEmpty" xml:space="preserve">
+    <value>What you read appears here.</value>
+  </data>
+  <data name="HistoryPage" xml:space="preserve">
+    <value>page {0}</value>
+  </data>
+  <data name="HistoryPages" xml:space="preserve">
+    <value>pages {0} to {1}</value>
+  </data>
+  <data name="HistoryFinished" xml:space="preserve">
+    <value>finished</value>
+  </data>
+  <data name="HistoryClear" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="HistoryClearQuestion" xml:space="preserve">
+    <value>Remove the whole reading history, on your servers too? Your reading progress stays.</value>
+  </data>
+  <data name="HistoryRemove" xml:space="preserve">
+    <value>Remove from history</value>
+  </data>
+  <data name="HistoryRemoveFailed" xml:space="preserve">
+    <value>The server could not be reached, nothing was removed.</value>
+  </data>
+  <data name="HistoryShowMore" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
 </root>

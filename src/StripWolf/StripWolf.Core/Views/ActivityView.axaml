@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:StripWolf.Core.ViewModels"
+             xmlns:views="using:StripWolf.Core.Views"
              xmlns:models="using:StripWolf.Core.Models"
              xmlns:komga="using:StripWolf.Core.Models.Komga"
              xmlns:repeater="clr-namespace:Avalonia.Controls;assembly=Avalonia.Controls.ItemsRepeater"
@@ -162,6 +163,8 @@
           </repeater:ItemsRepeater>
         </StackPanel>
       </Border>
+
+      <views:ReadingHistoryView DataContext="{Binding History}"/>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

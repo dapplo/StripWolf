@@ -217,9 +217,12 @@ public partial class KomgaViewModel : ViewModelBase
     public ComicBookCoverViewModel BookCover { get; }
 
     // the 3D book is read while the book information shows, and let go when it closes
-    partial void OnSelectedInfoBookDisplayChanged(KomgaBookDisplay? value) =>
+    partial void OnSelectedInfoBookDisplayChanged(KomgaBookDisplay? value)
+    {
         _ = BookCover.PrepareAsync(_komgaApiService, value?.Book,
             string.Equals(SelectedSeries?.Metadata?.ReadingDirection, "RIGHT_TO_LEFT", StringComparison.OrdinalIgnoreCase));
+        _ = PrepareMarksAsync(BookMarks, () => (SelectedInfoBookDisplay?.Id, SelectedInfoBookDisplay?.Book.SeriesId));
+    }
 
     [ObservableProperty]
     private bool _isRefreshing;
@@ -351,6 +354,7 @@ public partial class KomgaViewModel : ViewModelBase
     partial void OnSelectedSeriesChanged(KomgaSeries? value)
     {
         UpdateSelectedSeriesDownloadState(value?.Id);
+        _ = PrepareMarksAsync(SeriesMarks, () => (null, SelectedSeries?.Id));
     }
 
     [RelayCommand]
@@ -457,6 +461,7 @@ public partial class KomgaViewModel : ViewModelBase
         yield return SearchBookResults;
         yield return KeepReadingBooks;
         yield return OnDeckBooks;
+        yield return WantToReadBooks;
         yield return RecentlyAddedBooks;
         yield return Books;
     }
@@ -493,6 +498,7 @@ public partial class KomgaViewModel : ViewModelBase
     {
         yield return SearchSeriesResults;
         yield return RecentlyAddedSeries;
+        yield return WantToReadSeries;
         yield return Series;
     }
 
@@ -612,6 +618,7 @@ public partial class KomgaViewModel : ViewModelBase
         {
             ApplyPreference(settings.KomgaSections, KeepReadingSection);
             ApplyPreference(settings.KomgaSections, OnDeckSection);
+            ApplyPreference(settings.KomgaSections, WantToReadSection);
             ApplyPreference(settings.KomgaSections, RecentBooksSection);
             ApplyPreference(settings.KomgaSections, RecentSeriesSection);
             ApplyPreference(settings.KomgaSections, LibrariesSection);
@@ -628,6 +635,7 @@ public partial class KomgaViewModel : ViewModelBase
     {
         yield return KeepReadingSection;
         yield return OnDeckSection;
+        yield return WantToReadSection;
         yield return RecentBooksSection;
         yield return RecentSeriesSection;
         yield return LibrariesSection;
@@ -651,6 +659,7 @@ public partial class KomgaViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(ShowKeepReadingSection));
         OnPropertyChanged(nameof(ShowOnDeckSection));
+        OnPropertyChanged(nameof(ShowWantToReadSection));
         OnPropertyChanged(nameof(ShowRecentBooksSection));
         OnPropertyChanged(nameof(ShowRecentSeriesSection));
         OnPropertyChanged(nameof(ShowLibrariesSection));
@@ -768,8 +777,13 @@ public partial class KomgaViewModel : ViewModelBase
         DatabaseService databaseService,
         IExternalLinkService externalLinkService,
         StripWolfCatalogueService catalogue,
-        ComicBookCoverViewModel bookCover)
+        ComicBookCoverViewModel bookCover,
+        ReadingMarkService readingMarkService)
     {
+        _readingMarkService = readingMarkService;
+        BookMarks = new ReadingMarksViewModel(readingMarkService);
+        SeriesMarks = new ReadingMarksViewModel(readingMarkService);
+        readingMarkService.MarksChanged += OnReadingMarksChanged;
         BookCover = bookCover;
         _komgaApiServiceFactory = komgaApiServiceFactory;
         _komgaApiService = _inactiveKomgaApiService;
@@ -786,6 +800,7 @@ public partial class KomgaViewModel : ViewModelBase
 
         RegisterHomeSectionLayoutState(KeepReadingSection);
         RegisterHomeSectionLayoutState(OnDeckSection);
+        RegisterHomeSectionLayoutState(WantToReadSection);
         RegisterHomeSectionLayoutState(RecentBooksSection);
         RegisterHomeSectionLayoutState(RecentSeriesSection);
         RegisterHomeSectionLayoutState(LibrariesSection);
@@ -913,6 +928,9 @@ public partial class KomgaViewModel : ViewModelBase
                 {
                     await LoadOnDeckBooksAsync(useCache, ct);
                 }
+                break;
+            case KomgaSectionKeys.WantToRead:
+                await LoadWantToReadAsync(useCache, ct);
                 break;
             case KomgaSectionKeys.RecentlyAddedBooks:
                 if (RecentBooksSection.IsVisible && RecentBooksSection.IsExpanded)
@@ -1265,6 +1283,7 @@ public partial class KomgaViewModel : ViewModelBase
         // Force refresh smart lists
         _keepReadingCacheTime = DateTime.MinValue;
         _onDeckCacheTime = DateTime.MinValue;
+        _wantToReadCacheTime = DateTime.MinValue;
         _recentBooksCacheTime = DateTime.MinValue;
         _recentSeriesCacheTime = DateTime.MinValue;
         await LoadSmartListsAsync(useCache: false);
@@ -1293,16 +1312,8 @@ public partial class KomgaViewModel : ViewModelBase
 
         var ct = _loadingCts?.Token ?? CancellationToken.None;
 
-        if (KeepReadingSection.IsVisible && KeepReadingSection.IsExpanded)
-        {
-            await LoadKeepReadingBooksAsync(useCache, ct);
-        }
-
-        if (OnDeckSection.IsVisible && OnDeckSection.IsExpanded)
-        {
-            await LoadOnDeckBooksAsync(useCache, ct);
-        }
-
+        await SyncReadingMarksAsync();
+        await LoadMarkedListsAsync(useCache, ct);
         await LoadRecentListsAsync(useCache, ct);
     }
 
@@ -1315,20 +1326,17 @@ public partial class KomgaViewModel : ViewModelBase
 
         try
         {
-            ClearAndReleaseThumbnails(KeepReadingBooks);
-            var keepReading = _isOffline && TryGetCatalogueServer(out var catalogueServerId)
-                ? await _catalogue.GetBooksInProgressAsync(catalogueServerId, _smartListSize)
-                : await _komgaApiService.GetBooksInProgressAsync(0, _smartListSize);
-            HasKeepReading = keepReading.Content.Count > 0;
-            
             var newDisplays = new List<KomgaBookDisplay>();
-            foreach (var book in keepReading.Content)
+            foreach (var book in await GetKeepReadingBooksAsync())
             {
                 newDisplays.Add(CreateBookDisplay(book, null, isDownloaded: false));
             }
 
             if (!ct.IsCancellationRequested)
             {
+                // Only now: another load may have filled the list meanwhile
+                ClearAndReleaseThumbnails(KeepReadingBooks);
+                HasKeepReading = newDisplays.Count > 0;
                 foreach (var display in newDisplays)
                 {
                     KeepReadingBooks.Add(display);
@@ -1354,21 +1362,21 @@ public partial class KomgaViewModel : ViewModelBase
 
         try
         {
-            ClearAndReleaseThumbnails(OnDeckBooks);
             // On Deck needs the server's rules (next unread book of series in progress): nothing without a connection
             var onDeck = _isOffline
                 ? new KomgaPage<KomgaBook>()
                 : await _komgaApiService.GetBooksOnDeckAsync(0, _smartListSize);
-            HasOnDeck = onDeck.Content.Count > 0;
             
             var newDisplays = new List<KomgaBookDisplay>();
-            foreach (var book in onDeck.Content)
+            foreach (var book in await WithoutSetAsideAsync(onDeck.Content))
             {
                 newDisplays.Add(CreateBookDisplay(book, null, isDownloaded: false));
             }
 
             if (!ct.IsCancellationRequested)
             {
+                ClearAndReleaseThumbnails(OnDeckBooks);
+                HasOnDeck = newDisplays.Count > 0;
                 foreach (var display in newDisplays)
                 {
                     OnDeckBooks.Add(display);
@@ -1948,6 +1956,7 @@ public partial class KomgaViewModel : ViewModelBase
         _readListsCacheTime = DateTime.MinValue;
         _keepReadingCacheTime = DateTime.MinValue;
         _onDeckCacheTime = DateTime.MinValue;
+        _wantToReadCacheTime = DateTime.MinValue;
         _recentBooksCacheTime = DateTime.MinValue;
         _recentSeriesCacheTime = DateTime.MinValue;
     }
@@ -1966,6 +1975,8 @@ public partial class KomgaViewModel : ViewModelBase
         ClearAndReleaseThumbnails(ReadLists);
         ClearAndReleaseThumbnails(KeepReadingBooks);
         ClearAndReleaseThumbnails(OnDeckBooks);
+        ClearAndReleaseThumbnails(WantToReadSeries);
+        ClearAndReleaseThumbnails(WantToReadBooks);
         ClearAndReleaseThumbnails(RecentlyAddedBooks);
         ClearAndReleaseThumbnails(RecentlyAddedSeries);
         HasKeepReading = false;
@@ -2760,6 +2771,8 @@ public partial class KomgaViewModel : ViewModelBase
                 HasOnDeck = OnDeckBooks.Count > 0;
             }
             RefreshHomeSectionVisibilityState();
+            // Reading a book takes it off "Want to read" on the server
+            _ = SyncReadingMarksAsync();
         }, $"Failed to mark '{bookDisplay.Title}' as read");
     }
 

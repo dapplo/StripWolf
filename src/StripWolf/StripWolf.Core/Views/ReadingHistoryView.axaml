@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StripWolf.Core.ViewModels"
+             xmlns:repeater="clr-namespace:Avalonia.Controls;assembly=Avalonia.Controls.ItemsRepeater"
+             xmlns:layout="clr-namespace:Avalonia.Layout;assembly=Avalonia.Controls.ItemsRepeater"
+             xmlns:res="using:StripWolf.Core.Resources"
+             x:Class="StripWolf.Core.Views.ReadingHistoryView"
+             x:Name="Root"
+             x:DataType="vm:ReadingHistoryViewModel">
+  <Border Padding="12" CornerRadius="8" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
+    <StackPanel Spacing="8">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <Image Source="{StaticResource Icon.History}" Width="20" Height="20" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1" Text="{Binding ReadingHistory, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+        <Button Grid.Column="2" Content="{Binding HistoryClear, Source={x:Static res:Loc.Instance}}" Command="{Binding AskClearCommand}">
+          <Button.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="HasItems"/>
+              <Binding Path="!IsConfirmingClear"/>
+            </MultiBinding>
+          </Button.IsVisible>
+        </Button>
+      </Grid>
+      <StackPanel Spacing="8" IsVisible="{Binding IsConfirmingClear}">
+        <TextBlock Text="{Binding HistoryClearQuestion, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap"/>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="{Binding HistoryClear, Source={x:Static res:Loc.Instance}}" Command="{Binding ClearCommand}" Background="#D32F2F" Foreground="White"/>
+          <Button Content="{Binding Cancel, Source={x:Static res:Loc.Instance}}" Command="{Binding CancelClearCommand}"/>
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828" TextWrapping="Wrap" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      <TextBlock Text="{Binding HistoryEmpty, Source={x:Static res:Loc.Instance}}" Foreground="Gray" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}"/>
+      <repeater:ItemsRepeater ItemsSource="{Binding Items}">
+        <repeater:ItemsRepeater.Layout>
+          <layout:StackLayout Orientation="Vertical" Spacing="4"/>
+        </repeater:ItemsRepeater.Layout>
+        <repeater:ItemsRepeater.ItemTemplate>
+          <DataTemplate x:DataType="vm:ReadingHistoryItem">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding Day}" FontWeight="SemiBold" Margin="0,8,0,0" IsVisible="{Binding Day, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                <Button Command="{Binding #Root.((vm:ReadingHistoryViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}" IsHitTestVisible="{Binding CanOpen}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,8" Background="{DynamicResource SystemControlBackgroundChromeHighBrush}">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding SeriesName}" FontSize="12" Foreground="Gray" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding SeriesName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <TextBlock Text="{Binding Details}" FontSize="12" Foreground="Gray" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Button>
+                <Button Grid.Column="1" Command="{Binding #Root.((vm:ReadingHistoryViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}"
+                        Background="Transparent" Padding="8" VerticalAlignment="Center" ToolTip.Tip="{Binding HistoryRemove, Source={x:Static res:Loc.Instance}}">
+                  <Image Source="{StaticResource Icon.Close}" Width="16" Height="16"/>
+                </Button>
+              </Grid>
+            </StackPanel>
+          </DataTemplate>
+        </repeater:ItemsRepeater.ItemTemplate>
+      </repeater:ItemsRepeater>
+      <Button Content="{Binding HistoryShowMore, Source={x:Static res:Loc.Instance}}" Command="{Binding ShowMoreCommand}" HorizontalAlignment="Center" IsVisible="{Binding HasMore}"/>
+    </StackPanel>
+  </Border>
+</UserControl>

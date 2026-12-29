@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StripWolf.Core.ViewModels"
+             xmlns:res="using:StripWolf.Core.Resources"
+             x:Class="StripWolf.Core.Views.ReadingMarksView"
+             x:DataType="vm:ReadingMarksViewModel">
+  <!-- "Want to read" and "Set aside": pressed in while the mark is there -->
+  <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+    <WrapPanel.IsVisible>
+      <MultiBinding Converter="{x:Static BoolConverters.Or}">
+        <Binding Path="HasBook"/>
+        <Binding Path="HasSeries"/>
+      </MultiBinding>
+    </WrapPanel.IsVisible>
+    <ToggleButton IsVisible="{Binding HasBook}" IsChecked="{Binding IsBookWanted, Mode=OneWay}" Command="{Binding ToggleBookWantedCommand}" Padding="12,8">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Image Source="{StaticResource Icon.WantToRead}" Width="18" Height="18" VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding WantToRead, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
+      </StackPanel>
+    </ToggleButton>
+    <ToggleButton IsVisible="{Binding HasSeries}" IsChecked="{Binding IsSeriesWanted, Mode=OneWay}" Command="{Binding ToggleSeriesWantedCommand}" Padding="12,8">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Image Source="{StaticResource Icon.WantToRead}" Width="18" Height="18" VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding WantToReadSeries, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center"/>
+      </StackPanel>
+    </ToggleButton>
+    <ToggleButton IsChecked="{Binding IsSetAside, Mode=OneWay}" Command="{Binding ToggleSetAsideCommand}" Padding="12,8"
+                  ToolTip.Tip="{Binding SetAsideHint, Source={x:Static res:Loc.Instance}}">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Image Source="{StaticResource Icon.SetAside}" Width="18" Height="18" VerticalAlignment="Center"/>
+        <Panel>
+          <TextBlock Text="{Binding SetSeriesAside, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" IsVisible="{Binding HasSeries}"/>
+          <TextBlock Text="{Binding SetAside, Source={x:Static res:Loc.Instance}}" VerticalAlignment="Center" IsVisible="{Binding !HasSeries}"/>
+        </Panel>
+      </StackPanel>
+    </ToggleButton>
+  </WrapPanel>
+</UserControl>

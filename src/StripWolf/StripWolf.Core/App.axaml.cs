@@ -410,6 +410,8 @@ public partial class App : Application
         services.AddSingleton<ComicPanelDataService>();
         services.AddSingleton<PanelFixService>();
         services.AddSingleton<PageBookmarkService>();
+        services.AddSingleton<ReadingMarkService>();
+        services.AddSingleton<ReadingHistoryService>();
         services.AddSingleton<KomgaApiServiceFactory>();
         services.AddSingleton<ComicConverterService>();
         services.AddSingleton<IExternalLinkService, ExternalLinkService>();
@@ -525,6 +527,8 @@ public partial class App : Application
         // one per place that shows a comic's details (library, reader, server books): each has its own book
         services.AddTransient<ComicBookCoverViewModel>();
         services.AddTransient<ComicDetailsViewModel>();
+        services.AddTransient<ReadingMarksViewModel>();
+        services.AddSingleton<ReadingHistoryViewModel>();
         services.AddSingleton<LibraryViewModel>();
         services.AddSingleton<ReaderViewModel>();
         services.AddSingleton<KomgaViewModel>();
@@ -533,7 +537,8 @@ public partial class App : Application
             sp.GetRequiredService<LibraryViewModel>(),
             sp.GetRequiredService<KomgaViewModel>(),
             sp.GetRequiredService<EpubShadowConversionService>(),
-            sp.GetRequiredService<SettingsService>()));
+            sp.GetRequiredService<SettingsService>(),
+            sp.GetRequiredService<ReadingHistoryViewModel>()));
         services.AddSingleton<MainViewModel>();
     }
 }

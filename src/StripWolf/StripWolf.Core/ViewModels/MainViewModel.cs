@@ -196,6 +196,8 @@ public partial class MainViewModel : ViewModelBase
         _libraryViewModel.ViewKomgaSeriesRequested += OnViewKomgaSeriesRequested;
         _komgaViewModel.ConfigureServerRequested += OnConfigureKomgaServerRequested;
         _komgaViewModel.OpenSettingsRequested += OnOpenKomgaSettingsRequested;
+        _activityViewModel.History.ComicOpenRequested += OnComicOpenRequested;
+        _activityViewModel.History.ViewSeriesRequested += OnViewKomgaSeriesRequested;
         _readerViewModel.CloseRequested += OnReaderCloseRequested;
         _readerViewModel.ComicOpenRequested += OnComicOpenRequested;
         _readerViewModel.ViewSeriesRequested += OnViewKomgaSeriesRequested;
@@ -391,6 +393,14 @@ public partial class MainViewModel : ViewModelBase
 
         // Only update this field, saving a whole loaded snapshot could overwrite concurrent changes
         _ = _settingsService.UpdateSettingsAsync(s => s.WasInReader = value);
+    }
+
+    partial void OnCurrentViewChanged(ViewModelBase value)
+    {
+        if (value == _activityViewModel)
+        {
+            _ = _activityViewModel.History.ShowAsync();
+        }
     }
 
     partial void OnSelectedTabIndexChanged(int value)

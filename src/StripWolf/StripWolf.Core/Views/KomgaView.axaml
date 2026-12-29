@@ -552,6 +552,14 @@
               <TextBlock Text="{Binding IsSortDescending, Converter={x:Static converters:FilePathToBitmapConverter.SortDirectionIconConverter}}"/>
             </Button>
           </Grid>
+          <views:ReadingMarksView DataContext="{Binding SeriesMarks}">
+            <views:ReadingMarksView.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!#Root.((vm:KomgaViewModel)DataContext).IsSearching" FallbackValue="False"/>
+                <Binding Path="HasSeries"/>
+              </MultiBinding>
+            </views:ReadingMarksView.IsVisible>
+          </views:ReadingMarksView>
         </StackPanel>
 
         <!-- Scrollable content -->
@@ -626,7 +634,7 @@
               </StackPanel>
 
               <!-- Libraries and Read Lists (shown when nothing is selected) -->
-              <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
+              <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
                 <Grid.IsVisible>
                   <MultiBinding Converter="{x:Static BoolConverters.And}">
                     <Binding Path="SelectedLibrary" Converter="{x:Static ObjectConverters.IsNull}"/>
@@ -655,6 +663,31 @@
                   </repeater:ItemsRepeater>
                 </Expander>
                 
+                <!-- Want to Read Section: the marked series, then the marked books -->
+                <Expander Grid.Row="{Binding WantToReadSection.Order}" IsVisible="{Binding ShowWantToReadSection}"
+                          IsExpanded="{Binding WantToReadSection.IsExpanded}">
+                  <Expander.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Image Source="{StaticResource Icon.WantToRead}" Width="20" Height="20" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding WantToRead, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Expander.Header>
+                  <StackPanel>
+                    <repeater:ItemsRepeater ItemsSource="{Binding WantToReadSeries}" ItemTemplate="{StaticResource SeriesCardTemplate}" Margin="0,8,0,0" IsVisible="{Binding WantToReadSeries.Count}"
+                                            ElementPrepared="OnCardElementPrepared" ElementClearing="OnCardElementClearing">
+                      <repeater:ItemsRepeater.Layout>
+                        <layout:UniformGridLayout Orientation="Horizontal" MinItemWidth="150" MinColumnSpacing="12" MinRowSpacing="12"/>
+                      </repeater:ItemsRepeater.Layout>
+                    </repeater:ItemsRepeater>
+                    <repeater:ItemsRepeater ItemsSource="{Binding WantToReadBooks}" ItemTemplate="{StaticResource BookCardTemplate}" Margin="0,8,0,0" IsVisible="{Binding WantToReadBooks.Count}"
+                                            ElementPrepared="OnCardElementPrepared" ElementClearing="OnCardElementClearing">
+                      <repeater:ItemsRepeater.Layout>
+                        <layout:UniformGridLayout Orientation="Horizontal" MinItemWidth="150" MinColumnSpacing="12" MinRowSpacing="12"/>
+                      </repeater:ItemsRepeater.Layout>
+                    </repeater:ItemsRepeater>
+                  </StackPanel>
+                </Expander>
+
                 <!-- On Deck Section -->
                 <Expander Grid.Row="{Binding OnDeckSection.Order}" IsVisible="{Binding ShowOnDeckSection}"
                           IsExpanded="{Binding OnDeckSection.IsExpanded}">
@@ -1070,6 +1103,7 @@
                     <TextBlock Text="{Binding Summary, Source={x:Static res:Loc.Instance}}" FontSize="12" Foreground="Gray"/>
                     <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="14"/>
                   </StackPanel>
+                  <views:ReadingMarksView DataContext="{Binding #Root.((vm:KomgaViewModel)DataContext).BookMarks}"/>
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                     <Button Grid.Column="0" Content="{Binding Download, Source={x:Static res:Loc.Instance}}"
                             Command="{Binding DownloadBookCommand, ElementName=Root}"

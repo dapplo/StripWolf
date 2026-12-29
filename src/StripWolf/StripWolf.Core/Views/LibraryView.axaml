@@ -358,7 +358,7 @@
         </Border>
 
         <!-- Main Content (hidden when searching) -->
-        <Grid IsVisible="{Binding !IsSearching}" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="24">
+        <Grid IsVisible="{Binding !IsSearching}" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="24">
 
           <!-- Continue Reading Section -->
           <Expander Grid.Row="{Binding ContinueReadingSection.Order}"
@@ -369,6 +369,52 @@
               <TextBlock Text="{Binding SectionContinueReading, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold"/>
             </Expander.Header>
             <repeater:ItemsRepeater ItemsSource="{Binding InProgressComics}" ItemTemplate="{StaticResource ComicTemplate}" Margin="0,8,0,0">
+              <repeater:ItemsRepeater.Layout>
+                <layout:UniformGridLayout Orientation="Horizontal"
+                                          MinItemWidth="150"
+                                          ItemsStretch="Fill"
+                                          MinItemHeight="366"
+                                          MinColumnSpacing="12"
+                                          MinRowSpacing="12"/>
+              </repeater:ItemsRepeater.Layout>
+            </repeater:ItemsRepeater>
+          </Expander>
+
+          <!-- Want to Read Section -->
+          <Expander Grid.Row="{Binding WantToReadSection.Order}"
+                    HorizontalAlignment="Stretch"
+                    IsVisible="{Binding ShowWantToReadSection}"
+                    IsExpanded="{Binding WantToReadSection.IsExpanded}">
+            <Expander.Header>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Image Source="{StaticResource Icon.WantToRead}" Width="20" Height="20" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding WantToRead, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Expander.Header>
+            <repeater:ItemsRepeater ItemsSource="{Binding WantToReadComics}" ItemTemplate="{StaticResource ComicTemplate}" Margin="0,8,0,0">
+              <repeater:ItemsRepeater.Layout>
+                <layout:UniformGridLayout Orientation="Horizontal"
+                                          MinItemWidth="150"
+                                          ItemsStretch="Fill"
+                                          MinItemHeight="366"
+                                          MinColumnSpacing="12"
+                                          MinRowSpacing="12"/>
+              </repeater:ItemsRepeater.Layout>
+            </repeater:ItemsRepeater>
+          </Expander>
+
+          <!-- Set Aside Section -->
+          <Expander Grid.Row="{Binding SetAsideSection.Order}"
+                    HorizontalAlignment="Stretch"
+                    IsVisible="{Binding ShowSetAsideSection}"
+                    IsExpanded="{Binding SetAsideSection.IsExpanded}">
+            <Expander.Header>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Image Source="{StaticResource Icon.SetAside}" Width="20" Height="20" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding SetAside, Source={x:Static res:Loc.Instance}}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Expander.Header>
+            <repeater:ItemsRepeater ItemsSource="{Binding SetAsideComics}" ItemTemplate="{StaticResource ComicTemplate}" Margin="0,8,0,0">
               <repeater:ItemsRepeater.Layout>
                 <layout:UniformGridLayout Orientation="Horizontal"
                                           MinItemWidth="150"
@@ -650,6 +696,7 @@
                       <TextBlock Text="{Binding MarkRead, Source={x:Static res:Loc.Instance}}" TextWrapping="Wrap" TextAlignment="Center"/>
                     </Button>
                   </Grid>
+                  <views:ReadingMarksView DataContext="{Binding Marks, ElementName=Root}"/>
                   <Grid ColumnDefinitions="*,*">
                     <Button Grid.Column="0" Margin="0,0,4,0" Command="{Binding EditMetadataCommand, ElementName=Root}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Padding="12,8" HorizontalContentAlignment="Center">
                       <TextBlock TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center">

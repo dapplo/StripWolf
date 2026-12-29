@@ -40,7 +40,7 @@ public sealed class NextBooksServiceTests
             Host = host;
             Server = server;
             Sync = new KomgaSyncService(host.Library, host.KomgaApiServiceFactory, host.Settings, host.Database,
-                new PageBookmarkService(host.Database, host.KomgaApiServiceFactory, host.Settings));
+                new PageBookmarkService(host.Database, host.KomgaApiServiceFactory, host.Settings), new ReadingMarkService(host.Database, host.KomgaApiServiceFactory, host.Settings));
             Service = new NextBooksService(host.Library, host.Database, host.Settings, host.KomgaApiServiceFactory, Network, host.Trial, Sync) { ReaderDelay = TimeSpan.Zero };
             Service.DownloadsWanted += (_, request) => Requests.Add(request);
         }
@@ -338,7 +338,7 @@ public sealed class NextBooksServiceTests
         await context.AddAsync("B1", read: true);
         var viewModel = new KomgaViewModel(host.KomgaApiServiceFactory, host.Library, new ImportQueueService(), host.Settings, host.Database,
             new ExternalLinkService(), new StripWolfCatalogueService(host.Database), new ComicBookCoverViewModel(host.Settings, host.Library, host.Reader,
-                new PanelFixService(host.Database, host.Reader, new ComicPanelDataService(host.Reader), host.KomgaApiServiceFactory, host.Settings)))
+                new PanelFixService(host.Database, host.Reader, new ComicPanelDataService(host.Reader), host.KomgaApiServiceFactory, host.Settings)), new ReadingMarkService(host.Database, host.KomgaApiServiceFactory, host.Settings))
         {
             IsDownloadQueuePaused = true
         };

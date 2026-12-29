@@ -1252,7 +1252,7 @@ public class LibraryService
 
         var effectiveLastModified = (lastModified ?? DateTime.UtcNow).ToUniversalTime();
 
-        await _databaseService.UpdateReadingProgressAsync(comic.Id, currentPage, isCompleted, effectiveLastModified);
+        await _databaseService.UpdateReadingProgressAsync(comic.Id, currentPage, isCompleted, effectiveLastModified, readHere: lastModified is null);
 
         comic.CurrentPage = currentPage;
         comic.IsCompleted = isCompleted;

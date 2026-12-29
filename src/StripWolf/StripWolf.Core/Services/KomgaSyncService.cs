@@ -38,6 +38,7 @@ public class KomgaSyncService
     private readonly SettingsService _settingsService;
     private readonly DatabaseService _databaseService;
     private readonly PageBookmarkService _pageBookmarkService;
+    private readonly ReadingMarkService _readingMarkService;
     private readonly SemaphoreSlim _syncAllSemaphore = new(1, 1);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<int, SemaphoreSlim> _comicSemaphores = new();
 
@@ -92,13 +93,15 @@ public class KomgaSyncService
         KomgaApiServiceFactory komgaApiServiceFactory,
         SettingsService settingsService,
         DatabaseService databaseService,
-        PageBookmarkService pageBookmarkService)
+        PageBookmarkService pageBookmarkService,
+        ReadingMarkService readingMarkService)
     {
         _libraryService = libraryService;
         _komgaApiServiceFactory = komgaApiServiceFactory;
         _settingsService = settingsService;
         _databaseService = databaseService;
         _pageBookmarkService = pageBookmarkService;
+        _readingMarkService = readingMarkService;
     }
 
     private SemaphoreSlim GetComicSemaphore(int comicId)
@@ -328,6 +331,8 @@ public class KomgaSyncService
 
         if (hasRun)
         {
+            // After the reading progress: reading ends marks
+            await _readingMarkService.SyncAllAsync();
             SyncAllFinished?.Invoke(this, EventArgs.Empty);
         }
     }
